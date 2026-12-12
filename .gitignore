@@ -13,6 +13,9 @@ yarn-error.log*
 # Local application state and backups
 site-nest-data.json
 site-nest-data.json.*
+site-nest.db*
+*.qiyebackup
+runtime-diagnostics.json
 
 # Credentials and local environment overrides
 .env
@@ -21,6 +24,8 @@ site-nest-data.json.*
 client_secret_*.json
 google-oauth-client*.json
 google-oauth-token*.json
+build-config/
+.release-resources/
 google-sync-meta.json
 *credentials*.json
 *.secret.json

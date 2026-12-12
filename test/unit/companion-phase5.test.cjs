@@ -34,8 +34,8 @@ test("schema v19 preserves companion settings and safely adds synced personal me
   delete old.companionRuntimeState;
 
   const migration = migrateState(old, { now: NOW });
-  assert.equal(CURRENT_SCHEMA_VERSION, 19);
-  assert.equal(migration.state.version, 19);
+  assert.equal(CURRENT_SCHEMA_VERSION, 20);
+  assert.equal(migration.state.version, 20);
   assert.equal(migration.state.uiSettings.companion.enabled, false);
   assert.equal(migration.state.sites.some((site) => site.id === "kept-site"), true);
   assert.deepEqual(migration.state.companionRuntimeState.aiAllowedHosts, []);
@@ -178,13 +178,13 @@ test("companion background actions and settings remain registered while the pane
   assert.match(main, /ipcMain\.handle\("companion:clear-memory"/);
 });
 
-test("0.5.9 keeps the titlebar icon inert while the in-page orb is interactive", () => {
+test("titlebar toggles the in-page orb without restoring the retired side panel", () => {
   const html = fs.readFileSync(path.join(__dirname, "..", "..", "renderer", "index.html"), "utf8");
   const renderer = fs.readFileSync(path.join(__dirname, "..", "..", "renderer", "app.js"), "utf8");
   const widget = companionWidgetInstallScript({ settings: { enabled: true } });
-  assert.match(html, /id="globalCompanionTrigger"[^>]*aria-disabled="true"/);
+  assert.doesNotMatch(html, /id="globalCompanionTrigger"[^>]*aria-disabled="true"/);
   assert.doesNotMatch(html, /id="companionDock"|id="companionPanel"|id="companionEdgeRail"/);
-  assert.doesNotMatch(renderer, /globalCompanionTrigger\.addEventListener\("click"/);
+  assert.match(renderer, /globalCompanionTrigger\?\.addEventListener\("click"/);
   assert.doesNotMatch(renderer, /dom\.companionDock|dom\.companionEdgeRail/);
   assert.match(widget, /orb\.addEventListener\('click'/);
   assert.match(widget, /if \(!event\.isTrusted\) return/);

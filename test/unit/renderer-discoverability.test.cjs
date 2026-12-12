@@ -7,10 +7,10 @@ const root = path.resolve(__dirname, "..", "..");
 const html = fs.readFileSync(path.join(root, "renderer", "index.html"), "utf8");
 const app = fs.readFileSync(path.join(root, "renderer", "app.js"), "utf8");
 
-test("site library defaults to all workspaces and the navigation badge uses the global site count", () => {
+test("site library defaults to the current workspace and keeps an explicit all-workspaces option", () => {
   const workspaceFilter = html.match(/<select id="siteWorkspaceFilter"[\s\S]*?<\/select>/)?.[0] || "";
-  assert.ok(workspaceFilter.indexOf('value="all"') < workspaceFilter.indexOf('value="current"'));
-  assert.match(app, /const siteCount = appState\.sites\.length;/);
+  assert.ok(workspaceFilter.indexOf('value="current"') < workspaceFilter.indexOf('value="all"'));
+  assert.match(app, /const siteCount = sitesForWorkspace\(\)\.length;/);
   assert.match(app, /`\$\{scopeLabel\} · \$\{scope\.length\} 个站点`/);
 });
 

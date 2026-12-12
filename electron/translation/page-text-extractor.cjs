@@ -1,3 +1,5 @@
+const { TRANSLATION_DOM_GUARDS } = require("./page-dom-guards.cjs");
+
 function extractionScript({ onlyUntranslated = false } = {}) {
   return `(() => {
     const root = window;
@@ -10,14 +12,15 @@ function extractionScript({ onlyUntranslated = false } = {}) {
       observers: [],
       mode: 'bilingual'
     });
-    const excluded = 'script,style,noscript,code,pre,textarea,input,select,option,canvas,svg,[contenteditable=""],[contenteditable="true"],[aria-hidden="true"],[data-qiye-translation-ui],[data-qiye-translation-output]';
+    ${TRANSLATION_DOM_GUARDS}
     const meaningless = /^(?:[\\d\\s.,:;!?%+\\-–—_()[\\]{}<>|/\\\\]+|https?:\\/\\/\\S+|www\\.\\S+|\\S+\\.(?:png|jpe?g|gif|webp|svg|pdf|zip|rar|exe|dmg|mp[34]|avi|mov))$/i;
     const documents = [];
     let blockedFrames = 0;
     const collectDocuments = (doc) => {
-      if (!doc || documents.includes(doc)) return;
+      if (!doc || documents.includes(doc) || skipTranslationNode(doc)) return;
       documents.push(doc);
       for (const frame of Array.from(doc.querySelectorAll('iframe'))) {
+        if (skipTranslationNode(frame)) continue;
         try {
           if (frame.contentDocument?.documentElement) collectDocuments(frame.contentDocument);
           else blockedFrames += 1;
@@ -26,16 +29,27 @@ function extractionScript({ onlyUntranslated = false } = {}) {
     };
     collectDocuments(document);
     state.documents = documents;
+    for (const [id, entry] of state.mapping) {
+      if (entry.node?.isConnected) continue;
+      state.nodeIds.delete(entry.node);
+      state.mapping.delete(id);
+      state.translationNodes.delete(id);
+      state.translated.delete(id);
+    }
     const segments = [];
     const seenText = new Set();
     for (const doc of documents) {
       const body = doc.body;
-      if (!body) continue;
-      const walker = doc.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+      if (!body || skipTranslationNode(body)) continue;
+      // Reject whole editing subtrees instead of visiting every pasted text node.
+      const walker = doc.createTreeWalker(body, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
+        acceptNode: node => skipTranslationNode(node) ? NodeFilter.FILTER_REJECT
+          : node.nodeType === 3 ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP
+      });
       let node;
       while ((node = walker.nextNode())) {
         const parent = node.parentElement;
-        if (!parent || parent.closest(excluded)) continue;
+        if (!parent) continue;
         const text = String(node.nodeValue || '').trim();
         if (text.length < 2 || meaningless.test(text)) continue;
         const style = doc.defaultView?.getComputedStyle(parent);

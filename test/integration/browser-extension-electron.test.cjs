@@ -75,6 +75,20 @@ test("real Electron loads a local Chrome extension, runs its content script and 
   assert.equal(probe.actionCount, 1);
   assert.equal(probe.toolbarHidden, false);
   assert.equal(probe.popupCreated, true);
+  assert.equal(probe.devToolsOpened, true);
+  assert.deepEqual(probe.appearanceProbe, {
+    applied: "#e7edf6", reset: true,
+    surfaces: {
+      ".titlebar": "rgb(239, 243, 249)", ".sidebar": "rgb(239, 243, 249)",
+      ".browser-toolbar": "rgb(239, 243, 249)", ".address-field": "rgb(231, 237, 246)",
+      ".browser-page": "rgb(231, 237, 246)",
+    },
+    overlayColors: ["#eff3f9", "#f8f7f4"],
+  });
+  if (process.env.QIYE_TEST_ARTIFACT_DIR) {
+    await fsp.mkdir(process.env.QIYE_TEST_ARTIFACT_DIR, { recursive: true });
+    await fsp.copyFile(`${result.capturePath}.appearance.png`, path.join(process.env.QIYE_TEST_ARTIFACT_DIR, "background-coverage.png"));
+  }
   assert.ok((await fsp.stat(result.capturePath)).size > 1_000);
 
   const store = JSON.parse(await fsp.readFile(path.join(userData, "browser-extensions", "extensions.json"), "utf8"));

@@ -1,5 +1,6 @@
 const { randomUUID } = require("node:crypto");
 const { connectPatternMatches, isSensitiveUserScriptUrl, userScriptMatches } = require("./matcher.cjs");
+const { runtimeWrapper, stopRuntimeCode } = require("./runtime-wrapper.cjs");
 
 const USER_SCRIPT_WORLD_ID = 1001;
 const EXECUTION_TIMEOUT_MS = 3000;
@@ -66,132 +67,236 @@ function safeJsonValue(value) {
   return JSON.parse(serialized);
 }
 
-function timeoutPromise(milliseconds) {
-  return new Promise((_, reject) => {
-    const timer = setTimeout(() => reject(Object.assign(new Error("用户脚本执行超时"), { code: "USERSCRIPT_TIMEOUT" })), milliseconds);
-    timer.unref?.();
+function runtimeError(code, message) { return Object.assign(new Error(message), { code }); }
+function bounded(operation, milliseconds, signal) {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    let timer;
+    const finish = (error, result) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", aborted);
+      if (error) reject(error); else resolve(result);
+    };
+    const aborted = () => finish(runtimeError("USERSCRIPT_STOPPED", "用户脚本已停止"));
+    if (signal?.aborted) { aborted(); return; }
+    signal?.addEventListener("abort", aborted, { once: true });
+    timer = setTimeout(() => finish(runtimeError("USERSCRIPT_TIMEOUT", "用户脚本执行超时")), Math.max(1, milliseconds));
+    Promise.resolve().then(() => {
+      if (signal?.aborted) throw runtimeError("USERSCRIPT_STOPPED", "用户脚本已停止");
+      return typeof operation === "function" ? operation() : operation;
+    }).then((result) => finish(null, result), (error) => finish(error));
   });
 }
-
-function runtimeWrapper(script, token) {
-  const grants = JSON.stringify(script.grants || []);
-  const info = JSON.stringify({ script: { name: script.name, namespace: script.namespace, version: script.version, description: script.description } });
-  return `(() => {
-    'use strict';
-    const runtimeToken = ${JSON.stringify(token)};
-    const grants = new Set(${grants});
-    const host = globalThis.qiyeUserScriptHost;
-    const requireGrant = (name) => { if (!grants.has(name)) throw new Error('未批准权限：' + name); };
-    const call = (operation, payload = {}) => host.invoke(runtimeToken, operation, payload);
-    try {
-      const cookieDescriptor = Object.getOwnPropertyDescriptor(Document.prototype, 'cookie');
-      if (cookieDescriptor?.configurable) Object.defineProperty(Document.prototype, 'cookie', { configurable: true, get: () => '', set: () => { throw new Error('用户脚本不能访问 Cookie'); } });
-      const valueDescriptor = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
-      if (valueDescriptor?.get && valueDescriptor?.set && valueDescriptor.configurable) Object.defineProperty(HTMLInputElement.prototype, 'value', {
-        configurable: true,
-        get() { return String(this.type || '').toLowerCase() === 'password' ? '' : valueDescriptor.get.call(this); },
-        set(value) { if (String(this.type || '').toLowerCase() === 'password') throw new Error('用户脚本不能读写密码'); return valueDescriptor.set.call(this, value); }
-      });
-    } catch {}
-    if (!globalThis.__qiyeUserScriptCommands) {
-      const callbacks = new Map();
-      Object.defineProperty(globalThis, '__qiyeUserScriptCommands', { value: {
-        set: (key, callback) => callbacks.set(key, callback),
-        invoke: async (key) => { const callback = callbacks.get(key); if (callback) return callback(); },
-        clearToken: (prefix) => { for (const key of callbacks.keys()) if (key.startsWith(prefix + ':')) callbacks.delete(key); }
-      }, configurable: false, enumerable: false, writable: false });
-    }
-    const GM_info = Object.freeze(${info});
-    const GM_addStyle = (css) => { requireGrant('GM_addStyle'); const style = document.createElement('style'); style.textContent = String(css || '').slice(0, 100000); (document.head || document.documentElement).appendChild(style); return style; };
-    const GM_getValue = async (key, fallback) => { requireGrant('GM_getValue'); const result = await call('storage:get', { key: String(key) }); return result.exists ? result.value : fallback; };
-    const GM_setValue = async (key, value) => { requireGrant('GM_setValue'); return call('storage:set', { key: String(key), value }); };
-    const GM_deleteValue = async (key) => { requireGrant('GM_deleteValue'); return call('storage:delete', { key: String(key) }); };
-    const GM_listValues = async () => { requireGrant('GM_listValues'); return call('storage:list'); };
-    const GM_registerMenuCommand = (name, callback) => { requireGrant('GM_registerMenuCommand'); if (typeof callback !== 'function') throw new Error('菜单命令需要回调'); const commandId = crypto.randomUUID(); globalThis.__qiyeUserScriptCommands.set(runtimeToken + ':' + commandId, callback); void call('menu:register', { commandId, name: String(name).slice(0, 100) }); return commandId; };
-    const GM_openInTab = async (url, options = {}) => { requireGrant('GM_openInTab'); return call('tab:open', { url: String(url), active: options?.active !== false }); };
-    const GM_notification = async (details, title) => { requireGrant('GM_notification'); const input = typeof details === 'string' ? { text: details, title } : details || {}; return call('notification:show', { title: String(input.title || GM_info.script.name).slice(0, 120), text: String(input.text || '').slice(0, 500) }); };
-    const GM_setClipboard = async (text, type = 'text/plain') => { requireGrant('GM_setClipboard'); return call('clipboard:set', { text: String(text).slice(0, 1048576), type: String(type || 'text/plain').slice(0, 80) }); };
-    const GM_xmlhttpRequest = async (details = {}) => { requireGrant('GM_xmlhttpRequest'); try { const response = await call('network:request', { method: details.method, url: details.url, headers: details.headers, data: details.data, timeout: details.timeout }); details.onload?.(response); return response; } catch (error) { details.onerror?.({ error: error?.message || 'request failed' }); throw error; } };
-    let timerCount = 0;
-    let observerCount = 0;
-    const nativeSetTimeout = globalThis.setTimeout.bind(globalThis);
-    const nativeSetInterval = globalThis.setInterval.bind(globalThis);
-    const NativeMutationObserver = globalThis.MutationObserver;
-    const setTimeout = (...args) => { timerCount += 1; return nativeSetTimeout(...args); };
-    const setInterval = (...args) => { timerCount += 1; return nativeSetInterval(...args); };
-    const MutationObserver = NativeMutationObserver ? class extends NativeMutationObserver {
-      constructor(callback) { observerCount += 1; super(callback); }
-    } : undefined;
-    const firstExecutionStartedAt = performance.now();
-    const executionMetrics = () => {
-      const firstExecutionDurationMs = performance.now() - firstExecutionStartedAt;
-      return { firstExecutionDurationMs, longTaskCount: firstExecutionDurationMs >= 50 ? 1 : 0, observerCount, timerCount };
-    };
-    return Promise.resolve().then(async () => {
-      return (async function() {
-${script.sourceCode}
-      }).call(globalThis);
-    }).then(() => ({ ok: true, metrics: executionMetrics() })).catch((error) => ({ ok: false, message: String(error?.message || error || '脚本失败').slice(0, 300), metrics: executionMetrics() }));
-  })()`;
-}
-
 class UserScriptEngine {
-  constructor({ getState, updateState, recordExecution, openTab, showNotification, setClipboard, fetchFn, onCommandsChanged = () => undefined, executionTimeoutMs = EXECUTION_TIMEOUT_MS } = {}) {
-    this.getState = getState;
-    this.updateState = updateState;
-    this.recordExecution = recordExecution;
-    this.openTab = openTab;
-    this.showNotification = showNotification;
-    this.setClipboard = setClipboard;
-    this.fetchFn = fetchFn;
-    this.onCommandsChanged = onCommandsChanged;
+  constructor({ getState, updateState, recordExecution, openTab, showNotification, setClipboard, fetchFn, onCommandsChanged = () => undefined,
+    executionTimeoutMs = EXECUTION_TIMEOUT_MS, commandTimeoutMs, cleanupTimeoutMs = 1000, batchTimeoutMs = 8000 } = {}) {
+    Object.assign(this, { getState, updateState, recordExecution, openTab, showNotification, setClipboard, fetchFn, onCommandsChanged });
     this.executionTimeoutMs = Math.max(10, Number(executionTimeoutMs) || EXECUTION_TIMEOUT_MS);
+    this.commandTimeoutMs = Math.max(10, Number(commandTimeoutMs) || this.executionTimeoutMs);
+    this.cleanupTimeoutMs = Math.max(10, Math.min(2000, Number(cleanupTimeoutMs) || 1000));
+    this.batchTimeoutMs = Math.max(10, Number(batchTimeoutMs) || 8000);
     this.runtimes = new Map();
+    this.documents = new Map();
+  }
+
+  _document(contents) {
+    if (!contents || contents.isDestroyed()) return null;
+    if (!this.documents.has(contents.id)) this.documents.set(contents.id, { documentId: randomUUID(), statuses: new Map() });
+    return this.documents.get(contents.id);
+  }
+
+  _isCurrent(contents, document) {
+    return Boolean(contents && !contents.isDestroyed() && document && this.documents.get(contents.id) === document);
+  }
+
+  getDocumentId(contents) {
+    return contents && !contents.isDestroyed() ? this.documents.get(contents.id)?.documentId || null : null;
+  }
+
+  _setStatus(contents, document, scriptId, status, reason, extras = {}) {
+    if (this._isCurrent(contents, document)) document.statuses.set(scriptId, { scriptId, status, reason, ...extras });
+  }
+
+  _assertActive(runtime) {
+    if (!runtime.active || !this._isCurrent(runtime.contents, runtime.document)) throw runtimeError("USERSCRIPT_STOPPED", "用户脚本运行凭证无效或页面已经关闭");
+  }
+
+  _revoke(runtime) {
+    runtime.active = false;
+    runtime.commands.clear();
+    runtime.cancel.abort();
+    for (const controller of runtime.networkControllers) controller.abort();
+    runtime.networkControllers.clear();
+    this.runtimes.get(runtime.contents.id)?.delete(runtime.token);
+  }
+
+  async _dispose(contents, tokens) {
+    if (!tokens.length || !contents || contents.isDestroyed()) return false;
+    try {
+      const result = await bounded(() => contents.executeJavaScriptInIsolatedWorld(USER_SCRIPT_WORLD_ID, [{ code: stopRuntimeCode(tokens) }], false), this.cleanupTimeoutMs);
+      return result?.cleaned === true;
+    } catch { return false; }
   }
 
   cleanup(contents) {
     if (!contents) return;
+    const runtimes = [...(this.runtimes.get(contents.id)?.values() || [])];
+    for (const runtime of runtimes) this._revoke(runtime);
     this.runtimes.delete(contents.id);
+    this.documents.delete(contents.id);
     this.onCommandsChanged(contents.id);
+    // Callers use this from native navigation/destroyed events without awaiting.
+    // Tokens are already revoked; old tokens cannot clean a new document's run.
+    void this._dispose(contents, runtimes.map((runtime) => runtime.token)).catch(() => undefined);
+  }
+
+  async stopScript(contents, scriptId, options = {}) {
+    const document = this._document(contents);
+    if (options.documentId && options.documentId !== document?.documentId) throw new Error("页面已变化，请刷新脚本状态后重试");
+    const runtimes = [...(this.runtimes.get(contents?.id)?.values() || [])].filter((runtime) => runtime.scriptId === scriptId);
+    for (const runtime of runtimes) this._revoke(runtime);
+    const previous = document?.statuses.get(scriptId);
+    const stopped = runtimes.length > 0 || previous?.requiresReload === true;
+    if (stopped && !["failure", "timeout"].includes(previous?.status)) this._setStatus(contents, document, scriptId, "stopped", "脚本权限已撤销，正在清理当前页面资源", { requiresReload: true });
+    this.onCommandsChanged(contents?.id);
+    const cleaned = await this._dispose(contents, runtimes.map((runtime) => runtime.token));
+    const reason = !stopped ? "当前页面没有该脚本的运行实例" : cleaned ? "受管资源和权限已撤销；任意网页改动需刷新恢复" : "权限与请求已撤销，页面资源清理未确认，请刷新网页";
+    if (stopped && !["failure", "timeout"].includes(document?.statuses.get(scriptId)?.status)) this._setStatus(contents, document, scriptId, "stopped", reason, { requiresReload: true });
+    return { scriptId, stopped, cleaned, requiresReload: stopped, reason, documentId: document?.documentId || null };
+  }
+
+  async stopAll(contents, options = {}) {
+    const document = this._document(contents);
+    if (options.documentId && options.documentId !== document?.documentId) throw new Error("页面已变化，请刷新脚本状态后重试");
+    const runtimes = [...(this.runtimes.get(contents?.id)?.values() || [])];
+    for (const runtime of runtimes) {
+      this._revoke(runtime);
+      const previous = document?.statuses.get(runtime.scriptId);
+      if (!["failure", "timeout"].includes(previous?.status)) this._setStatus(contents, document, runtime.scriptId, "stopped", "当前页面的受管脚本资源已停止；刷新可恢复网页", { requiresReload: true });
+    }
+    this.onCommandsChanged(contents?.id);
+    const cleaned = await this._dispose(contents, runtimes.map((runtime) => runtime.token));
+    if (!cleaned) {
+      for (const runtime of runtimes) {
+        if (!["failure", "timeout"].includes(document?.statuses.get(runtime.scriptId)?.status)) this._setStatus(contents, document, runtime.scriptId, "stopped", "权限与请求已撤销，页面资源清理未确认，请刷新网页", { requiresReload: true });
+      }
+    }
+    const requiresReload = runtimes.length > 0 || [...(document?.statuses.values() || [])].some((item) => item.requiresReload === true);
+    return { stopped: runtimes.length, cleaned, requiresReload, documentId: document?.documentId || null };
+  }
+
+  _matching(script, rawUrl, context, state) {
+    if (script.deletedAt) return { matched: false, status: "disabled", reason: "脚本已删除" };
+    if (!script.enabled) return { matched: false, status: "disabled", reason: script.disabledReason?.startsWith("连续严重错误") ? "脚本因连续错误已自动暂停" : "脚本已停用" };
+    if (!script.compatibility?.compatible) return { matched: false, status: "blocked", reason: "脚本包含尚未支持的能力" };
+    let hostname = "";
+    try { hostname = new URL(rawUrl).hostname.toLowerCase(); } catch {}
+    const sensitiveSiteApproved = (state.userScriptPermissions || []).some((item) => item.scriptId === script.id && item.permission === "sensitive-site" && item.value === hostname);
+    const blockedHosts = (state.userScriptPermissions || []).filter((item) => item.scriptId === script.id && item.permission === "site-block").map((item) => item.value);
+    const match = userScriptMatches(script, rawUrl, { ...context, sensitiveSiteApproved, blockedHosts });
+    if (!match.matched) return { ...match, status: "blocked" };
+    if (!this._permissionsApproved(state, script, rawUrl)) return { matched: false, status: "blocked", reason: "所需权限或当前网站授权尚未批准" };
+    return { matched: true, status: "waiting", reason: "等待页面到达脚本运行时机" };
+  }
+
+  async getPageSnapshot(contents, context = {}, knownState) {
+    const state = knownState || await this.getState();
+    const document = this._document(contents);
+    if (!document) return { hasPage: false, contentsId: contents?.id || null, documentId: null, sessionId: context.tabId || "", hostname: "", scripts: [] };
+    const rawUrl = contents.getURL();
+    let hostname = "";
+    try { hostname = new URL(rawUrl).hostname; } catch {}
+    return {
+      hasPage: true, contentsId: contents.id, documentId: document.documentId, sessionId: context.tabId || "", hostname,
+      scripts: (state.userScripts || []).filter((script) => !script.deletedAt).map((script) => {
+        const match = this._matching(script, rawUrl, context, state);
+        const runtime = [...(this.runtimes.get(contents.id)?.values() || [])].find((item) => item.scriptId === script.id && item.active);
+        const status = document.statuses.get(script.id);
+        return { scriptId: script.id, ...match, ...(status || {}), matched: match.matched, matchReason: match.reason,
+          canStop: Boolean(runtime), requiresReload: status?.requiresReload === true, commandBusy: runtime?.commandBusy === true };
+      }),
+    };
   }
 
   commandsFor(contentsId) {
-    const runtimes = this.runtimes.get(Number(contentsId)) || new Map();
-    return Array.from(runtimes.values()).flatMap((runtime) =>
-      Array.from(runtime.commands.values()).map((command) => ({
-        scriptId: runtime.scriptId,
-        scriptName: runtime.scriptName,
-        commandId: command.commandId,
-        name: command.name,
-      })));
+    return [...(this.runtimes.get(Number(contentsId))?.values() || [])].filter((runtime) => runtime.active).flatMap((runtime) =>
+      [...runtime.commands.values()].map((command) => ({ scriptId: runtime.scriptId, scriptName: runtime.scriptName,
+        commandId: command.commandId, name: command.name, busy: runtime.commandBusy === true })));
+  }
+
+  async _record(runtime, started, status, message, metrics = {}, deadline = Infinity) {
+    if (!this.recordExecution) return;
+    const record = { id: randomUUID(), scriptId: runtime.scriptId, sessionId: runtime.sessionId, hostname: runtime.hostname,
+      startedAt: new Date(started).toISOString(), finishedAt: new Date().toISOString(), status, sanitizedMessage: message,
+      durationMs: Date.now() - started, ...metrics };
+    try { await bounded(() => this.recordExecution(record), Math.max(1, Math.min(500, deadline - Date.now()))); } catch {}
   }
 
   async executeCommand(contents, scriptId, commandId) {
-    const runtimes = this.runtimes.get(contents.id) || new Map();
-    const runtime = Array.from(runtimes.values()).find((item) => item.scriptId === scriptId && item.commands.has(commandId));
+    const runtime = [...(this.runtimes.get(contents?.id)?.values() || [])].find((item) => item.scriptId === scriptId && item.commands.has(commandId));
     if (!runtime) throw new Error("页面脚本命令已经失效");
-    const key = `${runtime.token}:${commandId}`;
-    return contents.executeJavaScriptInIsolatedWorld(USER_SCRIPT_WORLD_ID, [{ code: `globalThis.__qiyeUserScriptCommands?.invoke(${JSON.stringify(key)})` }], true);
+    this._assertActive(runtime);
+    if (runtime.commandBusy) throw runtimeError("USERSCRIPT_COMMAND_BUSY", "这个脚本的命令正在运行，请勿重复点击");
+    runtime.commandBusy = true;
+    this.onCommandsChanged(contents.id);
+    const started = Date.now();
+    let status = "success", message = "脚本菜单命令执行完成";
+    try {
+      const key = `${runtime.token}:${commandId}`;
+      const result = await bounded(() => contents.executeJavaScriptInIsolatedWorld(USER_SCRIPT_WORLD_ID, [{ code: `globalThis.__qiyeUserScriptCommands?.invoke(${JSON.stringify(key)})` }], true), this.commandTimeoutMs, runtime.cancel.signal);
+      this._assertActive(runtime);
+      return result;
+    } catch (error) {
+      status = error?.code === "USERSCRIPT_TIMEOUT" ? "timeout" : error?.code === "USERSCRIPT_STOPPED" ? "disabled" : "failure";
+      message = status === "timeout" ? "脚本菜单命令执行超时" : status === "disabled" ? "脚本菜单命令已停止" : "脚本菜单命令执行失败";
+      this._revoke(runtime);
+      this._setStatus(contents, runtime.document, scriptId, status === "disabled" ? "stopped" : status, message, { requiresReload: true });
+      void this._dispose(contents, [runtime.token]);
+      const code = ["USERSCRIPT_TIMEOUT", "USERSCRIPT_STOPPED"].includes(error?.code) ? error.code : "USERSCRIPT_COMMAND_FAILED";
+      throw runtimeError(code, message);
+    } finally {
+      runtime.commandBusy = false;
+      this.onCommandsChanged(contents.id);
+      await this._record(runtime, started, status, message);
+    }
   }
 
   async runAt(contents, context, runAt) {
-    if (!contents || contents.isDestroyed()) return [];
-    const state = await this.getState();
+    const document = this._document(contents);
+    if (!document) return [];
     const rawUrl = contents.getURL();
-    let hostname = "";
-    try { hostname = new URL(rawUrl).hostname.toLowerCase(); } catch {}
-    const scripts = [];
-    for (const script of state.userScripts) {
-      const matchStarted = Date.now();
-      const sensitiveSiteApproved = state.userScriptPermissions.some((item) =>
-        item.scriptId === script.id && item.permission === "sensitive-site" && item.value === hostname);
-      const matched = script.enabled && !script.deletedAt && script.runAt === runAt && script.compatibility?.compatible &&
-        userScriptMatches(script, rawUrl, { ...context, sensitiveSiteApproved }).matched &&
-        this._permissionsApproved(state, script, rawUrl);
-      if (matched) scripts.push({ script, matchDurationMs: Date.now() - matchStarted });
-    }
+    const deadline = Date.now() + this.batchTimeoutMs;
+    const state = await bounded(() => this.getState(), this.batchTimeoutMs);
+    if (!this._isCurrent(contents, document) || contents.getURL() !== rawUrl) return [];
+    const scripts = (state.userScripts || []).filter((script) => script.runAt === runAt && this._matching(script, rawUrl, context, state).matched);
     const results = [];
-    for (const candidate of scripts) results.push(await this._execute(contents, { ...context, matchDurationMs: candidate.matchDurationMs }, candidate.script, state));
+    for (const script of scripts) {
+      if (!this._isCurrent(contents, document) || contents.getURL() !== rawUrl) break;
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) {
+        this._setStatus(contents, document, script.id, "waiting", "本批脚本达到等待上限，刷新页面后可重试");
+        results.push({ ok: false, scriptId: script.id, skipped: true, status: "waiting", reason: "批次等待超时" });
+        continue;
+      }
+      // A previous script may have awaited for several seconds. Re-read the
+      // library so a disable, permission change or deletion during that wait
+      // cannot inject a candidate from the old batch snapshot.
+      let currentState;
+      try { currentState = await bounded(() => this.getState(), remaining); }
+      catch {
+        this._setStatus(contents, document, script.id, "waiting", "本批脚本达到等待上限，刷新页面后可重试");
+        results.push({ ok: false, scriptId: script.id, skipped: true, status: "waiting", reason: "批次等待超时" });
+        continue;
+      }
+      if (!this._isCurrent(contents, document) || contents.getURL() !== rawUrl) break;
+      const currentScript = (currentState.userScripts || []).find((item) => item.id === script.id);
+      const matchStarted = performance.now();
+      if (!currentScript || currentScript.runAt !== runAt || !this._matching(currentScript, rawUrl, context, currentState).matched) continue;
+      const matchDurationMs = performance.now() - matchStarted;
+      results.push(await this._execute(contents, { ...context, matchDurationMs, document, deadline }, currentScript, currentState));
+    }
     return results;
   }
 
@@ -203,68 +308,48 @@ class UserScriptEngine {
   }
 
   async _execute(contents, context, script, knownState = null) {
-    const existingRuntime = Array.from(this.runtimes.get(contents.id)?.values?.() || []).find((item) => item.scriptId === script.id);
-    if (existingRuntime) return { ok: true, scriptId: script.id, skipped: true, reason: "同一页面已注入" };
-    const token = randomUUID();
-    const started = Date.now();
+    const document = context.document || this._document(contents);
+    if (!this._isCurrent(contents, document)) return { ok: false, scriptId: script.id, status: "stopped" };
+    const existing = [...(this.runtimes.get(contents.id)?.values() || [])].find((item) => item.scriptId === script.id);
+    if (existing) return { ok: true, scriptId: script.id, skipped: true, reason: "同一页面已注入" };
+    if (document.statuses.get(script.id)?.requiresReload) return { ok: false, scriptId: script.id, skipped: true, reason: "脚本已停止或执行异常，刷新页面后可重试" };
     const runtime = {
-      token,
-      scriptId: script.id,
-      scriptName: script.name,
-      sessionId: context.tabId || "",
-      workspaceId: context.workspaceId,
-      browserProfileId: context.browserProfileId,
-      persistentPartition: context.persistentPartition || context.partition || null,
-      hostname: new URL(contents.getURL()).hostname,
-      grants: new Set(script.grants || []),
-      connects: new Set(script.connects || []),
-      localhostConnects: new Set((knownState?.userScriptPermissions || [])
-        .filter((item) => item.scriptId === script.id && item.permission === "localhost-connect")
-        .map((item) => item.value)),
+      token: randomUUID(), contents, document, active: true, cancel: new AbortController(), networkControllers: new Set(), commandBusy: false,
+      scriptId: script.id, scriptName: script.name, sessionId: context.tabId || "", workspaceId: context.workspaceId,
+      browserProfileId: context.browserProfileId, persistentPartition: context.persistentPartition || context.partition || null,
+      hostname: new URL(contents.getURL()).hostname, grants: new Set(script.grants || []), connects: new Set(script.connects || []),
+      localhostConnects: new Set((knownState?.userScriptPermissions || []).filter((item) => item.scriptId === script.id && item.permission === "localhost-connect").map((item) => item.value)),
       commands: new Map(),
     };
     if (!this.runtimes.has(contents.id)) this.runtimes.set(contents.id, new Map());
-    this.runtimes.get(contents.id).set(token, runtime);
-    let status = "success";
-    let message = "脚本执行完成";
-    let resultMetrics = {};
-    let injectionDurationMs = 0;
+    this.runtimes.get(contents.id).set(runtime.token, runtime);
+    this._setStatus(contents, document, script.id, "running", "脚本首次执行中");
+    const started = Date.now();
+    let status = "success", message = "脚本执行完成", metrics = {};
     try {
-      const injectionStarted = Date.now();
-      const result = await Promise.race([
-        contents.executeJavaScriptInIsolatedWorld(USER_SCRIPT_WORLD_ID, [{ code: runtimeWrapper(script, token), url: `qiye-userscript://${script.id}` }], false),
-        timeoutPromise(this.executionTimeoutMs),
-      ]);
-      injectionDurationMs = Date.now() - injectionStarted;
-      resultMetrics = result?.metrics || {};
-      if (!result?.ok) throw new Error(result?.message || "脚本执行失败");
+      const remaining = Math.min(this.executionTimeoutMs, (context.deadline || Infinity) - Date.now());
+      const result = await bounded(() => contents.executeJavaScriptInIsolatedWorld(USER_SCRIPT_WORLD_ID, [{ code: runtimeWrapper(script, runtime.token), url: `qiye-userscript://${script.id}` }], false), remaining, runtime.cancel.signal);
+      this._assertActive(runtime);
+      metrics = result?.metrics || {};
+      if (!result?.ok) throw new Error("用户脚本执行失败");
+      if (!runtime.callbackErrorReported) this._setStatus(contents, document, script.id, "success", "已在当前页面运行", { requiresReload: false });
       return { ok: true, scriptId: script.id };
     } catch (error) {
-      status = error?.code === "USERSCRIPT_TIMEOUT" ? "timeout" : "failure";
-      message = safeMessage(error?.message);
-      this.runtimes.get(contents.id)?.delete(token);
+      status = error?.code === "USERSCRIPT_TIMEOUT" ? "timeout" : error?.code === "USERSCRIPT_STOPPED" ? "disabled" : "failure";
+      message = status === "timeout" ? "用户脚本执行超时" : status === "disabled" ? "用户脚本已停止" : "用户脚本执行失败";
+      this._revoke(runtime);
+      this._setStatus(contents, document, script.id, status === "disabled" ? "stopped" : status, message, { requiresReload: true });
+      this.onCommandsChanged(contents.id);
+      void this._dispose(contents, [runtime.token]);
       return { ok: false, scriptId: script.id, status, message };
     } finally {
-      await this.recordExecution?.({
-        id: randomUUID(),
-        scriptId: script.id,
-        sessionId: context.tabId || "",
-        hostname: runtime.hostname,
-        startedAt: new Date(started).toISOString(),
-        finishedAt: new Date().toISOString(),
-        status,
-        sanitizedMessage: message,
-        durationMs: Date.now() - started,
-        matchDurationMs: context.matchDurationMs ?? null,
-        injectionDurationMs,
-        firstExecutionDurationMs: resultMetrics.firstExecutionDurationMs ?? null,
-        longTaskCount: resultMetrics.longTaskCount ?? null,
-        observerCount: resultMetrics.observerCount ?? null,
-        timerCount: resultMetrics.timerCount ?? null,
-      });
+      await this._record(runtime, started, status, message, {
+        matchDurationMs: context.matchDurationMs ?? null, injectionDurationMs: Date.now() - started,
+        firstExecutionDurationMs: metrics.firstExecutionDurationMs ?? null, longTaskCount: metrics.longTaskCount ?? null,
+        observerCount: metrics.observerCount ?? null, timerCount: metrics.timerCount ?? null,
+      }, context.deadline);
     }
   }
-
   _permissionsApproved(state, script, rawUrl = "") {
     const approved = new Set(state.userScriptPermissions.filter((item) => item.scriptId === script.id).map((item) => `${item.permission}:${item.value}`));
     let siteApproved = true;
@@ -279,8 +364,18 @@ class UserScriptEngine {
   async handleRuntimeRequest(sender, request = {}) {
     const runtime = this.runtimes.get(sender.id)?.get(String(request.token || ""));
     if (!runtime) throw new Error("用户脚本运行凭证无效或页面已经关闭");
+    this._assertActive(runtime);
     const operation = String(request.operation || "");
     const payload = request.payload && typeof request.payload === "object" ? request.payload : {};
+    if (operation === "runtime:ready") return { ready: true };
+    if (operation === "runtime:error") {
+      if (!runtime.callbackErrorReported) {
+        runtime.callbackErrorReported = true;
+        this._setStatus(sender, runtime.document, runtime.scriptId, "failure", "脚本后台回调执行失败", { requiresReload: true });
+        await this._record(runtime, Date.now(), "failure", "脚本后台回调执行失败");
+      }
+      return { ok: true };
+    }
     if (operation.startsWith("storage:")) return this._storage(runtime, operation, payload);
     if (operation === "menu:register") {
       if (!runtime.grants.has("GM_registerMenuCommand")) throw new Error("脚本未批准菜单权限");
@@ -328,10 +423,12 @@ class UserScriptEngine {
     const key = String(payload.key || "").trim().slice(0, 120);
     if (operation !== "storage:list" && (!key || ["__proto__", "constructor", "prototype"].includes(key))) throw new Error("脚本存储键无效");
     const state = await this.getState();
+    this._assertActive(runtime);
     const values = state.userScriptValues[runtime.scriptId] || {};
     if (operation === "storage:get") return { exists: Object.hasOwn(values, key), value: values[key] };
     if (operation === "storage:list") return Object.keys(values);
     return this.updateState((current) => {
+      this._assertActive(runtime);
       const next = structuredClone(current);
       const scriptValues = { ...(next.userScriptValues[runtime.scriptId] || {}) };
       if (operation === "storage:set") scriptValues[key] = safeJsonValue(payload.value);
@@ -344,6 +441,7 @@ class UserScriptEngine {
   }
 
   async _network(runtime, payload) {
+    this._assertActive(runtime);
     if (!runtime.grants.has("GM_xmlhttpRequest")) throw new Error("脚本未批准跨域请求权限");
     let url;
     try { url = new URL(payload.url); } catch { throw new Error("跨域请求 URL 无效"); }
@@ -356,42 +454,50 @@ class UserScriptEngine {
       headers[String(key).slice(0, 80)] = String(value).slice(0, 2000);
     }
     const controller = new AbortController();
+    runtime.networkControllers.add(controller);
     const timeout = setTimeout(() => controller.abort(), Math.max(1000, Math.min(30_000, Number(payload.timeout) || 15_000)));
     timeout.unref?.();
     try {
-      if (typeof this.fetchFn !== "function") throw new Error("跨域请求服务不可用");
-      let currentUrl = url;
-      let currentMethod = method;
-      let currentBody = ["GET", "HEAD"].includes(method) ? undefined : String(payload.data || "").slice(0, 1_048_576);
-      for (let redirectCount = 0; redirectCount <= NETWORK_MAX_REDIRECTS; redirectCount += 1) {
-        this._assertNetworkTarget(runtime, currentUrl);
-        const response = await this.fetchFn(currentUrl.toString(), {
-          method: currentMethod,
-          headers,
-          body: currentBody,
-          credentials: "omit",
-          redirect: "manual",
-          signal: controller.signal,
-        });
-        if ([301, 302, 303, 307, 308].includes(response.status)) {
-          if (redirectCount >= NETWORK_MAX_REDIRECTS) throw new Error("跨域请求重定向次数过多");
-          const location = response.headers?.get?.("location");
-          if (!location) throw new Error("跨域请求重定向缺少地址");
-          await response.body?.cancel?.().catch?.(() => undefined);
-          currentUrl = new URL(location, currentUrl);
+      return await bounded(async () => {
+        if (typeof this.fetchFn !== "function") throw new Error("跨域请求服务不可用");
+        let currentUrl = url;
+        let currentMethod = method;
+        let currentBody = ["GET", "HEAD"].includes(method) ? undefined : String(payload.data || "").slice(0, 1_048_576);
+        for (let redirectCount = 0; redirectCount <= NETWORK_MAX_REDIRECTS; redirectCount += 1) {
+          this._assertActive(runtime);
           this._assertNetworkTarget(runtime, currentUrl);
-          if (response.status === 303 || ((response.status === 301 || response.status === 302) && currentMethod === "POST")) {
-            currentMethod = "GET";
-            currentBody = undefined;
+          const response = await this.fetchFn(currentUrl.toString(), {
+            method: currentMethod,
+            headers,
+            body: currentBody,
+            credentials: "omit",
+            redirect: "manual",
+            signal: controller.signal,
+          });
+          this._assertActive(runtime);
+          if ([301, 302, 303, 307, 308].includes(response.status)) {
+            if (redirectCount >= NETWORK_MAX_REDIRECTS) throw new Error("跨域请求重定向次数过多");
+            const location = response.headers?.get?.("location");
+            if (!location) throw new Error("跨域请求重定向缺少地址");
+            await response.body?.cancel?.().catch?.(() => undefined);
+            currentUrl = new URL(location, currentUrl);
+            this._assertNetworkTarget(runtime, currentUrl);
+            if (response.status === 303 || ((response.status === 301 || response.status === 302) && currentMethod === "POST")) {
+              currentMethod = "GET";
+              currentBody = undefined;
+            }
+            continue;
           }
-          continue;
+          const text = await readNetworkResponseWithLimit(response, NETWORK_MAX_RESPONSE_BYTES);
+          this._assertActive(runtime);
+          return { status: response.status, statusText: response.statusText, responseText: text, finalUrl: currentUrl.toString() };
         }
-        const text = await readNetworkResponseWithLimit(response, NETWORK_MAX_RESPONSE_BYTES);
-        return { status: response.status, statusText: response.statusText, responseText: text, finalUrl: currentUrl.toString() };
-      }
-      throw new Error("跨域请求重定向次数过多");
+        throw new Error("跨域请求重定向次数过多");
+      }, Math.max(1000, Math.min(30_000, Number(payload.timeout) || 15_000)), controller.signal);
     } finally {
       clearTimeout(timeout);
+      runtime.networkControllers.delete(controller);
+      controller.abort();
     }
   }
 

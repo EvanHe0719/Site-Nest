@@ -1,4 +1,5 @@
 const { randomUUID } = require("node:crypto");
+const { expandOccurrences } = require("../../renderer/task-calendar.js");
 
 const TASK_STATUSES = new Set(["todo", "doing", "done", "cancelled"]);
 const TASK_PRIORITIES = new Set(["low", "normal", "high", "urgent"]);
@@ -76,6 +77,9 @@ function normalizeLocalTask(value, options = {}) {
     dueAt,
     allDay: input.allDay === true,
     recurrence: normalizeTaskRecurrence(input.recurrence),
+    completedOccurrences: Object.fromEntries(Object.entries(input.completedOccurrences && typeof input.completedOccurrences === "object" ? input.completedOccurrences : {})
+      .filter(([at, done]) => isoOrNull(at) && isoOrNull(done)).slice(0, 10000)
+      .map(([at, done]) => [isoOrNull(at), isoOrNull(done)])),
     reminderOffsets: normalizeReminderOffsets(input.reminderOffsets),
     tags: Array.from(new Set((Array.isArray(input.tags) ? input.tags : [])
       .map((item) => String(item || "").trim().slice(0, 60))
@@ -117,6 +121,7 @@ function normalizeTaskReminder(value) {
     id,
     taskId,
     remindAt,
+    ...(isoOrNull(input.occurrenceAt) ? { occurrenceAt: isoOrNull(input.occurrenceAt) } : {}),
     state: REMINDER_STATES.has(input.state) ? input.state : "pending",
     firedAt: isoOrNull(input.firedAt),
     snoozedUntil: isoOrNull(input.snoozedUntil),
@@ -158,7 +163,7 @@ function isTaskReminderExpired(task, reminder, now = Date.now()) {
   if (!task || !reminder || !["pending", "snoozed"].includes(reminder.state)) return false;
   const nowMs = typeof now === "number" ? now : Date.parse(now);
   if (!Number.isFinite(nowMs)) return false;
-  const occurrenceAt = Date.parse(task.startAt || task.dueAt || "");
+  const occurrenceAt = Date.parse(reminder.occurrenceAt || task.startAt || task.dueAt || "");
   if (!Number.isFinite(occurrenceAt)) return false;
   const snoozedUntil = reminder.state === "snoozed" ? Date.parse(reminder.snoozedUntil || "") : NaN;
   const relevantAt = Number.isFinite(snoozedUntil) ? Math.max(occurrenceAt, snoozedUntil) : occurrenceAt;
@@ -167,9 +172,47 @@ function isTaskReminderExpired(task, reminder, now = Date.now()) {
 
 function buildTaskReminders(task, existing = [], options = {}) {
   const reminderBase = task?.startAt || task?.dueAt;
-  if (!reminderBase || !Array.isArray(task.reminderOffsets) || ["done", "cancelled"].includes(task.status)) return [];
+  if (!reminderBase || !Array.isArray(task.reminderOffsets) || !task.reminderOffsets.length || ["done", "cancelled"].includes(task.status)) return [];
   const due = Date.parse(reminderBase);
   if (!Number.isFinite(due)) return [];
+  if (task.recurrence?.frequency && task.recurrence.frequency !== "none") {
+    const now = new Date(options.now || Date.now());
+    const lookAhead = 8 + Math.ceil(Math.max(0, ...task.reminderOffsets) / 1440);
+    const end = new Date(now.valueOf() + Math.min(374, lookAhead) * 86_400_000);
+    const occurrences = expandOccurrences([task], now, end, { limit: 500 }).filter(item => !item.completed);
+    const byId = new Map(existing.map((item) => [item.id, item]));
+    const result = occurrences.flatMap((occurrence) => {
+      const occurrenceAt = occurrence.start.toISOString();
+      return buildTaskReminders({ ...task, startAt: occurrenceAt, dueAt: occurrence.end.toISOString(), recurrence: { frequency: "none" } }, [], options)
+        .map((reminder) => {
+          const id = `${reminder.id}:${occurrenceAt}`;
+          const previous = byId.get(id) || (occurrenceAt === new Date(due).toISOString() ? byId.get(reminder.id) : null);
+          const next = previous?.remindAt === reminder.remindAt ? { ...previous, id, notificationKey: id, occurrenceAt } : { ...reminder, id, notificationKey: id, occurrenceAt };
+          if (isTaskReminderExpired(task, next, now.valueOf())) return { ...next, state: "dismissed", snoozedUntil: null };
+          return next;
+        });
+    });
+    // A snooze may outlive the rolling window, but not an edit which removed
+    // its offset, start time, recurrence weekday, or recurrence end date.
+    const ids = new Set(result.map((item) => item.id));
+    for (const reminder of existing) {
+      if (reminder.taskId !== task.id || reminder.state !== "snoozed" || ids.has(reminder.id) || isTaskReminderExpired(task, reminder, now.valueOf())) continue;
+      const occurrenceAt = isoOrNull(reminder.occurrenceAt || reminderBase);
+      if (!occurrenceAt) continue;
+      if (task.completedOccurrences?.[occurrenceAt]) continue;
+      const offset = task.reminderOffsets.find((value) => reminder.id === `task-reminder:${task.id}:${value}:${occurrenceAt}`
+        || (!reminder.occurrenceAt && reminder.id === `task-reminder:${task.id}:${value}`));
+      if (offset === undefined || Date.parse(reminder.remindAt) !== Date.parse(occurrenceAt) - offset * 60_000) continue;
+      const id = `task-reminder:${task.id}:${offset}:${occurrenceAt}`;
+      if (ids.has(id)) continue;
+      // Only the occurrence's start is relevant; a zero-duration eligibility
+      // probe avoids scanning all overlapping days of a long event.
+      const eligible = expandOccurrences([{ ...task, startAt: reminderBase, dueAt: reminderBase }], occurrenceAt, occurrenceAt, { limit: 8 })
+        .some((occurrence) => occurrence.start.toISOString() === occurrenceAt);
+      if (eligible) { result.push({ ...reminder, id, notificationKey: id, occurrenceAt }); ids.add(id); }
+    }
+    return result;
+  }
   const byId = new Map(existing.map((item) => [item.id, item]));
   return task.reminderOffsets.map((offset) => {
     const id = `task-reminder:${task.id}:${offset}`;
@@ -247,6 +290,23 @@ function deleteTaskFromState(state, taskId, options = {}) {
   return { state: next, task };
 }
 
+function setTaskOccurrenceInState(state, input, options = {}) {
+  const task = state.localTasks.find(item => item.id === input?.taskId);
+  if (!task || !task.recurrence?.frequency || task.recurrence.frequency === "none") throw new Error("此日程不是重复日程");
+  if (["done", "cancelled"].includes(task.status)) throw new Error("请先恢复此日程系列");
+  const at = isoOrNull(input.occurrenceAt);
+  if (!at || ![true, false].includes(input.completed)) throw new Error("本次日期或完成状态无效");
+  const eligible = expandOccurrences([{ ...task, dueAt: task.startAt || task.dueAt }], at, at, { limit: 8 })
+    .some(item => item.start.toISOString() === at);
+  if (!eligible) throw new Error("所选日期不在此日程的重复规则内");
+  const completedOccurrences = { ...task.completedOccurrences };
+  if (input.completed) {
+    if (!completedOccurrences[at] && Object.keys(completedOccurrences).length >= 10000) throw new Error("本系列完成记录已达上限，请创建新系列");
+    completedOccurrences[at] ||= isoOrNull(options.now) || new Date().toISOString();
+  } else delete completedOccurrences[at];
+  return updateTaskInState(state, { id: task.id, completedOccurrences }, options);
+}
+
 function updateTaskSettingsInState(state, patch, options = {}) {
   const next = cloneState(state);
   next.taskSettings = normalizeTaskSettings({
@@ -289,5 +349,6 @@ module.exports = {
   normalizeTaskSettings,
   updateReminderInState,
   updateTaskInState,
+  setTaskOccurrenceInState,
   updateTaskSettingsInState,
 };

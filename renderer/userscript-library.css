@@ -1,0 +1,10 @@
+.userscript-library-controls { margin: 14px 0 12px; }
+.userscript-library-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+.userscript-library-tabs button { border: 1px solid var(--line, #d8e3dc); border-radius: 9px; padding: 9px 16px; background: #f6f7f4; color: #60756d; font: inherit; font-size: 13px; cursor: pointer; }
+.userscript-library-tabs button[aria-selected="true"] { background: #e2f0e9; border-color: #aacdbd; color: #1b685a; font-weight: 650; }
+.userscript-library-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.userscript-library-filters input, .userscript-library-filters select { min-width: 0; padding: 10px; border: 1px solid #d8e3dc; border-radius: 9px; background: #fff; color: #29473d; font: inherit; font-size: 13px; }
+.userscript-library-filters input { flex: 2 1 240px; }
+.userscript-library-filters select { flex: 1 1 140px; }
+.userscript-library-count { margin: 9px 0; color: #64796e; font-size: 12px; }
+.userscript-library-controls :focus-visible { outline: 2px solid #278876; outline-offset: 3px; }

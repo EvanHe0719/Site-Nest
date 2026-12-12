@@ -33,6 +33,32 @@ test("each registered check-in has independent daily time, with NodeSeek opt-in 
   assert.equal(h.state.automations.nodeseek.runs.length, 1);
 });
 
+test("manual cancellation aborts the runner, unlocks the button and ignores late success", async () => {
+  let signal;
+  let finish;
+  const h = harness({ runners: { naixi: (options) => { signal = options.signal; return new Promise((resolve) => { finish = resolve; }); }, nodeseek: async () => ({ status: "success" }) } });
+  const pending = h.scheduler.run("naixi", { manual: true });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(h.scheduler.cancel("naixi"), true);
+  const value = await pending;
+  assert.equal(signal.aborted, true);
+  assert.equal(value.errorCode, "CHECKIN_CANCELLED");
+  assert.equal(value.status, "needs-action");
+  assert.equal(h.scheduler.active.size, 0);
+  finish({ status: "success" });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(h.state.automations.naixi.lastSuccessDate, undefined);
+  assert.equal(h.scheduler.cancel("naixi"), false);
+});
+
+test("hung check-in receives a total deadline and is never counted as success", async () => {
+  const h = harness({ timeoutMs: 10, runners: { naixi: async () => new Promise(() => {}), nodeseek: async () => ({ status: "success" }) } });
+  const value = await h.scheduler.run("naixi", { manual: true });
+  assert.equal(value.errorCode, "CHECKIN_TIMEOUT");
+  assert.equal(value.status, "error");
+  assert.equal(h.scheduler.active.size, 0);
+});
+
 test("after start/resume only today's due jobs run once; restart and repeated ticks cannot duplicate success", async () => {
   const h = harness();
   h.setNow(new Date(2026, 8, 7, 23, 59));

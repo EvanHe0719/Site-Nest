@@ -21,11 +21,27 @@ function deferred() {
   return { promise, resolve, reject };
 }
 
+test("UI action audit includes explicitly marked dynamic buttons and resolves their literal action bindings", async () => {
+  const source = `
+    const button = document.createElement('button');
+    button.dataset.actionId = 'customer-context.open';
+    button.dataset.uiActionRequired = 'true';
+    button.addEventListener('click', () => openCustomer());
+  `;
+  const report = await UIActionAuditService.auditSources({ jsSources: { "customer-context.js": source } });
+  assert.equal(report.summary.criticalControlsAudited, 1);
+  assert.equal(report.summary.missingHandlers, 0);
+  assert.equal(report.findings.some(item => item.ruleId === "keyboard-inaccessible"), false);
+  const missing = await UIActionAuditService.auditSources({ jsSources: { "customer-context.js": source.replace("button.addEventListener('click', () => openCustomer());", "") } });
+  assert.equal(missing.findings.some(item => item.actionId === "customer-context.open" && item.ruleId === "missing-handler"), true);
+});
+
 test("正式动作目录覆盖所有已标记关键控件且拒绝脱离界面的伪执行", async () => {
   const registry = createUIActionRegistry();
-  assert.equal(registry.size, 90);
-  assert.equal(new Set(UI_ACTION_IDS).size, 90);
+  assert.equal(registry.size, UI_ACTION_IDS.length);
+  assert.equal(new Set(UI_ACTION_IDS).size, UI_ACTION_IDS.length);
   assert.ok(UI_ACTION_IDS.includes("automation.nodeseek.run"));
+  for (const actionId of ["media.open", "media.resolve", "media.download", "media.offline-save", "media.tags", "media.note-save", "media.subtitle-import", "media.transcript-save", "media.summarize", "media.summary-cancel"]) assert.ok(UI_ACTION_IDS.includes(actionId));
   const snapshot = await registry.snapshot({});
   assert.equal(snapshot.every((action) => action.hasHandler), true);
   const service = new UIActionExecutionService({ registry });

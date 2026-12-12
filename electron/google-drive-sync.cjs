@@ -254,6 +254,7 @@ async function atomicWriteText(filePath, contents) {
 class GoogleDriveSyncService {
   constructor(options = {}) {
     this.configPath = options.configPath ? path.resolve(options.configPath) : "";
+    this.bundledConfigPath = options.bundledConfigPath ? path.resolve(options.bundledConfigPath) : "";
     this.tokenPath = options.tokenPath ? path.resolve(options.tokenPath) : "";
     this.configSecretPath = options.configSecretPath
       ? path.resolve(options.configSecretPath)
@@ -746,21 +747,32 @@ class GoogleDriveSyncService {
       );
     }
     let raw;
+    let bundled = false;
     try {
       raw = await fsp.readFile(this.configPath, "utf8");
     } catch (error) {
       if (error?.code === "ENOENT") {
+        if (this.bundledConfigPath) {
+          try {
+            raw = await fsp.readFile(this.bundledConfigPath, "utf8");
+            bundled = true;
+          } catch {
+            throw serviceError("GOOGLE_CLIENT_CONFIG_MISSING", "当前程序未包含 Google 登录配置，请联系发布者更新程序；无需选择同步文件夹");
+          }
+        } else {
+          throw serviceError(
+            "GOOGLE_CLIENT_CONFIG_MISSING",
+            "未找到 Google OAuth 桌面应用客户端配置文件",
+            { cause: error },
+          );
+        }
+      } else {
         throw serviceError(
-          "GOOGLE_CLIENT_CONFIG_MISSING",
-          "未找到 Google OAuth 桌面应用客户端配置文件",
+          "GOOGLE_CONFIG_READ_FAILED",
+          "无法读取 Google OAuth 桌面应用客户端配置文件",
           { cause: error },
         );
       }
-      throw serviceError(
-        "GOOGLE_CONFIG_READ_FAILED",
-        "无法读取 Google OAuth 桌面应用客户端配置文件",
-        { cause: error },
-      );
     }
     let parsed;
     try {
@@ -772,11 +784,16 @@ class GoogleDriveSyncService {
         { cause: error },
       );
     }
-    this.cachedConfig = validateInstalledClientConfig(parsed);
-    if (this.cachedConfig.clientSecret && this.redactConfigAfterImport) {
+    let config = validateInstalledClientConfig(parsed);
+    if (bundled) {
+      // The distributed desktop registration is public, not a user's credential.
+      // Do not rewrite a read-only installation or touch the user's token file.
+      const { releaseDesktopClient } = require("./google-oauth-release.cjs");
+      config = validateInstalledClientConfig(releaseDesktopClient(parsed));
+    } else if (config.clientSecret && this.redactConfigAfterImport) {
       const storage = this._requireSafeStorage();
       const encrypted = storage.encryptString(JSON.stringify({
-        clientSecret: this.cachedConfig.clientSecret,
+        clientSecret: config.clientSecret,
       }));
       await atomicWriteText(this.configSecretPath, `${JSON.stringify({
         version: 1,
@@ -787,12 +804,13 @@ class GoogleDriveSyncService {
       delete redacted.installed.client_secret;
       redacted.installed.client_secret_reference = path.basename(this.configSecretPath);
       await atomicWriteText(this.configPath, `${JSON.stringify(redacted, null, 2)}\n`);
-    } else if (!this.cachedConfig.clientSecret && parsed?.installed?.client_secret_reference) {
+    } else if (!config.clientSecret && parsed?.installed?.client_secret_reference) {
       try {
         const wrapper = JSON.parse(await fsp.readFile(this.configSecretPath, "utf8"));
         const plaintext = this._requireSafeStorage().decryptString(Buffer.from(wrapper.ciphertext, "base64"));
         const secret = JSON.parse(plaintext)?.clientSecret;
-        if (secret) this.cachedConfig.clientSecret = String(secret);
+        if (!secret) throw new Error("Missing desktop client secret");
+        config.clientSecret = String(secret);
       } catch (error) {
         throw serviceError(
           "GOOGLE_CLIENT_SECRET_UNAVAILABLE",
@@ -801,7 +819,8 @@ class GoogleDriveSyncService {
         );
       }
     }
-    return this.cachedConfig;
+    this.cachedConfig = config;
+    return config;
   }
 
   _requireFetch() {

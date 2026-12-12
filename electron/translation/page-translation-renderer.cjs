@@ -1,3 +1,5 @@
+const { TRANSLATION_DOM_GUARDS } = require("./page-dom-guards.cjs");
+
 function payloadScript(value) {
   return JSON.stringify(value).replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
 }
@@ -6,6 +8,7 @@ function applyScript(results, mode, observe) {
   return `(() => {
     const state = window.__qiyeTranslationState;
     if (!state) return { applied: 0 };
+    ${TRANSLATION_DOM_GUARDS}
     const results = ${payloadScript(results)};
     const mode = ${payloadScript(mode)};
     const ensureStyle = (doc) => {
@@ -20,7 +23,7 @@ function applyScript(results, mode, observe) {
     state.mode = mode;
     for (const result of results) {
       const entry = state.mapping.get(String(result.segmentId));
-      if (!entry?.node?.isConnected) continue;
+      if (!entry?.node?.isConnected || skipTranslationNode(entry.node)) continue;
       const doc = entry.node.ownerDocument;
       ensureStyle(doc);
       let output = state.translationNodes.get(String(result.segmentId));
@@ -43,25 +46,30 @@ function applyScript(results, mode, observe) {
       state.mode = nextMode;
       for (const [id, entry] of state.mapping.entries()) {
         const output = state.translationNodes.get(id);
-        if (!output?.isConnected || !state.translated.has(id)) continue;
+        if (!output?.isConnected || !state.translated.has(id) || skipTranslationNode(entry.node)) continue;
         entry.node.nodeValue = nextMode === 'translated' ? '' : entry.original;
         output.dataset.qiyeMode = nextMode;
       }
     };
     state.switchMode = switchMode;
     if (${observe ? "true" : "false"} && !state.observers.length) {
-      let timer = 0;
       const notify = (mutations) => {
-        const relevant = mutations.some((mutation) => Array.from(mutation.addedNodes || []).some((node) => {
-          const element = node.nodeType === 1 ? node : node.parentElement;
-          return element && !element.closest?.('[data-qiye-translation-ui],[data-qiye-translation-output]');
-        }));
+        const relevant = mutations.some((mutation) => {
+          if (skipTranslationNode(mutation.target)) return false;
+          for (const node of mutation.addedNodes || []) {
+            if ((node.nodeType === 1 || node.nodeType === 3) && !skipTranslationNode(node)) return true;
+          }
+          return false;
+        });
         if (!relevant) return;
-        clearTimeout(timer);
-        timer = setTimeout(() => window.open('qiye-action://translation-dynamic', '_blank'), 450);
+        clearTimeout(state.dynamicTimer);
+        state.dynamicTimer = setTimeout(() => {
+          state.dynamicTimer = 0;
+          if (window.__qiyeTranslationState === state && !document.hidden) window.open('qiye-action://translation-dynamic', '_blank');
+        }, 450);
       };
       for (const doc of state.documents || [document]) {
-        if (!doc.body) continue;
+        if (!doc.body || skipTranslationNode(doc.body)) continue;
         const observer = new MutationObserver(notify);
         observer.observe(doc.body, { childList: true, subtree: true });
         state.observers.push(observer);
@@ -69,6 +77,7 @@ function applyScript(results, mode, observe) {
       if (!state.visibilityHandler) {
         state.visibilityHandler = () => {
           if (document.hidden) {
+            clearTimeout(state.dynamicTimer);
             for (const observer of state.observers || []) observer.disconnect();
             state.observers = [];
           } else {
@@ -85,10 +94,13 @@ function applyScript(results, mode, observe) {
 const RESTORE_SCRIPT = `(() => {
   const state = window.__qiyeTranslationState;
   if (!state) return { restored: 0 };
+  ${TRANSLATION_DOM_GUARDS}
+  clearTimeout(state.dynamicTimer);
   for (const observer of state.observers || []) observer.disconnect();
   if (state.visibilityHandler) document.removeEventListener('visibilitychange', state.visibilityHandler, true);
   let restored = 0;
   for (const [id, entry] of state.mapping.entries()) {
+    if (skipTranslationNode(entry?.node)) continue;
     if (entry?.node?.isConnected) entry.node.nodeValue = entry.original;
     const output = state.translationNodes.get(id);
     if (output?.isConnected) output.remove();

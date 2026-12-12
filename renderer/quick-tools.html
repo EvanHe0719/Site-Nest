@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>栖页快捷工具</title><link rel="stylesheet" href="./quick-tools.css"></head>
+<body><header><div><h1 id="title">验证码助手</h1><p id="subtitle">不用离开当前页面</p></div><button id="close" aria-label="收起浮窗">收起</button></header>
+<main><div id="feedback" role="status" aria-live="polite"></div>
+<section id="mailTools" hidden>
+  <div class="actions"><select id="accountFilter" aria-label="筛选邮箱"><option value="">全部邮箱</option></select><button id="refresh">刷新收件</button><button id="manage">管理邮箱</button></div>
+  <p class="hint" id="fillHint"></p><div id="codes" aria-live="polite"></div>
+  <p class="hint">仅展示最近 20 分钟的验证码，实际有效期以邮件为准。每 30 秒检查一次；复制后 60 秒清除本助手写入的剪贴板内容。</p>
+  <details id="accountsPanel"><summary>邮箱连接与设置</summary><div id="accounts"></div>
+    <form id="accountForm"><h2 id="formTitle">添加邮箱</h2><input type="hidden" id="accountId">
+      <label>邮箱类型<select id="provider"><option value="163">网易 163</option><option value="126">网易 126</option><option value="qq">QQ 邮箱</option><option value="gmail-imap">Gmail · 应用专用密码</option><option value="imap">企业邮箱 / 其他 IMAP</option><option value="gmail">Gmail · Google 授权</option><option value="microsoft">Outlook / Microsoft 365 · 授权</option></select></label>
+      <label>邮箱地址<input id="address" type="email" required autocomplete="off" placeholder="name@example.com"></label>
+      <label>显示名称<input id="label" maxlength="60" placeholder="例如：工作邮箱"></label>
+      <div id="imapFields"><label>客户端授权码 / 应用专用密码<input id="password" type="password" autocomplete="new-password" placeholder="编辑时留空保留已有凭据"></label><p class="hint">网易、QQ 需先在邮箱设置开启 IMAP 并生成客户端授权码。Gmail 需开启两步验证并生成应用专用密码；组织策略不允许时使用 Google 授权。</p></div>
+      <div id="customFields" hidden><label>IMAP 服务器<input id="host" placeholder="imap.example.com"></label><label>TLS 端口<input id="port" type="number" value="993" min="1" max="65535"></label></div>
+      <div id="oauthFields" hidden><label>OAuth 应用 Client ID<input id="clientId" autocomplete="off" placeholder="首次连接需配置；编辑时可留空"></label><label id="clientSecretLabel">Google 桌面应用 Client Secret<input id="clientSecret" type="password" autocomplete="new-password" placeholder="按 Google 桌面客户端配置填写"></label>
+        <p id="oauthHint" class="hint"></p></div>
+      <label class="checkbox"><input id="enabled" type="checkbox" checked>后台检查此邮箱</label>
+      <div class="actions"><button type="submit" id="saveAccount" class="primary">保存邮箱</button><button type="button" id="resetForm">取消编辑</button></div>
+      <p class="hint">连接凭据由 Windows 加密保存在本机，不参与云同步。邮件正文和验证码仅临时处理，不发送给 AI。</p>
+    </form>
+  </details>
+</section>
+<section id="downloadTools" hidden><p id="downloadSummary" class="hint"></p><div id="downloads"></div><p class="hint">完整下载记录保留在“下载与资料”。大小未知时显示已下载字节，不显示虚假的百分比。</p></section>
+</main><script src="./quick-tools.js"></script></body></html>

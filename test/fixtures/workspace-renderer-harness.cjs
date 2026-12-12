@@ -1608,7 +1608,7 @@ async function runTabsCopyUiScenario(window) {
     version: document.querySelector('.brand-version')?.textContent.trim(),
     hasSidebarChromeNav: Boolean(document.querySelector('.primary-nav [data-route="bookmarks"]')),
     hasSidebarChromeCard: Boolean(document.querySelector('#openImportButton')),
-    hasFixedSitesRegion: Boolean(document.querySelector('#pinnedSitesHeading, #siteList, #showAllSitesButton')),
+    hasFixedSitesRegion: Boolean(document.querySelector('#sidebarPinnedList')),
     pageActionsHidden: dom.pageActionsButton.hidden,
     pageActionsDisplay: getComputedStyle(dom.pageActionsButton).display,
     pageActionPanelDisplay: getComputedStyle(dom.pageActionPanel).display,
@@ -1986,14 +1986,12 @@ async function runGoogleSyncConflictScenario(window) {
   await waitForRendererCondition(window, "googleSyncState.drive?.status === 'conflict' && !dom.googleSyncConflict.classList.contains('is-hidden')", "Google conflict did not render");
   const conflict = await window.webContents.executeJavaScript(googleSyncUiSnapshotScript("google-conflict"));
   await window.webContents.executeJavaScript(`(() => {
-    window.__conflictDetails = '';
-    window.alert = (message) => { window.__conflictDetails = String(message); };
     dom.googleSyncConflict.querySelector('[data-google-conflict=details]').click();
   })()`);
-  await waitForRendererCondition(window, "!googleSyncBusyAction && window.__conflictDetails.includes('task-work-report')", "record conflict details did not render");
+  await waitForRendererCondition(window, "!googleSyncBusyAction && document.getElementById('googleConflictReviewModal')?.textContent.includes('task-work-report')", "record conflict details did not render");
   const details = await window.webContents.executeJavaScript(`(() => ({
     status: googleSyncState.drive?.status,
-    text: window.__conflictDetails,
+    text: document.getElementById('googleConflictReviewModal').textContent,
     hasUnsafeOverwriteButtons: Boolean(dom.googleSyncConflict.querySelector('[data-google-conflict=merge], [data-google-conflict=local], [data-google-conflict=cloud]')),
   }))()`);
   return { conflict, details, trace: clone(trace) };
@@ -2006,7 +2004,7 @@ function sessionSidebarSnapshotScript(label) {
     visibility: appState.uiSettings?.sessionVisibility,
     count: dom.currentSessionCount.textContent.trim(),
     scope: dom.sessionScopeToggle.textContent.trim(),
-    hasFixedSitesRegion: Boolean(document.querySelector('#pinnedSitesHeading, #siteList, #showAllSitesButton')),
+    hasFixedSitesRegion: Boolean(document.querySelector('#sidebarPinnedList')),
     layout: (() => {
       const section = document.querySelector('.session-section');
       const list = dom.currentSessionList;
@@ -2413,7 +2411,7 @@ async function runChromeBookmarksSettingsScenario(window) {
     importProfile: appState.importMeta?.profileName,
     hasSidebarChromeNav: Boolean(document.querySelector('.primary-nav [data-route="bookmarks"]')),
     hasSidebarChromeCard: Boolean(document.querySelector('#openImportButton')),
-    hasFixedSitesRegion: Boolean(document.querySelector('#pinnedSitesHeading, #siteList, #showAllSitesButton')),
+    hasFixedSitesRegion: Boolean(document.querySelector('#sidebarPinnedList')),
     hasSettingsModule: Boolean(dom.chromeBookmarksSettingsSection),
     footerItems: Array.from(document.querySelectorAll('.sidebar-footer > *')).map((item) => item.textContent.trim()),
   }))()`);
@@ -2509,6 +2507,26 @@ async function runSessionsVisualScenario(window) {
 }
 
 async function runScenario(window) {
+  if (scenario === "navigation-without-paint") {
+    const result = await window.webContents.executeJavaScript(`(async () => {
+      const originalFrame = window.requestAnimationFrame;
+      const queued = [];
+      window.requestAnimationFrame = callback => { queued.push(callback); return queued.length; };
+      const settle = promise => new Promise((resolve, reject) => {
+        const timer = setTimeout(() => resolve(false), 500);
+        promise.then(() => { clearTimeout(timer); resolve(true); }, error => { clearTimeout(timer); reject(error); });
+      });
+      try {
+        const siteOpened = await settle(showSite(appState.sites.find(site => site.id === 'personal-site')));
+        const searchOpened = siteOpened && await settle(openGeneralInput('https://search.example.test/article'));
+        return { siteOpened, searchOpened, bounds: browserBounds() };
+      } finally {
+        window.requestAnimationFrame = originalFrame;
+        for (const callback of queued) originalFrame(callback);
+      }
+    })()`);
+    return { ...result, trace: clone(trace) };
+  }
   if (scenario === "isolation") return runIsolationScenario(window);
   if (scenario === "empty-layout") return runEmptyLayoutScenario(window);
   if (scenario === "rapid-switch") return runRapidSwitchScenario(window);

@@ -1,0 +1,41 @@
+.customer-shortcut-feedback {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #eef5f2;
+  color: #285b4d;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.customer-shortcut-feedback[hidden] { display: none; }
+.customer-shortcut-feedback p { margin: 0; overflow-wrap: anywhere; }
+.customer-shortcut-feedback[data-kind="error"] { background: #fff6ed; border-color: #e9cbb0; color: #774725; }
+.customer-shortcut-feedback[data-kind="loading"] p::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  border: 2px solid #b7d3c8;
+  border-top-color: #287e67;
+  border-radius: 50%;
+  vertical-align: -2px;
+  animation: customer-shortcut-spin 0.9s linear infinite;
+}
+.customer-shortcut-feedback-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.customer-shortcut-feedback-actions button { min-height: 36px; }
+.customer-shortcut-feedback:focus-visible { outline: 2px solid #287e67; outline-offset: 2px; }
+.customer-shortcut-row.is-opening { background: #edf5f0; border-radius: 8px; }
+.customer-shortcut-list[aria-busy="true"] .customer-shortcut-row { opacity: 0.65; }
+.customer-shortcuts-modal button:disabled { cursor: default; opacity: 0.6; }
+.customer-shortcut-exact { display: inline-block; padding: 2px 5px; border-radius: 4px; background: #dfefea; color: #247763; font-size: 10px; font-weight: 500; vertical-align: middle; }
+.customer-shortcut-row .customer-shortcut-alias-summary { color: #526b61; }
+.customer-aliases-modal { width: min(520px, calc(100vw - 40px)); }
+.customer-aliases-modal textarea { width: 100%; resize: vertical; min-height: 100px; max-height: 240px; }
+.customer-aliases-modal .form-hint { overflow-wrap: anywhere; }
+.customer-aliases-actions { display: flex; justify-content: flex-end; gap: 10px; }
+@keyframes customer-shortcut-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .customer-shortcut-feedback[data-kind="loading"] p::before { animation: none; }
+}

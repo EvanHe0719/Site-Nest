@@ -13,7 +13,73 @@ function checkedExtensionPartition(value) {
 }
 
 contextBridge.exposeInMainWorld("siteNest", {
+  quickTools: input => ipcRenderer.invoke('quick-tools:action', input),
+  onQuickDownloads: callback => {
+    const listener = (_event, value) => callback(value);
+    ipcRenderer.on('quick-tools:downloads', listener);
+    return () => ipcRenderer.removeListener('quick-tools:downloads', listener);
+  },
   getState: () => ipcRenderer.invoke("state:get"),
+  chromeBookmarkSync: (input) => ipcRenderer.invoke("chrome-bookmarks:sync", input),
+  onChromeBookmarkSyncChanged: (callback) => {
+    const listener = (_event, input) => callback(input);
+    ipcRenderer.on("chrome-bookmarks:changed", listener);
+    return () => ipcRenderer.removeListener("chrome-bookmarks:changed", listener);
+  },
+  getEnglishLearning: () => ipcRenderer.invoke("english:snapshot"),
+  submitEnglishPractice: (input) => ipcRenderer.invoke("english:practice", input),
+  saveEnglishDraft: (input) => ipcRenderer.invoke("english:draft", input),
+  getEnglishDraft: key => ipcRenderer.invoke("english:draft-get", key),
+  chooseEnglishImport: () => ipcRenderer.invoke("english:import-choose"),
+  confirmEnglishImport: input => ipcRenderer.invoke("english:import-confirm", input),
+  saveEnglishImportTemplate: () => ipcRenderer.invoke("english:import-template"),
+  getEnglishImportSources: () => ipcRenderer.invoke("english:import-sources"),
+  openEnglishImportSource: id => ipcRenderer.invoke("english:open-source", id),
+  openEnglishWindow: input => ipcRenderer.invoke("english:window-open", input),
+  getEnglishWindowContext: () => ipcRenderer.invoke("english:window-context"),
+  openEnglishMainSettings: () => ipcRenderer.invoke("english:main-settings"),
+  onEnglishChanged: callback => {
+    const listener = (_event, value) => callback(value);
+    ipcRenderer.on("english:changed", listener);
+    return () => ipcRenderer.removeListener("english:changed", listener);
+  },
+  getEnglishAIStatus: () => ipcRenderer.invoke("english:ai-status"),
+  reviewEnglishPractice: (input) => ipcRenderer.invoke("english:review", input),
+  cancelEnglishReview: (requestId) => ipcRenderer.invoke("english:cancel", requestId),
+  onEnglishReviewProgress: (callback) => {
+    const listener = (_event, value) => callback(value);
+    ipcRenderer.on("english:review-progress", listener);
+    return () => ipcRenderer.removeListener("english:review-progress", listener);
+  },
+  listCustomerShortcuts: (query) => ipcRenderer.invoke("customer-shortcuts:list", query),
+  pinCustomerShortcut: (input) => ipcRenderer.invoke("customer-shortcuts:pin", input),
+  updateCustomerShortcutAliases: (input) => ipcRenderer.invoke("customer-shortcuts:update-aliases", input),
+  getFormDraft: (key) => ipcRenderer.invoke("form-draft:get", key),
+  saveFormDraft: (input) => ipcRenderer.invoke("form-draft:save", input),
+  saveCustomerShortcut: (input) => ipcRenderer.invoke("customer-shortcuts:save", input),
+  openCustomerShortcut: (input) => ipcRenderer.invoke("customer-shortcuts:open", input),
+  scanCustomerContext: (input) => ipcRenderer.invoke("customer-context:scan", input),
+  openCustomerContext: (input) => ipcRenderer.invoke("customer-context:open", input),
+  getCustomerContextCredentials: (input) => ipcRenderer.invoke("customer-context:credentials", input),
+  revealCustomerContextCredential: (input) => ipcRenderer.invoke("customer-context:reveal", input),
+  copyCustomerContextCredential: (input) => ipcRenderer.invoke("customer-context:copy", input),
+  onCustomerContextInvalidated: (callback) => {
+    const listener = (_event, payload) => callback(payload);
+    ipcRenderer.on("customer-context:invalidate", listener);
+    return () => ipcRenderer.removeListener("customer-context:invalidate", listener);
+  },
+  getCustomerReturn: () => ipcRenderer.invoke("customer-return:get"),
+  returnToCustomerSource: (input) => ipcRenderer.invoke("customer-return:open", input),
+  onShowCustomerShortcuts: (callback) => {
+    const listener = (_event, value) => callback(value);
+    ipcRenderer.on("customer-shortcuts:show", listener);
+    return () => ipcRenderer.removeListener("customer-shortcuts:show", listener);
+  },
+  onCustomerShortcutOpened: (callback) => {
+    const listener = (_event, value) => callback(value);
+    ipcRenderer.on("customer-shortcuts:opened", listener);
+    return () => ipcRenderer.removeListener("customer-shortcuts:opened", listener);
+  },
   getUIActions: () => ipcRenderer.invoke("ui-actions:list"),
   auditUIActions: () => ipcRenderer.invoke("ui-actions:audit"),
   getShortcuts: (platform) => ipcRenderer.invoke("shortcuts:get", platform),
@@ -21,16 +87,59 @@ contextBridge.exposeInMainWorld("siteNest", {
   resetShortcuts: (options) => ipcRenderer.invoke("shortcuts:reset", options),
   dispatchShortcut: (request) => ipcRenderer.invoke("shortcuts:dispatch", request),
   getCompanionRuntime: () => ipcRenderer.invoke("companion:get-runtime"),
+  toggleCompanionPagePanel: () => ipcRenderer.invoke("companion:toggle-page-panel"),
+  onCompanionAIActivity: (callback) => {
+    const listener = (_event, value) => callback(value);
+    ipcRenderer.on("companion:ai-activity", listener);
+    return () => ipcRenderer.removeListener("companion:ai-activity", listener);
+  },
   companionAction: (action, input = {}) => ipcRenderer.invoke("companion:action", { action, ...input }),
   recordCompanionMeaningfulAction: () => ipcRenderer.send("companion:meaningful-action"),
   getCompanionWeather: () => ipcRenderer.invoke("companion:get-weather"),
   refreshCompanionWeather: () => ipcRenderer.invoke("companion:refresh-weather"),
   cancelCompanionWeather: () => ipcRenderer.invoke("companion:cancel-weather"),
   getCompanionAIStatus: () => ipcRenderer.invoke("companion:ai-status"),
-  askCompanion: (requestId, question) => ipcRenderer.invoke("companion:ask", { requestId, question }),
+  askCompanion: (requestId, question, options = {}) => ipcRenderer.invoke("companion:ask", { ...options, requestId, question }),
+  conversations: (input) => ipcRenderer.invoke("companion:conversations", input),
+  exportConversation: (input) => ipcRenderer.invoke("companion:export-conversation", input),
+  queryBrowsingHistory: (input) => ipcRenderer.invoke("history:query", input),
+  searchLibrary: (query) => ipcRenderer.invoke("search:library", { query }),
+  mediaLibrary: (input) => ipcRenderer.invoke("media:library", input),
+  onMediaLibraryChanged: (callback) => {
+    const listener = (_event, value) => callback(value);
+    ipcRenderer.on("media:changed", listener);
+    return () => ipcRenderer.removeListener("media:changed", listener);
+  },
+  onMediaSummaryProgress: (callback) => {
+    const listener = (_event, value) => callback(value);
+    ipcRenderer.on("media:summary-progress", listener);
+    return () => ipcRenderer.removeListener("media:summary-progress", listener);
+  },
+  onCompanionChatProgress: (callback) => {
+    const listener = (_event, value) => callback(value);
+    ipcRenderer.on("companion:chat-progress", listener);
+    return () => ipcRenderer.removeListener("companion:chat-progress", listener);
+  },
+  onConversationsChanged: (callback) => {
+    const listener = (_event, value) => callback(value);
+    ipcRenderer.on("companion:conversations-changed", listener);
+    return () => ipcRenderer.removeListener("companion:conversations-changed", listener);
+  },
+  onOpenConversations: (callback) => {
+    const listener = (_event, value) => callback(value);
+    ipcRenderer.on("companion:open-conversations", listener);
+    return () => ipcRenderer.removeListener("companion:open-conversations", listener);
+  },
   getCompanionMemory: () => ipcRenderer.invoke("companion:get-memory"),
   clearCompanionMemory: () => ipcRenderer.invoke("companion:clear-memory"),
   deleteCompanionMemoryFact: (memoryId) => ipcRenderer.invoke("companion:delete-memory-fact", memoryId),
+  editCompanionMemoryFact: (input) => ipcRenderer.invoke("companion:edit-memory-fact", input),
+  openCompanionSummaryDraft: (summaryId, kind) => ipcRenderer.invoke("companion:summary-draft", { summaryId, kind }),
+  onCompanionDraft: (callback) => {
+    const listener = (_event, payload) => callback(payload);
+    ipcRenderer.on("companion:open-draft", listener);
+    return () => ipcRenderer.removeListener("companion:open-draft", listener);
+  },
   onCompanionMemoryUpdated: (callback) => {
     const listener = (_event, memory) => callback(memory);
     ipcRenderer.on("companion:memory-updated", listener);
@@ -51,11 +160,17 @@ contextBridge.exposeInMainWorld("siteNest", {
   clearSearchHistory: () => ipcRenderer.invoke("search:clear-history"),
   addSite: (site) => ipcRenderer.invoke("sites:add", site),
   updateSite: (site) => ipcRenderer.invoke("sites:update", site),
-  deleteSite: (siteId) => ipcRenderer.invoke("sites:delete", siteId),
+  deleteSite: (siteId, confirmedSite) => ipcRenderer.invoke("sites:delete", confirmedSite
+    ? { siteId, confirmedSites: [confirmedSite] } : siteId),
   reorderSite: (input) => ipcRenderer.invoke("sites:reorder", input),
+  moveSite: (input) => ipcRenderer.invoke("sites:move", input),
+  batchEditSites: (input) => ipcRenderer.invoke("sites:batch-edit", input),
+  undoSiteEdit: (undoId) => ipcRenderer.invoke("sites:undo-edit", undoId),
+  getSiteEditUndo: () => ipcRenderer.invoke("sites:get-edit-undo"),
   toggleSitePin: (siteId) => ipcRenderer.invoke("sites:toggle-pin", siteId),
   openSite: (siteId, bounds) =>
     ipcRenderer.invoke("sites:open", { siteId, bounds }),
+  openSiteGroup: (input) => ipcRenderer.invoke("sites:open-group", input),
   getChromeProfiles: () => ipcRenderer.invoke("chrome:profiles"),
   importChromeBookmarks: (profileId) =>
     ipcRenderer.invoke("chrome:import", profileId),
@@ -88,6 +203,15 @@ contextBridge.exposeInMainWorld("siteNest", {
     ipcRenderer.invoke("browser:open-zoho-ticket", { ticketId, title, webUrl, bounds }),
   getSystemInfo: () => ipcRenderer.invoke("system:info"),
   openDataFolder: () => ipcRenderer.invoke("system:open-data-folder"),
+  getRuntimeLocation: () => ipcRenderer.invoke("system:runtime-location"),
+  openRuntimeDirectory: () => ipcRenderer.invoke("system:open-runtime-directory"),
+  scanOldFiles: () => ipcRenderer.invoke("system:scan-old-files"),
+  previewOldFiles: (input) => ipcRenderer.invoke("system:preview-old-files", input),
+  cleanupOldFiles: (input) => ipcRenderer.invoke("system:cleanup-old-files", input),
+  exportEncryptedBackup: (input) => ipcRenderer.invoke("data-safety:export", input),
+  previewEncryptedBackup: (input) => ipcRenderer.invoke("data-safety:preview", input),
+  restoreEncryptedBackup: (input) => ipcRenderer.invoke("data-safety:restore", input),
+  exportSafeDiagnostics: () => ipcRenderer.invoke("data-safety:diagnostics"),
   openExternal: (url) => ipcRenderer.invoke("system:open-external", url),
   listBrowserExtensions: (profileId) => ipcRenderer.invoke("browser-extensions:list", profileId),
   importBrowserExtension: (profileId) => ipcRenderer.invoke("browser-extensions:import", profileId),
@@ -126,6 +250,8 @@ contextBridge.exposeInMainWorld("siteNest", {
   openSearchInput: (payload) => ipcRenderer.invoke("browser:open-input", payload),
   hideBrowser: () => ipcRenderer.send("browser:hide"),
   setBrowserBounds: (bounds) => ipcRenderer.send("browser:bounds", bounds),
+  setBrowserResizing: (active) => ipcRenderer.send("browser:resize-active", active),
+  browserSplit: (payload) => ipcRenderer.invoke("browser:split", payload),
   browserAction: (action, value) =>
     ipcRenderer.invoke("browser:action", { action, value }),
   selectBrowserTab: (tabId, bounds) =>
@@ -173,6 +299,7 @@ contextBridge.exposeInMainWorld("siteNest", {
   updateTask: (task) => ipcRenderer.invoke("tasks:update", task),
   deleteTask: (taskId) => ipcRenderer.invoke("tasks:delete", taskId),
   setTaskStatus: (taskId, status) => ipcRenderer.invoke("tasks:set-status", { taskId, status }),
+  setTaskOccurrence: (taskId, occurrenceAt, completed) => ipcRenderer.invoke("tasks:set-occurrence", { taskId, occurrenceAt, completed }),
   snoozeTaskReminder: (reminderId, minutes) => ipcRenderer.invoke("tasks:snooze", { reminderId, minutes }),
   dismissTaskReminder: (reminderId) => ipcRenderer.invoke("tasks:dismiss-reminder", reminderId),
   updateTaskSettings: (patch) => ipcRenderer.invoke("tasks:update-settings", patch),
@@ -207,6 +334,16 @@ contextBridge.exposeInMainWorld("siteNest", {
   getTimelinePageDraft: () => ipcRenderer.invoke("timeline:page-draft"),
   exportTimeline: (options, format) => ipcRenderer.invoke("timeline:export", typeof options === "object" ? options : { year: options, format }),
   getUserScripts: () => ipcRenderer.invoke("userscripts:list"),
+  getUserScriptSettings: (scriptId) => ipcRenderer.invoke("userscripts:settings-read", { scriptId }),
+  saveUserScriptSettings: (input) => ipcRenderer.invoke("userscripts:settings-save", input),
+  revokeUserScriptAuthorization: (input) => ipcRenderer.invoke("userscripts:revoke-authorization", input),
+  getUserScriptEditor: (scriptId) => ipcRenderer.invoke("userscripts:editor-read", { id: scriptId }),
+  saveUserScriptDraft: (input) => ipcRenderer.invoke("userscripts:editor-save-draft", input),
+  discardUserScriptDraft: (input) => ipcRenderer.invoke("userscripts:editor-discard-draft", input),
+  reviewEditedUserScript: (input) => ipcRenderer.invoke("userscripts:editor-review", input),
+  cancelUserScriptReview: (requestId) => ipcRenderer.invoke("userscripts:cancel-review", requestId),
+  getUserScriptPageStatus: () => ipcRenderer.invoke("userscripts:page-status"),
+  controlUserScriptPage: (input) => ipcRenderer.invoke("userscripts:page-control", input),
   reviewPastedUserScript: (sourceCode, options = {}) => ipcRenderer.invoke("userscripts:review-pasted", { sourceCode, ...options }),
   reviewCreatedUserScript: (sourceCode, options = {}) => ipcRenderer.invoke("userscripts:review-created", { sourceCode, ...options }),
   reviewRemoteUserScript: (sourceUrl, options = {}) => ipcRenderer.invoke("userscripts:review-remote", { sourceUrl, ...options }),
@@ -219,7 +356,7 @@ contextBridge.exposeInMainWorld("siteNest", {
   restoreUserScript: (scriptId) => ipcRenderer.invoke("userscripts:restore", scriptId),
   rollbackUserScriptVersion: (scriptId, sourceHash) => ipcRenderer.invoke("userscripts:rollback", { scriptId, sourceHash }),
   setUserScriptLocalhostApproved: (scriptId, hostname, approved) => ipcRenderer.invoke("userscripts:set-localhost-approved", { scriptId, hostname, approved }),
-  checkUserScriptUpdate: (scriptId) => ipcRenderer.invoke("userscripts:check-update", scriptId),
+  checkUserScriptUpdate: (scriptId, options = {}) => ipcRenderer.invoke("userscripts:check-update", { scriptId, ...options }),
   getUserScriptCommands: () => ipcRenderer.invoke("userscripts:commands"),
   executeUserScriptCommand: (scriptId, commandId) => ipcRenderer.invoke("userscripts:execute-command", { scriptId, commandId }),
   runRestoreCopyScript: () => ipcRenderer.invoke("userscripts:run-restore-copy"),
@@ -236,6 +373,7 @@ contextBridge.exposeInMainWorld("siteNest", {
   focusDetachedBrowserTab: (tabId) =>
     ipcRenderer.invoke("browser:focus-detached-tab", { tabId }),
   getBrowserLifecycle: () => ipcRenderer.invoke("browser:get-lifecycle"),
+  getBrowserResources: () => ipcRenderer.invoke("browser:get-resources"),
   getNavigationPerformance: () => ipcRenderer.invoke("browser:get-navigation-performance"),
   setBrowserTabKeepRunning: (tabId, keepRunning) =>
     ipcRenderer.invoke("browser:set-keep-running", { tabId, keepRunning }),
@@ -252,9 +390,12 @@ contextBridge.exposeInMainWorld("siteNest", {
   executePageAction: (assistantId, actionId) =>
     ipcRenderer.invoke("assistants:execute", { assistantId, actionId }),
   getExecutionLogs: () => ipcRenderer.invoke("assistants:logs"),
+  previewExecutionLogDeletion: (startDate, endDate) => ipcRenderer.invoke("assistants:logs-delete-preview", { startDate, endDate }),
+  confirmExecutionLogDeletion: token => ipcRenderer.invoke("assistants:logs-delete-confirm", token),
   getAutomationStatus: () => ipcRenderer.invoke("automation:get"),
   runNaixiCheckin: () => ipcRenderer.invoke("automation:run-naixi"),
   runCheckin: (id) => ipcRenderer.invoke("automation:run-checkin", id),
+  cancelCheckin: (id) => ipcRenderer.invoke("automation:cancel-checkin", id),
   updateCheckin: (id, settings) => ipcRenderer.invoke("automation:update-checkin", id, settings),
   updateNaixiAutomation: (settings) =>
     ipcRenderer.invoke("automation:update-naixi", settings),
@@ -277,6 +418,11 @@ contextBridge.exposeInMainWorld("siteNest", {
     const listener = (_event, value) => callback(value);
     ipcRenderer.on("browser:notice", listener);
     return () => ipcRenderer.removeListener("browser:notice", listener);
+  },
+  onSitesChanged: (callback) => {
+    const listener = (_event, value) => callback(value);
+    ipcRenderer.on("sites:changed", listener);
+    return () => ipcRenderer.removeListener("sites:changed", listener);
   },
   onBrowserExtensionActionsUpdated: (callback) => {
     const listener = () => callback();

@@ -177,6 +177,7 @@ test("workspace IPC activates the requested runtime, detaches competing views, a
   assert.match(activate, /workspace\.browserState = emptyBrowserState\(id\)/);
   assert.match(attach, /for \(const workspace of workspaceBrowserContexts\.values\(\)\)/);
   assert.match(attach, /for \(const other of workspace\.tabs\.values\(\)\)/);
-  assert.match(attach, /other !== context && other\.viewOwner === "main"/);
+  assert.match(attach, /const paired = splitTabs\.includes\(context\) \? splitTabs : \[\]/);
+  assert.match(attach, /other !== context && !paired\.includes\(other\) && other\.viewOwner === "main"/);
   assert.match(attach, /detachSiteView\(other\)/);
 });

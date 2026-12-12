@@ -49,8 +49,9 @@ const {
 } = require("./browser/tab-organization.cjs");
 const { normalizeCompanionRuntimeState, normalizeCompanionSettings } = require("./companion/settings.cjs");
 const { normalizeConversationMemory, normalizeMemoryFacts } = require("./companion/memory-model.cjs");
+const { conversationState } = require("./companion/conversation-model.cjs");
 
-const CURRENT_SCHEMA_VERSION = 19;
+const CURRENT_SCHEMA_VERSION = 20;
 const MAX_RECENTLY_CLOSED_TABS = 50;
 const DEFAULT_WORKSPACE_ID = "personal";
 const DEFAULT_BROWSER_PROFILE_ID = "default";
@@ -345,6 +346,12 @@ function normalizeUiSettings(value) {
       ? input.sessionVisibility
       : "all",
     contextAssistantCollapsed: input.contextAssistantCollapsed === true,
+    pageActionGroups: Object.fromEntries(
+      ["assistants", "general", "zoho", "other", "scripts", "resources", "ticket", "development", "connectors", "permissions"]
+        .filter(key => typeof input.pageActionGroups?.[key] === "boolean")
+        .map(key => [key, input.pageActionGroups[key]]),
+    ),
+    backgroundColor: /^#[0-9a-f]{6}$/i.test(input.backgroundColor || "") ? input.backgroundColor.toLowerCase() : "",
     usageTrackingEnabled: input.usageTrackingEnabled !== false,
     sitePopupPolicies: normalizeSitePopupPolicies(input.sitePopupPolicies),
     siteLibrary: normalizeSiteLibrary(input.siteLibrary),
@@ -1003,6 +1010,7 @@ function createInitialState(options = {}) {
     rewardLedger: [],
     usageDayAggregates: [],
     companionRuntimeState: normalizeCompanionRuntimeState(),
+    companionConversations: [],
     companionConversationEntries: [],
     companionMemoryFacts: [],
     contentTagGroups: [],
@@ -1196,12 +1204,7 @@ function normalizeStateV4(value, options = {}) {
     rewardLedger,
     usageDayAggregates: normalizeUsageDayAggregates(input.usageDayAggregates),
     companionRuntimeState: normalizeCompanionRuntimeState(input.companionRuntimeState),
-    companionConversationEntries: normalizeConversationMemory(
-      Array.isArray(input.companionConversationEntries) && input.companionConversationEntries.length
-        ? input.companionConversationEntries
-        : input.companionRuntimeState?.conversationMemory,
-      { maxTurns: uiSettings.companion.memory.maxTurns },
-    ),
+    ...conversationState(input, uiSettings.companion.memory.maxTurns),
     companionMemoryFacts: normalizeMemoryFacts(input.companionMemoryFacts),
     ...contentTagState,
     timeZone: String(input.timeZone || deviceTimeZone()).slice(0, 100),
@@ -1799,8 +1802,11 @@ function moveSiteInState(state, input, options = {}) {
   const id = String(input?.id || "");
   const site = next.sites.find((item) => item.id === id);
   if (!site) throw new StateModelError("SITE_NOT_FOUND", "找不到要排序的站点");
+  const library = normalizeSiteLibrary(next.uiSettings.siteLibrary);
+  const groupId = library.assignments[site.id] || "";
   const group = next.sites
-    .filter((item) => item.workspaceId === site.workspaceId)
+    .filter((item) => item.workspaceId === site.workspaceId && item.pinned === site.pinned
+      && (library.assignments[item.id] || "") === groupId)
     .sort((left, right) => left.order - right.order);
   const currentIndex = group.findIndex((item) => item.id === id);
   const direction = Number(input?.direction) < 0 ? -1 : 1;
@@ -1808,18 +1814,79 @@ function moveSiteInState(state, input, options = {}) {
   if (targetIndex < 0 || targetIndex >= group.length) {
     return { state: next, site: cloneValue(site), moved: false };
   }
-  const target = group[targetIndex];
-  const currentOrder = site.order;
-  site.order = target.order;
-  target.order = currentOrder;
+  return moveSiteToPositionInState(next, {
+    siteId: site.id,
+    workspaceId: site.workspaceId,
+    targetGroupId: groupId || "ungrouped",
+    ...(direction < 0 ? { beforeSiteId: group[targetIndex].id } : { afterSiteId: group[targetIndex].id }),
+  }, { ...options, now });
+}
+
+function moveSiteToPositionInState(state, input, options = {}) {
+  const now = isoNow(options.now);
+  const next = stateForMutation(state, { ...options, now });
+  const workspaceId = String(input?.workspaceId || "").trim();
+  requireWorkspace(next, workspaceId);
+  const site = next.sites.find((item) => item.id === String(input?.siteId || ""));
+  if (!site) throw new StateModelError("SITE_NOT_FOUND", "找不到要移动的站点");
+  if (site.workspaceId !== workspaceId) {
+    throw new StateModelError("SITE_WORKSPACE_MISMATCH", "站点已不在当前空间，请刷新后重试");
+  }
+  if (!Object.prototype.hasOwnProperty.call(input || {}, "targetGroupId")) {
+    throw new StateModelError("SITE_GROUP_REQUIRED", "请选择目标分组");
+  }
+  const library = normalizeSiteLibrary(next.uiSettings.siteLibrary);
+  const groupId = input.targetGroupId === null || input.targetGroupId === "ungrouped"
+    ? "" : String(input.targetGroupId || "");
+  if (groupId && !library.groups.some((group) => group.id === groupId)) {
+    throw new StateModelError("SITE_GROUP_NOT_FOUND", "目标分组已不存在，请刷新后重试");
+  }
+  const beforeId = String(input.beforeSiteId || "");
+  const afterId = String(input.afterSiteId || "");
+  const workspaceSites = next.sites.filter((item) => item.workspaceId === workspaceId)
+    .sort((left, right) => left.order - right.order);
+  const lane = workspaceSites.filter((item) => item.id !== site.id
+    && (library.assignments[item.id] || "") === groupId && item.pinned === site.pinned);
+  for (const anchorId of [beforeId, afterId].filter(Boolean)) {
+    const anchor = next.sites.find((item) => item.id === anchorId);
+    if (!anchor || anchor.id === site.id || anchor.workspaceId !== workspaceId
+      || (library.assignments[anchor.id] || "") !== groupId) {
+      throw new StateModelError("SITE_MOVE_STALE_ANCHOR", "目标位置已变化，请刷新后重试");
+    }
+    if (anchor.pinned !== site.pinned) {
+      throw new StateModelError("SITE_MOVE_PIN_LANE", "置顶站点始终在前，请在相同置顶状态的站点之间排序");
+    }
+  }
+  if (beforeId && afterId
+    && lane.findIndex((item) => item.id === beforeId) !== lane.findIndex((item) => item.id === afterId) + 1) {
+    throw new StateModelError("SITE_MOVE_STALE_ANCHOR", "目标位置已变化，请刷新后重试");
+  }
+  const remaining = workspaceSites.filter((item) => item.id !== site.id);
+  const insertionIndex = beforeId ? remaining.findIndex((item) => item.id === beforeId)
+    : afterId ? remaining.findIndex((item) => item.id === afterId) + 1
+      : lane.length ? remaining.findIndex((item) => item.id === lane.at(-1).id) + 1 : remaining.length;
+  remaining.splice(insertionIndex, 0, site);
+  const previousLane = workspaceSites.filter((item) => (library.assignments[item.id] || "") === groupId
+    && item.pinned === site.pinned).map((item) => item.id);
+  const nextLane = remaining.filter((item) => item.id === site.id
+    || ((library.assignments[item.id] || "") === groupId && item.pinned === site.pinned)).map((item) => item.id);
+  const changedGroup = (library.assignments[site.id] || "") !== groupId;
+  if (!changedGroup && previousLane.length === nextLane.length
+    && previousLane.every((id, index) => id === nextLane[index])) {
+    return { state: next, site: cloneValue(site), moved: false };
+  }
+  remaining.forEach((item, order) => {
+    if (item.order !== order) {
+      item.order = order;
+      item.updatedAt = now;
+    }
+  });
+  if (groupId) library.assignments[site.id] = groupId;
+  else delete library.assignments[site.id];
   site.updatedAt = now;
-  next.sites = normalizeSiteOrders(next.sites, site.workspaceId);
+  next.uiSettings.siteLibrary = library;
   touchState(next, now);
-  return {
-    state: next,
-    site: cloneValue(next.sites.find((item) => item.id === id)),
-    moved: true,
-  };
+  return { state: next, site: cloneValue(site), moved: true };
 }
 
 function deleteSiteFromState(state, siteId, options = {}) {
@@ -1932,6 +1999,7 @@ module.exports = {
   SYSTEM_WORKSPACES,
   StateModelError,
   addSiteToState,
+  browserSnapshotFromTabs,
   createInitialState,
   clearWorkspaceBrowserStateInState,
   deleteSiteFromState,
@@ -1940,6 +2008,7 @@ module.exports = {
   getWorkspaceBrowserState,
   migrateState,
   moveSiteInState,
+  moveSiteToPositionInState,
   normalizeHttpUrl,
   normalizeAssistantExecutionLogs,
   normalizeAssistantSettings,

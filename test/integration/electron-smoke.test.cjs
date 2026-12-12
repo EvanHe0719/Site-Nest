@@ -5,6 +5,7 @@ const fsp = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
 const test = require("node:test");
+const { UI_ACTION_IDS } = require("../../electron/ui-actions/index.cjs");
 
 const projectRoot = path.resolve(__dirname, "..", "..");
 // Use the inner packaged executable; the portable launcher does not forward stdout.
@@ -13,7 +14,13 @@ const electronPath = process.env.QIYE_TEST_PACKAGED_EXE || require("electron");
 function runElectron({ userData, route, width = 1060, height = 700, baseUrl = "" }) {
   const capturePath = path.join(userData, `capture-${route}.png`);
   return new Promise((resolve, reject) => {
-    const child = spawn(electronPath, process.env.QIYE_TEST_PACKAGED_EXE ? [] : [projectRoot], {
+    const child = spawn(electronPath, [
+      ...(process.env.QIYE_TEST_PACKAGED_EXE ? [] : [projectRoot]),
+      // Desktop automation may cover the native test window. Chromium then
+      // pauses renderer layout even when Windows reports it focused/maximized.
+      // Keep this bounds probe rendering, as the other window UI tests do.
+      ...(route === "minimize-bounds-probe" ? ["--disable-features=CalculateNativeWinOcclusion"] : []),
+    ], {
       cwd: projectRoot,
       windowsHide: true,
       env: {
@@ -59,6 +66,95 @@ function runElectron({ userData, route, width = 1060, height = 700, baseUrl = ""
     });
   });
 }
+
+test("minimize and restore preserve full browser bounds and the unsaved document without selecting a tab", {timeout:60000}, async t => {
+  const userData = await fsp.mkdtemp(path.join(os.tmpdir(), "qiye-minimize-bounds-"));
+  t.after(() => fsp.rm(userData, {recursive:true,force:true}));
+  const server = http.createServer((_request, response) => response.end("<!doctype html><title>Window fixture</title><input><div style='height:100vh;background:#d8eee6'>Local document</div>"));
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const result = await runElectron({userData,route:"minimize-bounds-probe",baseUrl:`http://127.0.0.1:${server.address().port}`});
+  assert.match(result.stdout, /minimizeBoundsProbe/);
+  assert.doesNotMatch(result.stderr, /Uncaught Exception/);
+  if (process.env.QIYE_TEST_ARTIFACT_DIR) {
+    await fsp.mkdir(process.env.QIYE_TEST_ARTIFACT_DIR, { recursive: true });
+    await fsp.writeFile(path.join(process.env.QIYE_TEST_ARTIFACT_DIR, "minimize-bounds-probe.log"), result.stdout + result.stderr);
+    await fsp.copyFile(result.capturePath, path.join(process.env.QIYE_TEST_ARTIFACT_DIR, "minimize-bounds-probe.png"));
+  }
+});
+
+test("destroyed active, background and detached tabs close through IPC and suspended tabs restore", {timeout:60000}, async t => {
+  const userData = await fsp.mkdtemp(path.join(os.tmpdir(), "qiye-destroyed-tab-"));
+  t.after(() => fsp.rm(userData, { recursive: true, force: true }));
+  const server = http.createServer((_request, response) => response.end("<!doctype html><title>Synthetic tab</title>Local fixture"));
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const result = await runElectron({userData,route:"tab-destroyed-close-probe",baseUrl:`http://127.0.0.1:${server.address().port}`});
+  assert.match(result.stdout, /"destroyedTabCloseProbe":\{"closed":\["active","background","detached"\],"restored":true,"empty":true\}/);
+  assert.doesNotMatch(result.stderr, /Uncaught Exception|Cannot read properties of undefined/);
+});
+
+test("execution log range deletion confirms actual count and survives SQLite plus mirror reload", { timeout: 90_000 }, async t => {
+  const userData = await fsp.mkdtemp(path.join(os.tmpdir(), "qiye-execution-log-cleanup-"));
+  t.after(() => fsp.rm(userData, { recursive: true, force: true }));
+  const result = await runElectron({ userData, route: "execution-log-cleanup-probe", width: 1480, height: 920 });
+  const line = result.stdout.split(/\r?\n/).find(item => item.includes('"executionLogCleanupProbe"'));
+  assert.ok(line, result.stdout);
+  assert.deepEqual(JSON.parse(line).executionLogCleanupProbe, { deleted: 3, canceled: 5, remaining: 2, diskVerified: true, mirrorVerified: true });
+  assert.ok((await fsp.stat(result.capturePath)).size > 1000);
+  if (process.env.QIYE_TEST_ARTIFACT_DIR) {
+    await fsp.mkdir(process.env.QIYE_TEST_ARTIFACT_DIR, { recursive: true });
+    await fsp.copyFile(result.capturePath, path.join(process.env.QIYE_TEST_ARTIFACT_DIR, "execution-log-cleanup.png"));
+  }
+  const reopened = await runElectron({ userData, route: "execution-log-cleanup-reopen" });
+  assert.match(reopened.stdout, /"executionLogCleanupReopened":true/);
+});
+
+for (const width of [1060,1480]) test(`timeline presentation keeps one track, date pills and editable details at ${width}px`, {timeout:60000}, async t => {
+  const userData = await fsp.mkdtemp(path.join(os.tmpdir(), 'qiye-timeline-presentation-'));
+  t.after(() => fsp.rm(userData,{recursive:true,force:true}));
+  const result = await runElectron({userData,route:'timeline-presentation-probe',width,height:920});
+  assert.match(result.stdout,/"timelinePresentationProbe"/);
+});
+
+test("timeline real pointer clicks keep switching months and background sync cannot cover a local page", { timeout: 60_000 }, async (t) => {
+  const userData = await fsp.mkdtemp(path.join(os.tmpdir(), "qiye-timeline-navigation-"));
+  t.after(() => fsp.rm(userData, { recursive: true, force: true }));
+  const server = http.createServer((_request, response) => {
+    response.writeHead(200, { "content-type": "text/html" });
+    response.end("<!doctype html><title>Local background fixture</title>");
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  const result = await runElectron({ userData, route: "timeline-navigation-probe", width: 1480, height: 920, baseUrl: `http://127.0.0.1:${server.address().port}` });
+  const line = result.stdout.split(/\r?\n/).find((entry) => entry.includes('"timelineNavigationProbe"'));
+  assert.ok(line, result.stdout + result.stderr);
+  const probe = JSON.parse(line).timelineNavigationProbe;
+  assert.deepEqual(probe.months.map((item) => item.month), [8, 9, 1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 9], JSON.stringify(probe));
+  for (const item of probe.months) {
+    assert.equal(item.active, item.month);
+    assert.equal(item.scope, "month");
+    assert.equal(item.days, new Date(Date.UTC(2026, item.month, 0)).getUTCDate());
+    assert.equal(item.dragging, false);
+  }
+  assert.equal(probe.afterDrag.month, 9, "dragging must not select a month");
+  assert.equal(probe.afterDrag.dragging, false);
+  assert.equal(probe.scrolledAfterDrag, true);
+  assert.equal(probe.afterDragClick.month, 10);
+  assert.equal(probe.keyboardMonth, 2);
+  assert.deepEqual(probe.timelineEditing.zoomMonths, ["month", "year", "month", "year", "month", "year"].map(scope => ({ month: 9, scope })));
+  assert.deepEqual(probe.timelineEditing.initial, { startType: "date", endType: "date", end: null, valid: true });
+  assert.equal(probe.timelineEditing.rejectsEarlierEnd, true);
+  assert.equal(probe.timelineEditing.acceptsLaterEnd, true);
+  assert.deepEqual(probe.timelineEditing.dateTypes, [["month", "month"], ["number", "number"], ["date", "date"]]);
+  assert.deepEqual(probe.timelineEditing.ongoing, { disabled: true, end: null });
+  assert.equal(probe.timelineEditing.reenabled, true);
+  assert.equal(probe.timelineEditing.numericYearOrder, true);
+  assert.equal(probe.hiddenBeforeSync, true);
+  assert.equal(probe.hiddenAfterSync, true, "background sync must not attach the hidden web view");
+  assert.equal(probe.routeAfterSync, "plan");
+  assert.equal(probe.visibleAfterSync, true, "sync must not hide an explicitly selected web page");
+});
 
 for (const width of [1480, 1060]) test(`site library groups and compact layouts persist without changing site URLs or sessions at ${width}px`, { timeout: 60_000 }, async (t) => {
   const userData = await fsp.mkdtemp(path.join(os.tmpdir(), "qiye-site-library-"));
@@ -147,9 +243,9 @@ test(
     await fsp.writeFile(dataFile, JSON.stringify(v2Fixture, null, 2), "utf8");
 
     const first = await runElectron({ userData, route: "state-probe" });
-    assert.match(first.stdout, /"version":19/);
+    assert.match(first.stdout, /"version":20/);
     const migrated = JSON.parse(await fsp.readFile(dataFile, "utf8"));
-    assert.equal(migrated.version, 19);
+    assert.equal(migrated.version, 20);
     assert.equal(migrated.activeWorkspaceId, "personal");
     assert.deepEqual(
       migrated.workspaces.map((workspace) => workspace.id),
@@ -201,7 +297,7 @@ test(
 
     const dataFile = path.join(userData, "site-nest-data.json");
     const persisted = JSON.parse(await fsp.readFile(dataFile, "utf8"));
-    assert.equal(persisted.version, 19);
+    assert.equal(persisted.version, 20);
     assert.equal(persisted.localTasks.length, 1);
     assert.equal(persisted.localTasks[0].title, "IPC 本地任务已更新");
     assert.equal(persisted.taskReminders.length, 1);
@@ -286,7 +382,7 @@ test(
 
     const dataFile = path.join(userData, "site-nest-data.json");
     const persisted = JSON.parse(await fsp.readFile(dataFile, "utf8"));
-    assert.equal(persisted.version, 19);
+    assert.equal(persisted.version, 20);
     assert.equal(persisted.uiSettings.companion.weather.city, "上海");
     assert.equal(persisted.uiSettings.companion.memory.enabled, true);
     assert.equal(persisted.uiSettings.companion.memory.syncEnabled, true);
@@ -366,7 +462,11 @@ test(
     assert.equal(result.shell.shellRailExists, false, JSON.stringify(result));
     assert.equal(result.shell.shellDockExists, false);
     assert.equal(result.shell.shellPanelExists, false);
-    assert.equal(result.shell.titlebarDisabled, "true");
+    assert.equal(result.shell.titlebarDisabled, null);
+    assert.equal(result.headerOpened, true);
+    assert.equal(result.headerClosed, true);
+    assert.match(result.weatherBeforeMemory, /26℃/);
+    assert.equal(result.weatherAfterMemory, result.weatherBeforeMemory);
     assert.ok(Math.abs(result.shell.browserWidth - result.shell.frameWidth) < 1);
     assert.equal(result.before.hostConnected, true);
     assert.equal(result.before.hostPosition, "fixed");
@@ -380,6 +480,8 @@ test(
     assert.equal(result.opened.messageAvatarCount, 0);
     assert.equal(result.opened.featureLineCount, 0);
     assert.equal(result.opened.footerCount, 0);
+    assert.equal(result.opened.summaryButtonText, "总结当前网页");
+    assert.equal(result.opened.summaryButtonDisabled, false);
     assert.equal(result.opened.welcomeInConversation, true);
     assert.doesNotMatch(result.opened.welcomeText, /天气、健康和提问都(?:在同一处|可以直接在这里)完成/);
     assert.equal(result.opened.panelOverflowY, "hidden");
@@ -397,6 +499,10 @@ test(
     assert.equal(result.fullscreen.visualState, "nap");
     assert.equal(result.fullscreen.miniVisualState, "nap");
     assert.equal(result.fullscreen.panelOpen, false);
+    assert.equal(result.fullscreen.hostHidden, true);
+    assert.equal(result.fullscreen.hostDisplay, "none");
+    assert.equal(result.fullscreen.hostPointerEvents, "none");
+    assert.equal(result.fullscreen.hostInert, true);
     assert.equal(result.happy.visualState, "happy");
     assert.equal(result.happy.miniVisualState, "happy");
     assert.equal(result.finalOpen.panelOpen, true);
@@ -456,7 +562,7 @@ test(
     assert.equal(result.personalNodeCount, 1);
     assert.equal(result.workOnly, true);
     assert.equal(result.personalOnly, true);
-    assert.deepEqual(result.personalDetail, { open: true, eyebrow: "个人记录", title: "IPC 个人成长", rows: 6 });
+    assert.deepEqual(result.personalDetail, { open: true, eyebrow: "个人记录详情", title: "IPC 个人成长", rows: 6 });
     assert.equal(result.dayScope, "month");
     assert.equal(result.selectedMonth, 8);
     assert.equal(result.dayScaleActive, true);
@@ -487,7 +593,7 @@ test(
     assert.ok((await fsp.stat(probe.capturePath)).size > 1000);
 
     const persisted = JSON.parse(await fsp.readFile(path.join(userData, "site-nest-data.json"), "utf8"));
-    assert.equal(persisted.version, 19);
+    assert.equal(persisted.version, 20);
     assert.deepEqual(persisted.timelineTracks.map((track) => track.id), ["work", "personal"]);
     assert.equal(persisted.timelineEvents.filter((event) => !event.deletedAt).length, 3);
     assert.equal(persisted.timelineUiSettings.viewMode, "timeline");
@@ -514,7 +620,7 @@ test(
 
     const dataFile = path.join(userData, "site-nest-data.json");
     const persisted = JSON.parse(await fsp.readFile(dataFile, "utf8"));
-    assert.equal(persisted.version, 19);
+    assert.equal(persisted.version, 20);
     assert.equal(persisted.habits.length, 1);
     assert.equal(persisted.habitCheckIns.filter((item) => !item.deletedAt).length, 1);
     assert.equal(persisted.rewardLedger.filter((item) => !item.reversedAt).length, 1);
@@ -544,7 +650,7 @@ test(
     assert.ok((await fsp.stat(probe.capturePath)).size > 1000);
 
     const persisted = JSON.parse(await fsp.readFile(path.join(userData, "site-nest-data.json"), "utf8"));
-    assert.equal(persisted.version, 19);
+    assert.equal(persisted.version, 20);
     assert.equal(persisted.contentTagGroups.length, 1);
     assert.equal(persisted.contentTags.filter((item) => !item.deletedAt).length, 2);
     assert.equal(persisted.contentTagMergeRecords.length, 1);
@@ -565,8 +671,8 @@ test(
     const line = probe.stdout.split(/\r?\n/).find((item) => item.includes('"uiActionAuditProbe"'));
     assert.ok(line, probe.stdout);
     const result = JSON.parse(line).uiActionAuditProbe;
-    assert.equal(result.totalActions, 90);
-    assert.equal(result.registeredActions, 90);
+    assert.equal(result.totalActions, UI_ACTION_IDS.length);
+    assert.equal(result.registeredActions, UI_ACTION_IDS.length);
     assert.equal(result.missingHandlers, 0);
     assert.equal(result.invalidIpcChannels, 0);
     assert.equal(result.missingTests, 0);

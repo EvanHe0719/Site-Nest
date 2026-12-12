@@ -1,0 +1,20 @@
+.browser-content.has-split { grid-template-rows: auto minmax(0, 1fr); }
+.browser-content.has-split > .webview-frame,
+.browser-content.has-split > .page-action-panel { grid-row: 2; }
+.browser-split-strip { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px 10px; background: var(--surface, #f8fbfa); border-bottom: 1px solid var(--line, #dce6e2); }
+.browser-split-strip[hidden], .browser-split-divider[hidden] { display: none; }
+.browser-split-strip button { min-height: 28px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--text-muted, #607a72); cursor: pointer; font: inherit; font-size: 12px; padding: 4px 8px; }
+.browser-split-strip button:hover { background: var(--accent-soft, #e0eee8); }
+.browser-split-strip .split-page-title { flex: 1; min-width: 40px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.browser-split-strip .split-page-title.is-active { color: var(--accent-dark, #176753); border-color: var(--accent, #287f69); background: var(--accent-soft, #e0eee8); }
+.browser-split-strip button:focus-visible, .browser-split-divider:focus-visible { outline: 2px solid #24816b; outline-offset: -2px; }
+.browser-split-divider { position: absolute; top: 0; bottom: 0; width: 10px; background: #dfe9e5; z-index: 2; cursor: col-resize; touch-action: none; }
+.browser-split-divider::after { content: ''; position: absolute; width: 3px; height: 38px; top: calc(50% - 19px); left: 3px; border-radius: 3px; background: #9cb5aa; }
+.browser-split-divider:hover::after, .is-split-resizing .browser-split-divider::after { background: #24816b; }
+body.is-split-resizing { cursor: col-resize; user-select: none; }
+.browser-split-hint { color: var(--text-muted, #607a72); font-size: 11px; white-space: nowrap; }
+.browser-toolbar:has(#browserCustomerSplit:not([hidden])) #browserSplitButton { display: none; }
+@media (max-width: 1150px) { .browser-split-hint { display: none; } }
+@media (max-width: 1000px) {
+  .browser-toolbar:not(:has(#customerReturnButton:not([hidden]))) { grid-template-columns: auto minmax(180px, 1fr) auto; }
+}

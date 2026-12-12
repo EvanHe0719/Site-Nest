@@ -35,7 +35,8 @@ test("companion AI reuses TranslationService provider and the same safe secret r
   const secretStore = { get: async (key) => { calls.push({ secretKey: key }); return { apiKey: "kept-in-main" }; } };
   const translation = new TranslationService({ registry, secretStore, getSettings: async () => ({ providerId: "openai-compatible", publicConfig: { baseUrl: "https://api.deepseek.com", model: "deepseek-chat" } }), saveSettings: async () => undefined });
   const service = new CompanionAIService({ translationService: translation });
-  const result = await service.run("ask-1", "ask", { question: "你好", memoryEnabled: true, history: [
+  const weatherContext = { available: true, city: "上海", tomorrow: { date: "2026-09-09", high: 29, low: 22, condition: "小雨", rainProbability: 70 } };
+  const result = await service.run("ask-1", "ask", { question: "明天上海天气", weatherContext, memoryEnabled: true, history: [
     { id: "1", role: "user", content: "记住我喜欢简短回答", createdAt: "2026-09-04T01:00:00.000Z" },
     { id: "2", role: "assistant", content: "好的", createdAt: "2026-09-04T01:00:01.000Z" },
   ] });
@@ -45,6 +46,22 @@ test("companion AI reuses TranslationService provider and the same safe secret r
   assert.equal(askCall.options.apiKey, "kept-in-main");
   assert.deepEqual(askCall.input.history.map((item) => item.content), ["记住我喜欢简短回答", "好的"]);
   assert.equal(askCall.input.memoryEnabled, true);
+  assert.deepEqual(askCall.input.weatherContext, weatherContext);
+});
+
+test("weather failure reason survives the companion AI service boundary", async () => {
+  let sent;
+  const service = new CompanionAIService({ translationService: { queryCompanion: async (_task, input) => { sent = input; return { answer: "天气服务暂时超时" }; } } });
+  const weatherContext = { available: false, configured: true, error: { code: "WEATHER_TIMEOUT", message: "天气服务响应超时" } };
+  await service.run("weather-error", "ask", { question: "明天天气", weatherContext });
+  assert.deepEqual(sent.weatherContext, weatherContext);
+});
+
+test("page summary extractor produces executable JavaScript with preserved escapes", () => {
+  const vm = require("node:vm");
+  const script = summaryExtractionScript();
+  assert.doesNotThrow(() => new vm.Script(script));
+  assert.match(script, /parts\.join\('\\n'\)/);
 });
 
 test("closing companion can cancel an in-flight AI request", async () => {

@@ -48,8 +48,8 @@ test("week and month render compact occurrences without the removed selected-day
   assert.match(renderer, /TASK_CALENDAR\.monthSegments/);
   assert.match(renderer, /className = "task-agenda-item"/);
   assert.match(renderer, /className = "task-month-event"/);
-  assert.match(renderer, /openTaskDetail\(segment\.occurrence\.task,\s*clickEvent\.currentTarget\)/);
-  assert.match(renderer, /openTaskDetail\(task,\s*event\.currentTarget\)/);
+  assert.match(renderer, /openTaskDetail\(segment\.occurrence\.task,\s*clickEvent\.currentTarget,\s*segment\.occurrence\.start\.toISOString\(\)\)/);
+  assert.match(renderer, /openTaskDetail\(task,\s*event\.currentTarget,\s*entry\.start\.toISOString\(\)\)/);
   assert.match(renderer, /positionTaskDetail\(anchor/);
   assert.doesNotMatch(`${html}\n${renderer}\n${styles}`, /task-selected-day/);
 });

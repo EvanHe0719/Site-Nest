@@ -1,0 +1,26 @@
+.customer-return-button {
+  flex: 0 0 auto; min-height: 32px; padding: 5px 10px; border: 1px solid #b9d7cf;
+  border-radius: 9px; background: #e7f3ef; color: #176e5e; font: inherit;
+  font-size: 12px; white-space: nowrap; cursor: pointer;
+}
+.customer-return-button[hidden] { display: none; }
+.customer-return-button:hover { background: #d7ebe4; }
+.customer-return-button:focus-visible { outline: 2px solid #207e6c; outline-offset: 2px; }
+.customer-return-button:disabled { cursor: wait; opacity: .7; }
+.browser-toolbar:has(#customerReturnButton:not([hidden])) {
+  grid-template-columns: auto minmax(100px, 1fr) auto;
+}
+.customer-return-feedback {
+  position: fixed; z-index: 10000; top: 6px; left: 12px; right: 12px;
+  padding: 10px 14px; border: 1px solid #e3c79d; border-radius: 9px;
+  background: #fff6e8; color: #62430e; font-size: 13px;
+}
+@media (max-width: 1000px) {
+  .customer-return-button { padding-inline: 5px; font-size: 11px; }
+  .browser-toolbar:has(#customerReturnButton:not([hidden])) {
+    grid-template-columns: auto minmax(160px, 1fr) auto;
+  }
+  .browser-toolbar:has(#customerReturnButton:not([hidden])) .toolbar-button { width: 28px; }
+  .browser-toolbar:has(#customerReturnButton:not([hidden])) .zoom-control .toolbar-button { width: 22px; padding-inline: 4px; }
+  .browser-toolbar:has(#customerReturnButton:not([hidden])) .zoom-label { min-width: 28px; }
+}

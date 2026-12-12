@@ -32,6 +32,7 @@ class IncrementalSyncEngine {
     this.appVersion = String(options.appVersion || "unknown").slice(0, 40);
     this.schemaVersion = Number(options.schemaVersion) || 0;
     this.now = typeof options.now === "function" ? options.now : () => Date.now();
+    this.applyLocal = typeof options.applyLocal === "function" ? options.applyLocal : async (apply) => apply();
     this.running = null;
   }
 
@@ -54,6 +55,7 @@ class IncrementalSyncEngine {
         throw error;
       }
       await service.healthCheck();
+      const deferred = await this.applyLocal(() => this.store.applyDeferredOperations());
       const before = this.store.runtimeSummary();
       const pending = this.store.pendingOperations(100);
       let uploadedBatch = null;
@@ -81,15 +83,15 @@ class IncrementalSyncEngine {
           previousManifest = null;
         }
       }
-      let state = null;
-      let appliedCount = 0;
-      let conflictCount = 0;
+      let state = deferred.state;
+      let appliedCount = deferred.appliedCount;
+      let conflictCount = deferred.conflictCount;
       const snapshotFiles = discovered.files
         .filter((file) => /^qiye-snapshot-.*\.json$/i.test(file.name || ""))
         .sort((left, right) => String(right.name).localeCompare(String(left.name)));
       if (before.lastDownloadedRevision === 0 && before.pendingUploadCount === 0 && snapshotFiles.length) {
         const snapshot = validateEnvelope(await service.readAppDataJson(snapshotFiles[0].id), "snapshot");
-        const applied = this.store.applySnapshot(snapshot);
+        const applied = await this.applyLocal(() => this.store.applySnapshot(snapshot));
         state = applied.state;
         appliedCount += applied.appliedCount;
         conflictCount += applied.conflictCount;
@@ -102,11 +104,15 @@ class IncrementalSyncEngine {
         if (batch.deviceId === this.store.deviceId) continue;
         const unapplied = (batch.operations || []).filter((operation) => !this.store.hasAppliedOperation(operation.operationId));
         if (!unapplied.length) continue;
-        const applied = this.store.applyRemoteOperations(unapplied, { batchId: batch.batchId });
+        const applied = await this.applyLocal(() => this.store.applyRemoteOperations(unapplied, { batchId: batch.batchId }));
         state = applied.state;
         appliedCount += applied.appliedCount;
         conflictCount += applied.conflictCount;
       }
+      const newlyEnabled = await this.applyLocal(() => this.store.applyDeferredOperations());
+      if (newlyEnabled.state) state = newlyEnabled.state;
+      appliedCount += newlyEnabled.appliedCount;
+      conflictCount += newlyEnabled.conflictCount;
 
       let snapshotFile = snapshotFiles[0] || null;
       const afterApply = this.store.runtimeSummary();
@@ -122,6 +128,7 @@ class IncrementalSyncEngine {
 
       const completedAt = new Date(this.now()).toISOString();
       const finalSummary = this.store.runtimeSummary();
+      conflictCount = finalSummary.conflictCount;
       const deviceMap = new Map((previousManifest?.devices || []).map((device) => [device.deviceId, device]));
       deviceMap.set(this.store.deviceId, {
         deviceId: this.store.deviceId,
@@ -156,6 +163,11 @@ class IncrementalSyncEngine {
         upsert: true,
         appProperties: { qiyeProtocol: "1", qiyeKind: "manifest" },
       });
+      // Network I/O may have taken seconds while the user continued editing. Read the
+      // latest committed state only after the host has flushed those local writes.
+      const latest = await this.applyLocal(() => ({ state: this.store.readState(), appliedCount: 0, conflictCount: this.store.runtimeSummary().conflictCount }));
+      state = latest.state;
+      conflictCount = latest.conflictCount;
       const runtime = this.store.setRuntimeState({
         status: conflictCount ? "conflict" : "idle",
         drivePageToken: discovered.nextPageToken,

@@ -154,14 +154,16 @@ async function main() {
   });
   const report = await audit.auditProject({
     projectRoot,
-    htmlFiles: ["renderer/index.html", "renderer/detached.html"],
-    jsFiles: ["renderer/app.js", "renderer/detached.js"],
+    htmlFiles: ["renderer/index.html", "renderer/detached.html", "renderer/quick-tools.html"],
+    jsFiles: ["renderer/app.js", "renderer/error-feedback.js", "renderer/form-actions.js", "renderer/customer-shortcuts.js", "renderer/customer-context.js", "renderer/chrome-bookmarks-sync.js", "renderer/chrome-bookmarks-sites.js", "renderer/english-learning.js", "renderer/toast-feedback.js", "renderer/detached.js", "renderer/data-safety.js", "renderer/conversation-library.js", "renderer/media-library.js", "renderer/runtime-location.js", "renderer/customer-return.js", "renderer/browser-split.js", "renderer/release-cleanup.js", "renderer/site-session-status.js", "renderer/site-library-interactions.js", "renderer/site-library-selection.js", "renderer/recently-closed.js", "renderer/userscript-editor.js", "renderer/userscript-diagnostics.js", "renderer/userscript-library.js", "renderer/userscript-settings.js", "renderer/quick-tools-entry.js", "renderer/quick-tools.js"],
     preloadFiles: [
       "electron/preload.cjs",
       "electron/detached-preload.cjs",
       "electron/user-script-preload.cjs",
+      "electron/english/window-preload.cjs",
+      "electron/quick-tools-preload.cjs",
     ],
-    mainFiles: ["electron/main.cjs"],
+    mainFiles: ["electron/main.cjs", "electron/quick-tools.cjs", "electron/data-safety-ipc.cjs", "electron/runtime-location.cjs", "electron/bookmarks/ipc.cjs", "electron/release-cleanup.cjs", "electron/userscripts/management-ipc.cjs", "electron/english/ipc.cjs"],
     boundActionIds: UI_ACTION_IDS,
   });
   if (options.json) process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);

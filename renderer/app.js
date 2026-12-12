@@ -1,4 +1,14 @@
 const ICONS = {
+  'nav-english': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v15M12 5C9 3 5 3 2 4v15c3-1 7-1 10 1 3-2 7-2 10-1V4c-3-1-7-1-10 1Z"/><path d="M6 8h3M6 12h3M15 8h3M15 12h3"/></svg>',
+  // Sidebar icons: Lucide 1.48.0, ISC. Sources and license: assets/third-party/lucide-icons.md.
+  'nav-overview': '<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>',
+  'nav-sites': '<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>',
+  'nav-calendar': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M8 13h.01"/><path d="M12 13h.01"/><path d="M16 13h.01"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/></svg>',
+  'nav-chat': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/><path d="M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1"/></svg>',
+  'nav-history': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>',
+  'nav-downloads': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/><path d="M12 10v6"/><path d="m15 13-3 3-3-3"/></svg>',
+  'nav-automation': '<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/></svg>',
+  'nav-settings': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 17H5"/><path d="M19 7h-9"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg>',
   home: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.7 12 3.8l8.5 6.9v8.1a1.7 1.7 0 0 1-1.7 1.7H5.2a1.7 1.7 0 0 1-1.7-1.7z"/><path d="M9 20.5v-6h6v6"/></svg>',
   bookmark: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4.4c0-1 .8-1.8 1.8-1.8h7.4c1 0 1.8.8 1.8 1.8v16.2L12 17l-5.5 3.6z"/></svg>',
   spark: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 1.5 5.2L18 10l-4.5 2.8L12 18l-1.5-5.2L6 10l4.5-2.8z"/><path d="m19 15 .7 2.3L22 18l-2.3.7L19 21l-.7-2.3L16 18l2.3-.7z"/></svg>',
@@ -95,6 +105,13 @@ const dom = {
   sessionScopeToggle: document.getElementById("sessionScopeToggle"),
   quickSiteGrid: document.getElementById("quickSiteGrid"),
   sidebarSiteCount: document.getElementById("sidebarSiteCount"),
+  sidebarToolsToggle: document.getElementById("sidebarToolsToggle"),
+  sidebarToolsList: document.getElementById("sidebarToolsList"),
+  sidebarPinnedTools: document.getElementById("sidebarPinnedTools"),
+  sidebarToolsStatus: document.getElementById("sidebarToolsStatus"),
+  siteRecentSection: document.getElementById("siteRecentSection"),
+  siteRecentPages: document.getElementById("siteRecentPages"),
+  siteTodayTasks: document.getElementById("siteTodayTasks"),
   siteSearch: document.getElementById("siteSearch"),
   siteFilter: document.getElementById("siteFilter"),
   siteWorkspaceFilter: document.getElementById("siteWorkspaceFilter"),
@@ -441,6 +458,7 @@ const dom = {
   companionMemoryAutoCapture: document.getElementById("companionMemoryAutoCapture"),
   companionMemoryStatus: document.getElementById("companionMemoryStatus"),
   companionMemoryFacts: document.getElementById("companionMemoryFacts"),
+  companionMemorySearch: document.getElementById("companionMemorySearch"),
   clearCompanionMemory: document.getElementById("clearCompanionMemory"),
   companionWeatherEnabled: document.getElementById("companionWeatherEnabled"),
   companionWeatherCity: document.getElementById("companionWeatherCity"),
@@ -470,6 +488,7 @@ const dom = {
   browserMemoryMode: document.getElementById("browserMemoryMode"),
   browserMemoryInactiveMinutes: document.getElementById("browserMemoryInactiveMinutes"),
   browserMemoryRuntime: document.getElementById("browserMemoryRuntime"),
+  refreshBrowserResources: document.getElementById("refreshBrowserResources"),
   saveBrowserMemorySettings: document.getElementById("saveBrowserMemorySettings"),
   translationSettings: document.getElementById("translationSettings"),
   translationSettingsStatus: document.getElementById("translationSettingsStatus"),
@@ -587,6 +606,7 @@ const dom = {
   assistantList: document.getElementById("assistantList"),
   executionLogList: document.getElementById("executionLogList"),
   refreshExecutionLogs: document.getElementById("refreshExecutionLogs"),
+  deleteExecutionLogRange: document.getElementById("deleteExecutionLogRange"),
   executionLogStartDate: document.getElementById("executionLogStartDate"),
   executionLogEndDate: document.getElementById("executionLogEndDate"),
   clearExecutionLogDateFilter: document.getElementById("clearExecutionLogDateFilter"),
@@ -678,7 +698,7 @@ let appState = {
   contentTagAliases: [],
   contentTagMergeRecords: [],
 };
-let currentRoute = "home";
+let currentRoute = "sites";
 let currentSite = null;
 let currentAutomationTab = "checkins";
 let assistantCache = [];
@@ -693,7 +713,11 @@ let activeRightPanel = null;
 let companionRuntime = { state: "silentHidden", reminder: null, quietReason: null };
 let companionWeather = { configured: false, status: "not-configured", snapshot: null, error: null };
 let companionAIRequestId = null;
+let companionHeaderBusy = false;
+let companionHeaderReminder = "";
+let companionHeaderReminderKey = "";
 let companionAIResult = "";
+let companionSummaryId = null;
 let pageActionRequestId = 0;
 let pageActionRefreshTimer = 0;
 let translationStatusCache = null;
@@ -729,11 +753,19 @@ let timelineState = {
 };
 let timelineFocusEventId = null;
 let timelineMonthNavDrag = null;
+let timelineMonthNavSuppressClick = false;
 let timelineSearchTimer = 0;
 let activeTimelineDetailId = null;
 let activeTimelineDetailAnchor = null;
 let timelineScaleChangePending = false;
 let userScriptState = { scripts: [], executions: [], versions: [] };
+let userScriptDiagnostics = null;
+let userScriptEditor = null;
+let userScriptLibrary = null;
+let userScriptSettings = null;
+let userScriptLogLimit = 30;
+let userScriptSourceRequest = null;
+let userScriptInstallRequest = null;
 let contentTagState = {
   groups: [],
   tags: [],
@@ -747,11 +779,17 @@ let pendingContentTagMergePreview = null;
 let pageResourceState = { items: [], detecting: false, detectionEndsAt: null };
 let browserLifecycleState = { settings: { mode: "standard", inactiveMinutes: 15 }, counts: { active: 0, warm: 0, suspended: 0 } };
 let pendingUserScriptReview = null;
+let pendingUserScriptReviewRetry = null;
+let userScriptReviewConfirmBusy = false;
+let userScriptReviewNeedsCheck = false;
 let currentTaskView = "week";
 let taskWeekAnchor = new Date();
 let taskMonthAnchor = new Date();
 let taskPreviewDate = new Date();
 let activeTaskDetailId = null;
+let activeTaskOccurrenceAt = null;
+let browserResourceTimer = null;
+let browserResourceLoading = false;
 let activeTaskDetailAnchor = null;
 let selectedChromeProfile = "";
 let selectedChromeProfileBookmarkCount = 0;
@@ -792,6 +830,7 @@ let desiredWorkspaceId = "personal";
 let browserTabDrag = null;
 let duplicateTabsCurrentReport = null;
 let siteContextMenuTarget = null;
+let siteContextMenuOpener = null;
 let chromeBookmarkReadState = "idle";
 let chromeBookmarkReadError = "";
 let googleSyncState = {
@@ -830,15 +869,30 @@ let globalSearchItems = [];
 let globalSearchSelectedIndex = 0;
 let globalSearchDebounceTimer = 0;
 let globalSearchPreviousFocus = null;
+let globalSearchSequence = 0;
+let globalSearchReadyKey = null;
+let globalSearchComposing = false;
 let settingsCardRegistry = new Map();
 let activeSettingsSection = "general";
 let expandedSettingsPanel = null;
+let settingsViewHash = "";
 let zohoFormEventsBound = false;
 let browserBoundsFrame = 0;
 let lastBrowserBoundsKey = "";
 const dirtySettingsPanels = new Set();
+const settingsFormActions = new Map();
+let pendingShortcutChange = null;
 
 const SIDEBAR_COLLAPSED_STORAGE_KEY = "site-nest.sidebar-collapsed";
+let sidebarResizeController;
+const SIDEBAR_TOOLS_STORAGE_KEY = "site-nest.sidebar-tools";
+const SIDEBAR_TOOL_ROUTES = ["conversations", "media", "plan", "history", "automations", "home"];
+let sidebarToolsPreference = { expanded: false, pinned: ["conversations", "media"] };
+let sidebarMediaCounts = null;
+let sidebarMediaRefreshTimer = 0;
+let sidebarMediaRequest = 0;
+let recentHistoryRequest = 0;
+let recentPageHistory = [];
 const TAB_DETACH_DRAG_THRESHOLD = 44;
 const SETTINGS_SECTIONS = Object.freeze([
   { id: "general", title: "常规", kicker: "GENERAL", icon: "settings", description: "空间、会话和界面行为。" },
@@ -847,14 +901,15 @@ const SETTINGS_SECTIONS = Object.freeze([
   { id: "browsing", title: "浏览与性能", kicker: "BROWSING", icon: "window", description: "网页内存、新窗口、登录弹窗与浏览身份。" },
   { id: "translation", title: "翻译与 DeepSeek", kicker: "TRANSLATION", icon: "language", description: "划词翻译、DeepSeek 查询、整页翻译与隐私边界。" },
   { id: "notifications", title: "日程与小序", kicker: "SCHEDULES & XIAOXU", icon: "calendar", description: "日程提醒、托盘和小序伴随助手。" },
-  { id: "connections", title: "连接与集成", kicker: "CONNECTIONS", icon: "workflow", description: "Zoho Desk 与预留的只读连接器。" },
+  { id: "connections", title: "连接与集成", kicker: "CONNECTIONS", icon: "workflow", description: "Zoho Desk、Customer 客户快捷入口与其他连接器。" },
   { id: "accounts", title: "账号与同步", kicker: "ACCOUNTS", icon: "cloud", description: "Google 数据同步和 Chrome 本地书签。" },
-  { id: "data", title: "数据与备份", kicker: "LOCAL DATA", icon: "database", description: "本地数据目录和浏览会话边界。" },
+  { id: "data", title: "数据与备份", kicker: "LOCAL DATA", icon: "database", description: "加密备份、恢复预览、脱敏诊断与本地数据。" },
   { id: "diagnostics", title: "开发与诊断", kicker: "DIAGNOSTICS", icon: "shield", description: "审计栖页自身界面动作、处理器和 IPC 绑定。" },
   { id: "about", title: "关于", kicker: "ABOUT", icon: "info", description: "当前版本、数据说明和后续方向。" },
 ]);
 
 const SETTINGS_SEARCH_INDEX = Object.freeze([
+  { section: "general", panel: "appearance", title: "界面背景色", description: "外观、预设颜色、自定义背景和恢复默认" },
   { section: "general", panel: "sessions", title: "当前会话", description: "切换空间和会话显示方式" },
   { section: "search", panel: "search-engine", title: "默认搜索引擎", description: "Google、Bing、百度、DuckDuckGo 与搜索历史" },
   { section: "shortcuts", panel: "shortcuts", title: "快捷键", description: "搜索、导航、页签、工作空间和日程快捷键" },
@@ -864,11 +919,12 @@ const SETTINGS_SEARCH_INDEX = Object.freeze([
   { section: "notifications", panel: "companion", title: "小序伴随助手", description: "天气、专注贴边、护眼、喝水、活动和安静时间" },
   { section: "notifications", panel: "notifications", title: "通知与后台", description: "桌面提醒、托盘、系统启动和勿扰时间" },
   { section: "connections", panel: "zoho", title: "Zoho Desk", description: "只读工单、组织 ID、SLA 与 OAuth" },
-  { section: "connections", panel: "connections", title: "Emma、Customer Ops、Gitee、B1 运维台", description: "连接器状态和接口说明" },
+  { section: "connections", panel: "connections", title: "Customer 客户资料、Emma、Gitee、B1 运维台", description: "客户快捷入口、名称查找、账号资料链接与连接器状态" },
   { section: "accounts", panel: "google", title: "Google 数据同步", description: "连接 Google、同步和云端恢复" },
   { section: "accounts", panel: "chrome-bookmarks", title: "Chrome 书签", description: "读取本机 Chrome Profile 和导入书签" },
   { section: "data", panel: "content-tags", title: "内容标签管理", description: "标签分组、明确别名、引用计数、合并预览和撤销" },
-  { section: "data", panel: "local-data", title: "本地数据", description: "数据目录、JSON 和本地存储" },
+  { section: "data", panel: "local-data", title: "本地数据与备份", description: "加密备份、恢复、脱敏诊断、数据目录、SQLite 和 JSON 兼容镜像" },
+  { section: "about", panel: "runtime-location", title: "当前运行版本与程序目录", description: "当前版本、EXE 位置、程序目录、启动栖页、升级与旧版" },
   { section: "data", panel: "browser-identity", title: "站点登录会话", description: "Cookie、BrowserProfile 和持久分区" },
   { section: "diagnostics", panel: "ui-actions", title: "界面动作审计", description: "注册动作、处理器、IPC、键盘访问和测试覆盖" },
   { section: "about", panel: "about", title: "关于栖页", description: "版本和更新信息" },
@@ -918,6 +974,8 @@ function presentTransientBrowserResult(result) {
 async function openGeneralInput(input, options = {}) {
   const value = String(input || "").trim();
   if (!value || typeof window.siteNest?.openSearchInput !== "function") return null;
+  if (!canLeaveSettingsSection(null, { skipDirty: options.settingsLeaveApproved })) return null;
+  const intent = ++workspacePresentationSequence;
   const previousRoute = currentRoute;
   const previousSite = currentSite;
   const previousBrowserVisible = dom.browserPage.classList.contains("is-visible");
@@ -934,7 +992,8 @@ async function openGeneralInput(input, options = {}) {
     color: "#267d67",
     transient: true,
   };
-  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  // browserBounds() reads the updated layout synchronously. Start navigation
+  // without waiting for paint callbacks, which can pause when the shell is covered.
   try {
     const result = await window.siteNest.openSearchInput({
       input: value,
@@ -945,6 +1004,10 @@ async function openGeneralInput(input, options = {}) {
       browserProfileId: activeBrowserTab(browserSnapshot)?.browserProfileId,
       bounds: browserBounds(),
     });
+    if (intent !== workspacePresentationSequence) {
+      await reconcileSiteActionPresentation();
+      return null;
+    }
     applySearchSnapshot({
       engines: searchState.engines,
       settings: result?.state?.uiSettings?.search || searchState.settings,
@@ -969,6 +1032,10 @@ async function openGeneralInput(input, options = {}) {
     }
     return presentTransientBrowserResult(result);
   } catch (error) {
+    if (intent !== workspacePresentationSequence) {
+      await reconcileSiteActionPresentation();
+      return null;
+    }
     currentRoute = previousRoute;
     currentSite = previousSite;
     dom.browserPage.classList.toggle("is-visible", previousBrowserVisible);
@@ -1075,23 +1142,33 @@ function localSearchMatches(query) {
     .filter((site) => `${site.name} ${site.url} ${site.description || ""}`.toLocaleLowerCase("zh-CN").includes(normalized))
     .slice(0, 5)
     .forEach((site) => matches.push(globalResult("我的站点", `site:${site.id}`, site.name, `${workspaceName(siteWorkspaceId(site))} · ${hostFromUrl(site.url)}`, "站点", () => openSite(site))));
+  for (const bookmark of window.QiyeChromeBookmarkSites?.search(query, 5) || []) {
+    matches.push(globalResult("Chrome 同步书签", `chrome-bookmark:${bookmark.key}`, bookmark.title,
+      `${bookmark.profileLabel} · ${bookmark.folder || "未分类"} · ${hostFromUrl(bookmark.url)}`, "书签", async () => {
+        const intent = ++workspacePresentationSequence;
+        const searchSequence = globalSearchSequence;
+        const isCurrent = () => intent === workspacePresentationSequence && searchSequence === globalSearchSequence;
+        const opened = await window.QiyeChromeBookmarkSites.openSearchResult(bookmark, { isCurrent });
+        if (!opened && isCurrent()) await resumeBrowserAfterModal();
+      }));
+  }
   appState.bookmarks
     .filter((bookmark) => `${bookmark.name} ${bookmark.url} ${bookmark.folder || ""}`.toLocaleLowerCase("zh-CN").includes(normalized))
     .slice(0, 5)
-    .forEach((bookmark) => matches.push(globalResult("Chrome 书签", `bookmark:${bookmark.id}`, bookmark.name, `${bookmark.folder || "未分类"} · ${hostFromUrl(bookmark.url)}`, "书签", () => openGeneralInput(bookmark.url))));
+    .forEach((bookmark) => matches.push(globalResult("历史导入书签", `bookmark:${bookmark.id}`, bookmark.name, `${bookmark.folder || "未分类"} · ${hostFromUrl(bookmark.url)}`, "导入", () => openGeneralInput(bookmark.url))));
   taskState.tasks
     .filter((task) => `${task.title} ${task.notes || ""} ${(task.tags || []).join(" ")}`.toLocaleLowerCase("zh-CN").includes(normalized))
     .slice(0, 5)
     .forEach((task) => matches.push(globalResult("日程", `task:${task.id}`, task.title, `${workspaceName(task.workspaceId)} · ${taskDueLabel(task)}`, "日程", () => {
+      if (!navigateTo("plan")) return;
       currentTaskView = "all";
-      navigateTo("plan");
+      renderPlan();
       openTaskModal(task);
     })));
   return matches;
 }
 
-async function buildGlobalSearchItems() {
-  const query = dom.globalSearchInput.value.trim();
+async function buildGlobalSearchItems(query, engineId) {
   if (!query) {
     return searchState.history.slice(0, 8).map((item) => globalResult(
       "最近搜索",
@@ -1103,6 +1180,26 @@ async function buildGlobalSearchItems() {
     ));
   }
   const items = localSearchMatches(query);
+  if (typeof window.siteNest?.searchLibrary === "function") {
+    try {
+      const library = await window.siteNest.searchLibrary(query);
+      for (const item of library.history || []) items.push(globalResult("浏览历史", `visit:${item.id}`, item.title,
+        `${workspaceName(item.workspaceId)} · ${item.host}`, "历史", async () => {
+          if (!canLeaveSettingsSection(null)) return;
+          if (!await prepareBrowserWorkspace(item.workspaceId)) return;
+          await openGeneralInput(item.url, { settingsLeaveApproved: true });
+        }));
+      for (const item of library.conversations || []) items.push(globalResult("AI 对话", `conversation:${item.id}`, item.title,
+        `${workspaceName(item.workspaceId)}${item.archived ? " · 已归档" : ""} · ${item.excerpt || "对话"}`, "小序", () => window.QiyeLibrary?.openConversation(item.id, item.workspaceId, { query, messageId: item.matchMessageId })));
+      for (const item of (library.media || []).filter(value => ["video", "offline"].includes(value.kind)).slice(0, 5)) items.push(globalResult(
+        item.kind === "video" ? "本地视频" : "离线网页", `media:${item.id}`, item.title,
+        item.match?.excerpt || [item.author || hostFromUrl(item.sourceUrl), ...(item.tags || []).slice(0, 3).map(tag => `#${tag}`)].filter(Boolean).join(" · ") || "已保存在本机",
+        item.kind === "video" ? "视频" : "网页", () => window.siteNestMediaLibrary?.openItem(item.id, item.kind, { query, match: item.match }),
+      ));
+    } catch {
+      // A local index error must not block opening a URL or a web search.
+    }
+  }
   if (typeof window.siteNest?.searchTimeline === "function") {
     try {
       const timeline = await window.siteNest.searchTimeline(query, 5);
@@ -1113,10 +1210,10 @@ async function buildGlobalSearchItems() {
         `${String(event.startDate || "")} · ${event.trackId === "work" ? "工作线" : "个人线"}`,
         "时间轴",
         async () => {
+          if (!navigateTo("plan")) return;
           const year = Number(String(event.startDate || "").slice(0, 4)) || new Date().getFullYear();
           timelineFocusEventId = event.id;
           currentTaskView = "timeline";
-          navigateTo("plan");
           if (timelineState.settings.selectedTrackId !== event.trackId) {
             await setTimelineSettings({ selectedTrackId: event.trackId, lastTrackId: event.trackId });
           }
@@ -1130,7 +1227,7 @@ async function buildGlobalSearchItems() {
   }
   let target = null;
   try {
-    target = await window.siteNest.resolveSearchInput(query, dom.globalSearchEngine.value);
+    target = await window.siteNest.resolveSearchInput(query, engineId);
   } catch {
     // The open action will surface the validated error when the user confirms it.
   }
@@ -1146,7 +1243,7 @@ async function buildGlobalSearchItems() {
       () => openGeneralInput(query, { disposition: "new" }),
     ));
   }
-  const engine = searchEngineById(dom.globalSearchEngine.value);
+  const engine = searchEngineById(engineId);
   items.push(globalResult("互联网搜索", "internet-search", `使用 ${engine.name} 搜索：${query}`, "仅在点击或按 Enter 后联网", engine.name, () => openGeneralInput(query, { engineId: engine.id, forceSearch: true, disposition: "new" })));
   return items;
 }
@@ -1175,6 +1272,7 @@ function renderGlobalSearchItems(items) {
     button.type = "button";
     button.className = `global-search-result${index === globalSearchSelectedIndex ? " is-selected" : ""}`;
     button.dataset.searchResultIndex = String(index);
+    button.id = `global-search-option-${index}`;
     button.setAttribute("role", "option");
     button.setAttribute("aria-selected", String(index === globalSearchSelectedIndex));
     const icon = document.createElement("span");
@@ -1194,20 +1292,63 @@ function renderGlobalSearchItems(items) {
     button.addEventListener("mousemove", () => {
       if (globalSearchSelectedIndex !== index) {
         globalSearchSelectedIndex = index;
-        renderGlobalSearchItems(globalSearchItems);
+        updateGlobalSearchSelection();
       }
+    });
+    button.addEventListener("focus", () => {
+      globalSearchSelectedIndex = index;
+      updateGlobalSearchSelection();
     });
     button.addEventListener("click", () => void executeGlobalSearchItem(index));
     dom.globalSearchResults.appendChild(button);
   });
+  updateGlobalSearchSelection();
+}
+
+function updateGlobalSearchSelection() {
+  dom.globalSearchResults.querySelectorAll("[data-search-result-index]").forEach((button, index) => {
+    button.classList.toggle("is-selected", index === globalSearchSelectedIndex);
+    button.setAttribute("aria-selected", String(index === globalSearchSelectedIndex));
+  });
+  if (globalSearchItems.length) dom.globalSearchInput.setAttribute("aria-activedescendant", `global-search-option-${globalSearchSelectedIndex}`);
+  else dom.globalSearchInput.removeAttribute("aria-activedescendant");
+}
+
+function globalSearchKey() {
+  return JSON.stringify([dom.globalSearchInput.value.trim(), dom.globalSearchEngine.value]);
+}
+
+function invalidateGlobalSearch() {
+  window.clearTimeout(globalSearchDebounceTimer);
+  globalSearchSequence += 1;
+  globalSearchReadyKey = null;
+  globalSearchSelectedIndex = 0;
+  renderGlobalSearchItems([]);
+  dom.globalSearchInput.removeAttribute("aria-activedescendant");
+  dom.globalSearchResults.setAttribute("aria-busy", "true");
+  dom.globalSearchResults.firstElementChild.textContent = globalSearchComposing ? "输入完成后显示搜索结果" : "正在更新搜索结果…";
 }
 
 async function refreshGlobalSearch() {
-  const items = await buildGlobalSearchItems();
-  if (globalSearchOpen) renderGlobalSearchItems(items);
+  if (!globalSearchOpen || globalSearchComposing) return;
+  invalidateGlobalSearch();
+  const sequence = globalSearchSequence;
+  const key = globalSearchKey();
+  const items = await buildGlobalSearchItems(dom.globalSearchInput.value.trim(), dom.globalSearchEngine.value);
+  if (globalSearchOpen && sequence === globalSearchSequence && key === globalSearchKey() && !globalSearchComposing) {
+    globalSearchReadyKey = key;
+    dom.globalSearchResults.removeAttribute("aria-busy");
+    renderGlobalSearchItems(items);
+  }
 }
 
 async function executeGlobalSearchItem(index = globalSearchSelectedIndex) {
+  if (!globalSearchOpen || globalSearchComposing) return;
+  if (globalSearchReadyKey !== globalSearchKey()) {
+    const pending = dom.globalSearchResults.querySelector(".global-search-empty");
+    if (pending) pending.textContent = "正在更新搜索结果，请稍候再按 Enter";
+    return;
+  }
   const item = globalSearchItems[index];
   if (!item) return;
   closeGlobalSearchPalette({ resume: false, restoreFocus: false });
@@ -1220,11 +1361,15 @@ function openGlobalSearchPalette(prefill = "") {
   globalSearchPreviousFocus = document.activeElement;
   window.siteNest?.hideBrowser();
   dom.globalSearchPalette.hidden = false;
+  dom.globalSearchPalette.classList.add("is-open");
+  window.QiyeModals?.opened(dom.globalSearchPalette);
+  dom.globalSearchInput.setAttribute("aria-expanded", "true");
   dom.globalSearchInput.value = String(prefill || "");
   dom.globalSearchEngine.value = searchState.settings.defaultSearchEngineId;
   globalSearchSelectedIndex = 0;
   void refreshGlobalSearch();
   window.setTimeout(() => {
+    if (!globalSearchOpen || window.QiyeModals?.top() !== dom.globalSearchPalette) return;
     dom.globalSearchInput.focus();
     dom.globalSearchInput.select();
   }, 20);
@@ -1233,12 +1378,20 @@ function openGlobalSearchPalette(prefill = "") {
 function closeGlobalSearchPalette(options = {}) {
   if (!globalSearchOpen) return;
   globalSearchOpen = false;
+  globalSearchComposing = false;
+  globalSearchReadyKey = null;
+  globalSearchSequence += 1;
   window.clearTimeout(globalSearchDebounceTimer);
   dom.globalSearchPalette.hidden = true;
+  dom.globalSearchPalette.classList.remove("is-open");
+  window.QiyeModals?.closed(dom.globalSearchPalette, { restoreFocus: options.restoreFocus !== false });
+  dom.globalSearchInput.setAttribute("aria-expanded", "false");
+  dom.globalSearchInput.removeAttribute("aria-activedescendant");
+  dom.globalSearchResults.removeAttribute("aria-busy");
   globalSearchItems = [];
   dom.globalSearchResults.replaceChildren();
   if (options.resume !== false) void resumeBrowserAfterModal();
-  if (options.restoreFocus !== false) globalSearchPreviousFocus?.focus?.();
+  if (!window.QiyeModals && options.restoreFocus !== false) globalSearchPreviousFocus?.focus?.();
   globalSearchPreviousFocus = null;
 }
 
@@ -1257,6 +1410,7 @@ function settingsPanelCard(panelId) {
 function setSettingsCardExpanded(card, expanded) {
   if (!card) return;
   card.classList.toggle("is-collapsed", !expanded);
+  if (card.id === "browserMemorySettings") queueMicrotask(syncBrowserResourcePolling);
   const toggle = card.querySelector(":scope > .settings-card-copy .settings-card-toggle");
   if (toggle) {
     toggle.setAttribute("aria-expanded", String(expanded));
@@ -1280,11 +1434,41 @@ function dirtyPanelsForSection(sectionId) {
     .map((item) => item.title);
 }
 
-function canLeaveSettingsSection(nextSection) {
-  if (nextSection === activeSettingsSection) return true;
+function canLeaveSettingsSection(nextSection, options = {}) {
+  if (currentRoute !== "settings" || nextSection === activeSettingsSection) return true;
+  const busyPanel = SETTINGS_SEARCH_INDEX.find((item) =>
+    item.section === activeSettingsSection && settingsFormActions.get(item.panel)?.isBusy);
+  if (busyPanel) {
+    expandSettingsPanel(busyPanel.panel);
+    const feedback = settingsFormActions.get(busyPanel.panel);
+    requestAnimationFrame(() => {
+      feedback.actions.scrollIntoView({ block: "nearest", behavior: "instant" });
+      feedback.status.tabIndex = -1;
+      feedback.status.focus({ preventScroll: true });
+    });
+    showToast("正在处理设置，请稍候", `${busyPanel.title}完成后再离开，避免错过保存结果。`);
+    return false;
+  }
+  if (options.skipDirty) return true;
+  if (activeSettingsSection === "shortcuts" && shortcutCaptureActionId) {
+    if (!window.confirm("快捷键正在等待新组合。\n\n离开将停止按键录入，已有快捷键配置保持不变。确定离开吗？")) return false;
+    shortcutCaptureActionId = "";
+    renderShortcuts();
+    settingsFormActions.get("shortcuts")?.resetBaseline({ message: "已停止快捷键录入" });
+    return true;
+  }
   const dirty = dirtyPanelsForSection(activeSettingsSection);
   if (!dirty.length) return true;
-  return window.confirm(`${dirty.join("、")}存在尚未保存的修改，确定离开当前分类吗？`);
+  return window.confirm(`${dirty.join("、")}尚未保存。\n\n建议先保存；若继续离开，输入会暂留在本次运行中，退出栖页后不会保留。\n\n确定离开吗？`);
+}
+
+function restoreSettingsNavigation() {
+  dom.settingsSectionSelect.value = activeSettingsSection;
+  if (currentRoute !== "settings") return;
+  const hash = settingsViewHash || settingsLocationHash(activeSettingsSection, expandedSettingsPanel || "");
+  if (window.location.hash !== hash) {
+    window.history.replaceState({ route: "settings", section: activeSettingsSection, panel: expandedSettingsPanel || "" }, "", hash);
+  }
 }
 
 async function persistSettingsSection(sectionId) {
@@ -1304,8 +1488,11 @@ function settingsLocationHash(sectionId, panelId = "") {
 
 function showSettingsSection(sectionId, panelId = "", options = {}) {
   const definition = settingsSectionDefinition(sectionId);
-  if (!settingsCardRegistry.has(definition.id)) return;
-  if (!options.force && !canLeaveSettingsSection(definition.id)) return;
+  if (!settingsCardRegistry.has(definition.id)) return false;
+  if (!options.force && !canLeaveSettingsSection(definition.id)) {
+    restoreSettingsNavigation();
+    return false;
+  }
   activeSettingsSection = definition.id;
   dom.settingsSectionKicker.textContent = definition.kicker;
   dom.settingsSectionTitle.textContent = definition.title;
@@ -1324,11 +1511,14 @@ function showSettingsSection(sectionId, panelId = "", options = {}) {
   if (options.pushHistory !== false && window.location.hash !== settingsLocationHash(definition.id, panelId)) {
     window.history.pushState({ route: "settings", section: definition.id, panel: panelId }, "", settingsLocationHash(definition.id, panelId));
   }
+  settingsViewHash = settingsLocationHash(definition.id, panelId);
   if (definition.id === "connections") void loadZohoConnectorStatus({ preserveForm: true });
   if (definition.id === "accounts") renderGoogleSettingsStatus();
   if (definition.id === "shortcuts") void loadShortcuts();
   if (definition.id === "data") void loadContentTags();
   if (definition.id === "diagnostics") void loadUIActionAudit();
+  syncBrowserResourcePolling();
+  return true;
 }
 
 const UI_ACTION_AUDIT_LABELS = Object.freeze([
@@ -1386,6 +1576,7 @@ function renderUIActionAudit(report) {
 
 async function loadUIActionAudit() {
   if (!dom.refreshUIActionAudit || typeof window.siteNest?.auditUIActions !== "function") return;
+  if (dom.refreshUIActionAudit.disabled) return;
   dom.refreshUIActionAudit.disabled = true;
   dom.refreshUIActionAudit.setAttribute("aria-busy", "true");
   dom.uiActionAuditStatus.textContent = "审计中";
@@ -1395,7 +1586,10 @@ async function loadUIActionAudit() {
   } catch (error) {
     dom.uiActionAuditStatus.textContent = "审计失败";
     dom.uiActionAuditStatus.className = "status-pill status-pill--error";
-    dom.uiActionAuditFindings.textContent = error?.message || "无法读取界面动作审计结果";
+    dom.uiActionAuditFindings.textContent = window.QiyeErrorFeedback.describe(error, {
+      fallback: "界面动作检查未完成", nextStep: "请点击“重新检查”重试",
+    });
+    dom.refreshUIActionAudit.textContent = "重新检查";
   } finally {
     dom.refreshUIActionAudit.disabled = false;
     dom.refreshUIActionAudit.removeAttribute("aria-busy");
@@ -1426,6 +1620,7 @@ function initializeSettingsArchitecture() {
     }
     setSettingsCardExpanded(card, false);
   });
+  initializeSettingsFormActions();
   dom.settingsPanelHost.replaceChildren();
   SETTINGS_SECTIONS.filter((section) => settingsCardRegistry.has(section.id)).forEach((section) => {
     const button = document.createElement("button");
@@ -1440,6 +1635,42 @@ function initializeSettingsArchitecture() {
     dom.settingsSectionSelect.appendChild(option);
   });
   showSettingsSection("general", "", { persist: false, pushHistory: false, force: true });
+}
+
+function initializeSettingsFormActions() {
+  const definitions = [
+    ['translation', dom.translationConfigForm, dom.translationConfigForm?.querySelector('button[type="submit"]'), () => { dom.translationApiKey.value = ''; renderTranslationSettings(true); }],
+    ['companion', dom.companionEnabledSetting?.closest('.settings-card-copy'), dom.saveCompanionSettings, () => renderCompanionSettings(true)],
+    ['notifications', dom.taskRemindersEnabled?.closest('.settings-card-copy'), dom.saveTaskSettingsButton, () => renderTaskSettings(true)],
+    ['memory', dom.browserMemoryMode?.closest('.settings-card-copy'), dom.saveBrowserMemorySettings, () => renderBrowserMemorySettings(browserLifecycleState, true)],
+  ];
+  for (const [panel, container, saveButton, reset] of definitions) {
+    const actions = saveButton?.closest('.translation-form-actions');
+    if (!container || !actions) continue;
+    // Long explanations belong above the pinned actions, so narrow windows keep
+    // enough room for the fields and the save status.
+    [...actions.querySelectorAll(':scope > .settings-inline-note')].forEach(note => actions.before(note));
+    const controller = window.QiyeFormActions.bind(container, {
+      actions, saveButton, reset,
+      ignore: field => field.id === 'companionMemorySearch',
+      onDirty: dirty => dirty ? dirtySettingsPanels.add(panel) : dirtySettingsPanels.delete(panel),
+    });
+    settingsFormActions.set(panel, controller);
+  }
+  const shortcutCard = settingsPanelCard('shortcuts');
+  if (shortcutCard) {
+    const actions = shortcutCard.querySelector('.shortcut-reset-actions');
+    const retry = document.createElement('button');
+    retry.type = 'button'; retry.className = 'primary-button compact-button'; retry.id = 'retryShortcutSave';
+    retry.textContent = '重试修改'; retry.hidden = true;
+    retry.addEventListener('click', () => { if (pendingShortcutChange) void saveShortcutChange(pendingShortcutChange); });
+    actions.prepend(retry);
+    settingsFormActions.set('shortcuts', window.QiyeFormActions.bind(shortcutCard.querySelector('.settings-card-copy'), {
+      actions, ignore: () => true, read: () => pendingShortcutChange || shortcutCaptureActionId,
+      reset: () => { pendingShortcutChange = null; shortcutCaptureActionId = ''; retry.hidden = true; renderShortcuts(); },
+      onDirty: dirty => dirty ? dirtySettingsPanels.add('shortcuts') : dirtySettingsPanels.delete('shortcuts'),
+    }));
+  }
 }
 
 function renderSettingsSearchResults() {
@@ -1475,9 +1706,9 @@ function renderSettingsSearchResults() {
     path.textContent = `${section.title} →`;
     button.append(copy, path);
     button.addEventListener("click", () => {
+      if (!showSettingsSection(item.section, item.panel)) return;
       dom.settingsSearchInput.value = "";
       dom.settingsSearchResults.hidden = true;
-      showSettingsSection(item.section, item.panel);
     });
     dom.settingsSearchResults.appendChild(button);
   });
@@ -1513,6 +1744,7 @@ function eventAccelerator(event) {
 
 async function loadShortcuts() {
   if (typeof window.siteNest?.getShortcuts !== "function") return shortcutSnapshot;
+  if (settingsFormActions.get('shortcuts')?.isBusy || pendingShortcutChange || shortcutCaptureActionId) return shortcutSnapshot;
   shortcutSnapshot = await window.siteNest.getShortcuts();
   renderShortcuts();
   return shortcutSnapshot;
@@ -1537,27 +1769,56 @@ function shortcutButton(label, className, action) {
 }
 
 async function updateShortcutBinding(actionId, patch) {
+  return saveShortcutChange({ kind: 'update', actionId, patch: { ...patch } });
+}
+
+async function saveShortcutChange(change) {
+  const feedback = settingsFormActions.get('shortcuts');
+  if (feedback?.isBusy) return;
+  pendingShortcutChange = change;
+  feedback?.refresh();
+  if (feedback && !feedback.begin()) return;
+  const retry = settingsPanelCard('shortcuts')?.querySelector('#retryShortcutSave');
+  if (retry) retry.hidden = true;
   try {
-    let result = await window.siteNest.updateShortcut({ actionId, platform: shortcutSnapshot.platform, ...patch });
+    const { actionId, patch } = change;
+    let result = change.kind === 'reset'
+      ? await window.siteNest.resetShortcuts({ platform: shortcutSnapshot.platform, ...change.options })
+      : await window.siteNest.updateShortcut({ actionId, platform: shortcutSnapshot.platform, ...patch });
     if (result?.requiresResolution) {
       const conflict = result.conflictBindings?.[0];
       const replace = window.confirm(`该快捷键已用于：${conflict?.label || conflict?.actionId || "其他动作"}\n\n确定替换原快捷键吗？选择取消会保留原配置。`);
-      if (!replace) return;
+      if (!replace) {
+        pendingShortcutChange = null; shortcutCaptureActionId = '';
+        renderShortcuts(); feedback?.saved('已取消修改，保留原快捷键'); return;
+      }
       result = await window.siteNest.updateShortcut({ actionId, platform: shortcutSnapshot.platform, ...patch, replaceConflict: true });
     }
     shortcutSnapshot = result;
     dirtySettingsPanels.delete("shortcuts");
     shortcutCaptureActionId = "";
+    pendingShortcutChange = null;
     renderShortcuts();
+    feedback?.saved('快捷键已保存');
   } catch (error) {
-    showToast("无法保存快捷键", googleSyncErrorMessage(error, "快捷键无效或被系统保留"), "error");
+    shortcutCaptureActionId = '';
+    renderShortcuts();
+    const retained = change.kind === 'update' ? `本次组合${change.patch.accelerator || '（清除）'}仍保留，可按其他组合重新修改` : '本次恢复默认操作尚未完成，已有配置仍在';
+    feedback?.failed(error, { fallback: '快捷键修改未完成', retained, nextStep: '检查冲突后点击“重试修改”。' });
+    if (retry) retry.hidden = false;
   }
 }
 
 function beginShortcutCapture(actionId) {
+  if (settingsFormActions.get('shortcuts')?.isBusy) return;
+  pendingShortcutChange = null;
   shortcutCaptureActionId = actionId;
   dirtySettingsPanels.add("shortcuts");
   renderShortcuts();
+  const feedback = settingsFormActions.get('shortcuts');
+  feedback?.refresh();
+  if (feedback) feedback.status.textContent = '未保存 · 请按新的组合，Esc 取消';
+  settingsPanelCard('shortcuts')?.querySelector('#retryShortcutSave')?.setAttribute('hidden', '');
 }
 
 function renderShortcuts() {
@@ -1616,7 +1877,7 @@ function renderShortcuts() {
       actions.className = "shortcut-row-actions";
       actions.append(
         shortcutButton("清除", "text-button text-button--quiet", () => void updateShortcutBinding(binding.actionId, { accelerator: "", enabled: true })),
-        shortcutButton("恢复默认", "text-button text-button--quiet", () => void window.siteNest.resetShortcuts({ platform: shortcutSnapshot.platform, actionId: binding.actionId }).then((snapshot) => { shortcutSnapshot = snapshot; renderShortcuts(); })),
+        shortcutButton("恢复默认", "text-button text-button--quiet", () => void saveShortcutChange({ kind: 'reset', options: { actionId: binding.actionId } })),
       );
       row.append(copy, capture, enabled, actions);
       list.append(row);
@@ -1636,10 +1897,13 @@ function captureShortcutKey(event) {
   if (!shortcutCaptureActionId) return false;
   event.preventDefault();
   event.stopImmediatePropagation();
+  if (settingsFormActions.get('shortcuts')?.isBusy) return true;
   if (event.key === "Escape") {
     shortcutCaptureActionId = "";
+    pendingShortcutChange = null;
     dirtySettingsPanels.delete("shortcuts");
     renderShortcuts();
+    settingsFormActions.get('shortcuts')?.resetBaseline({ message: '已取消修改' });
     return true;
   }
   if (event.key === "Backspace") {
@@ -1668,13 +1932,13 @@ async function executeShortcutAction(actionId) {
     await activateBrowserTab(target.tabId);
   } else if (actionId.startsWith("workspace.")) await switchWorkspace(actionId.slice("workspace.".length));
   else if (actionId === "home.open") navigateTo("home");
-  else if (actionId === "task.quick-create") { navigateTo("plan"); openTaskModal(); }
+  else if (actionId === "task.quick-create") { if (navigateTo("plan")) openTaskModal(); }
   else if (actionId === "plan.open") navigateTo("plan");
-  else if (actionId === "timeline.quick-create") { currentTaskView = "timeline"; navigateTo("plan"); openTimelineEventModal(); }
+  else if (actionId === "timeline.quick-create") { if (navigateTo("plan")) { currentTaskView = "timeline"; renderPlan(); openTimelineEventModal(); } }
   else if (actionId === "automation.open") navigateTo("automations");
   else if (actionId === "page-actions.open") setPageActionPanelOpen(true);
   else if (actionId === "translation.page") await window.siteNest.showTranslationPageMenu();
-  else if (actionId === "companion.expand") return;
+  else if (actionId === "companion.expand") navigateTo("conversations");
   else if (actionId === "companion.ai.summarize") showToast("小序交互暂未开放", "顶部与右下角图标当前仅展示状态，交互内容等待确认");
   else if (actionId === "google.sync") await runGoogleSyncAction("sync");
   else throw new Error("当前界面没有这个动作的可执行入口");
@@ -2052,6 +2316,7 @@ function renderContentTags() {
 function applyContentTagSnapshot(snapshot = {}) {
   contentTagState = { ...contentTagState, ...normalizeContentTagSnapshot(snapshot), loading: false, error: "" };
   renderContentTags();
+  if (currentRoute === "automations" && currentAutomationTab === "scripts") renderUserScripts();
 }
 
 async function loadContentTags(options = {}) {
@@ -2073,7 +2338,7 @@ async function loadContentTags(options = {}) {
 }
 
 async function openContentTagSettings() {
-  navigateTo("settings?section=data&panel=content-tags");
+  if (!navigateTo("settings?section=data&panel=content-tags")) return;
   await loadContentTags({ silent: true });
   dom.contentTagsSettingsCard?.scrollIntoView({ block: "start", behavior: "smooth" });
 }
@@ -2171,11 +2436,16 @@ function openContentObjectTagsModal(objectType, object, label = "") {
 function bindZohoConfigEvents() {
   if (!dom.zohoConfigForm || zohoFormEventsBound) return;
   zohoFormEventsBound = true;
-  dom.zohoConfigForm.addEventListener("input", () => dirtySettingsPanels.add("zoho"));
+  const feedback = window.QiyeFormActions.bind(dom.zohoConfigForm, {
+    actions: dom.zohoConfigForm.querySelector('.connector-form-actions'),
+    saveButton: document.getElementById('saveZohoConfig'),
+    reset: async () => { await loadZohoConnectorStatus({ forceForm: true, throwOnError: true }); },
+    onDirty: dirty => dirty ? dirtySettingsPanels.add('zoho') : dirtySettingsPanels.delete('zoho'),
+  });
+  settingsFormActions.set('zoho', feedback);
   dom.zohoConfigForm.addEventListener("submit", async (event) => {
     event.preventDefault();
-    const submit = document.getElementById("saveZohoConfig");
-    submit.disabled = true;
+    if (!feedback.begin()) return;
     try {
       const result = await window.siteNest.configureConnector("zoho-desk", {
         displayName: dom.zohoDisplayName.value,
@@ -2188,15 +2458,16 @@ function bindZohoConfigEvents() {
       if (!result?.ok) throw new Error(result?.error?.message || "无法保存 Zoho 配置");
       if (result.state) appState = result.state;
       dirtySettingsPanels.delete("zoho");
-      await loadZohoConnectorStatus();
+      await loadZohoConnectorStatus({ forceForm: true });
+      feedback.saved();
       showToast("Zoho 配置已保存", "OAuth Client Secret 仍只保存在桌面端安全存储中");
     } catch (error) {
-      showToast("无法保存 Zoho 配置", error?.message || "请检查组织 ID 与地址", "error");
-    } finally {
-      submit.disabled = false;
+      feedback.failed(error, { fallback: 'Zoho 配置保存未完成', nextStep: '检查组织 ID 与地址后点击“重试保存”。' });
     }
   });
   dom.connectZohoButton.addEventListener("click", async () => {
+    if (feedback.isBusy) return;
+    if (feedback.isDirty) { showToast('请先保存当前配置', '保存修改后，再连接 Zoho Desk'); return; }
     dom.connectZohoButton.disabled = true;
     dom.connectZohoButton.textContent = "等待授权…";
     try {
@@ -2215,12 +2486,12 @@ function bindZohoConfigEvents() {
     }
   });
   dom.disconnectZohoButton.addEventListener("click", async () => {
+    if (feedback.isBusy) return;
     if (!window.confirm("确定断开 Zoho Desk 吗？\n\n本地安全凭据和工单缓存会被清理，现有网页登录会话不会被清空。")) return;
     try {
       const result = await window.siteNest.disconnectConnector("zoho-desk");
       if (!result?.ok) throw new Error(result?.error?.message || "无法断开 Zoho Desk");
       zohoDashboard = null;
-      dirtySettingsPanels.delete("zoho");
       await loadZohoConnectorStatus();
       renderAll();
       showToast("Zoho Desk 已断开", "网页 Cookie 与已打开会话未被清理");
@@ -2395,7 +2666,7 @@ function normalizeWorkspaceBrowserState(value, workspaceId = activeWorkspaceId()
       active: Boolean(tab.active),
       allowDuplicate: tab.allowDuplicate === true,
       keepRunning: tab.keepRunning === true,
-      webContentsId: Number.isFinite(Number(tab.webContentsId)) ? Number(tab.webContentsId) : null,
+      webContentsId: Number.isSafeInteger(Number(tab.webContentsId)) && Number(tab.webContentsId) > 0 ? Number(tab.webContentsId) : null,
       tabGroupId: tab.tabGroupId ? String(tab.tabGroupId) : null,
       groupSortOrder: Number.isFinite(Number(tab.groupSortOrder)) ? Number(tab.groupSortOrder) : 0,
       lifecycleState: String(tab.lifecycleState || ""),
@@ -2552,7 +2823,21 @@ function commitTabOrganizationResult(result) {
   return next;
 }
 
+function tabGroupFormActions() {
+  return window.QiyeFormActions.bind(dom.tabGroupModal, {
+    actions: dom.tabGroupForm.querySelector(".modal-actions"),
+    saveButton: dom.tabGroupForm.querySelector('[type="submit"]'),
+    cancelButton: dom.tabGroupForm.querySelector("[data-close-modal]"),
+    read: () => ({ id: dom.tabGroupId.value, workspaceId: dom.tabGroupWorkspaceId.value,
+      tabIds: dom.tabGroupTabIds.value, name: dom.tabGroupName.value,
+      colorKey: dom.tabGroupColor.value, iconKey: dom.tabGroupIcon.value }),
+    dirtyMessage: "有未提交的修改",
+  });
+}
+
 function openTabGroupModal(options = {}) {
+  const actions = tabGroupFormActions();
+  if (actions.isBusy) return false;
   const group = options.group || null;
   dom.tabGroupModalTitle.textContent = group ? "编辑页签组" : "新建页签组";
   dom.tabGroupId.value = group?.id || "";
@@ -2561,7 +2846,9 @@ function openTabGroupModal(options = {}) {
   dom.tabGroupName.value = group?.name || options.name || "";
   dom.tabGroupColor.value = group?.colorKey || options.colorKey || "pine";
   dom.tabGroupIcon.value = group?.iconKey || options.iconKey || "folder";
+  actions.resetBaseline();
   openModal(dom.tabGroupModal);
+  return true;
 }
 
 async function toggleTabGroup(group) {
@@ -3128,14 +3415,64 @@ async function restoreRecentlyClosedBrowserTab(closedId = null) {
     return;
   }
   try {
-    const result = await window.siteNest.restoreRecentlyClosedBrowserTab(closedId, browserBounds());
-    commitBrowserTabResult(result);
-    showToast(
-      "已恢复最近关闭的页签",
-      result?.restoredToOriginalGroup ? "已放回原页签组" : "原页签组不存在，已恢复为未分组",
-    );
+    return await performRecentlyClosedRestore(closedId);
   } catch (error) {
     showToast("无法恢复页签", error?.message || "没有可恢复的最近关闭页签", "error");
+  }
+}
+
+async function performRecentlyClosedRestore(closedId) {
+  if (!canLeaveSettingsSection(null)) return { cancelled: true };
+  const initialIntent = workspacePresentationSequence;
+  const freshState = await window.siteNest.getState();
+  if (initialIntent !== workspacePresentationSequence) return { cancelled: true };
+  appState = freshState;
+  const record = closedId
+    ? appState.recentlyClosedTabs?.find((item) => item.id === closedId)
+    : appState.recentlyClosedTabs?.[0];
+  if (!record) throw new Error("这条关闭记录已不存在，请选择其他网页。");
+  if (!await prepareBrowserWorkspace(record.workspaceId)) return { cancelled: true };
+  const intent = workspacePresentationSequence;
+  try {
+    const result = await window.siteNest.restoreRecentlyClosedBrowserTab(closedId, browserBounds());
+    if (intent !== workspacePresentationSequence) {
+      await reconcileSiteActionPresentation();
+      return result;
+    }
+    applyReturnedState(result);
+    renderAll();
+    restoreWorkspaceBrowserPresentation(browserStateFromResult(result));
+    const title = String(record.title || "").trim();
+    showToast("网页已恢复", title && !/^https?:\/\/\S+$/i.test(title) ? title : hostFromUrl(record.url));
+    return result;
+  } catch (error) {
+    if (intent !== workspacePresentationSequence) { await reconcileSiteActionPresentation(); return { cancelled: true }; }
+    try {
+      const state = await window.siteNest.getState();
+      if (intent !== workspacePresentationSequence) return { cancelled: true };
+      appState = state; renderCurrentSessions();
+    } catch { /* Keep the last known list if state refresh fails. */ }
+    throw error;
+  }
+}
+
+async function openRecentlyClosedList() {
+  closeSiteContextMenu();
+  const intent = workspacePresentationSequence;
+  try {
+    const state = await window.siteNest.getState();
+    if (intent !== workspacePresentationSequence) return;
+    appState = state;
+    window.QiyeRecentlyClosed?.open({
+      records: () => appState.recentlyClosedTabs || [],
+      workspaces: () => workspaces(),
+      workspaceId: activeWorkspaceId(),
+      onRestore: performRecentlyClosedRestore,
+      openModal,
+      closeModal,
+    });
+  } catch (error) {
+    showToast("无法读取最近关闭的网页", error?.message || "请稍后重试", "error");
   }
 }
 
@@ -3200,8 +3537,8 @@ function clearWorkspaceBrowserPresentation(workspaceId, options = {}) {
     dom.browserEmptyWorkspaceName.textContent = workspaceName(workspaceId);
     setVisibleLocalPage("browser-empty");
   } else if (options.showHome) {
-    currentRoute = "home";
-    setVisibleLocalPage("home");
+    currentRoute = "sites";
+    setVisibleLocalPage("sites");
   }
   updateActiveNavigation();
 }
@@ -3282,60 +3619,11 @@ function createIconElement(name, className = "") {
   return span;
 }
 
-const liveToastsByKey = new Map();
-const toastRemovalTimers = new WeakMap();
-
-function dismissToast(toast, toastKey) {
-  const timer = toastRemovalTimers.get(toast);
-  if (timer) window.clearTimeout(timer);
-  toastRemovalTimers.delete(toast);
-  if (liveToastsByKey.get(toastKey) === toast) liveToastsByKey.delete(toastKey);
-  toast.remove();
-}
+let toastFeedback;
 
 function showToast(title, detail = "", type = "success", options = {}) {
-  const toastKey = String(options.key || `${type}:${title}`);
-  let toast = liveToastsByKey.get(toastKey);
-  if (!toast?.isConnected) {
-    toast = document.createElement("div");
-    toast.dataset.toastKey = toastKey;
-    liveToastsByKey.set(toastKey, toast);
-  } else {
-    const timer = toastRemovalTimers.get(toast);
-    if (timer) window.clearTimeout(timer);
-    toastRemovalTimers.delete(toast);
-    toast.replaceChildren();
-  }
-  toast.className = `toast${type === "error" ? " is-error" : ""}`;
-  const icon = createIconElement(type === "error" ? "alert" : "check", "toast-icon");
-  const copy = document.createElement("div");
-  const strong = document.createElement("strong");
-  strong.textContent = title;
-  copy.appendChild(strong);
-  if (detail) {
-    const small = document.createElement("small");
-    small.textContent = detail;
-    copy.appendChild(small);
-  }
-  toast.append(icon, copy);
-  if (typeof options.actionCallback === "function" && options.actionLabel) {
-    toast.classList.add("has-action");
-    const action = document.createElement("button");
-    action.type = "button";
-    action.className = "toast-action";
-    action.textContent = String(options.actionLabel).slice(0, 30);
-    action.addEventListener("click", async () => {
-      action.disabled = true;
-      try { await options.actionCallback(); }
-      finally { dismissToast(toast, toastKey); }
-    });
-    toast.appendChild(action);
-  }
-  if (!toast.isConnected) dom.toastStack.appendChild(toast);
-  const duration = Number.isFinite(Number(options.durationMs))
-    ? Math.max(500, Number(options.durationMs))
-    : 4200;
-  toastRemovalTimers.set(toast, window.setTimeout(() => dismissToast(toast, toastKey), duration));
+  toastFeedback ||= window.QiyeToastFeedback.create({ document, stack: dom.toastStack, createIcon: createIconElement });
+  return toastFeedback.show(title, detail, type, options);
 }
 
 function showWorkspaceToast(title, detail = "", type = "success") {
@@ -3428,19 +3716,23 @@ function renderGoogleSync() {
   const busyCopy = googleSyncBusyCopy();
   // A missing desktop OAuth client is an ordinary unconfigured state. Keep the
   // indicator neutral; red is reserved for a configured connection/sync error.
-  const hasError = configured && ["permissionDenied", "apiDisabled", "testUserRequired", "networkError", "error"].includes(driveStatus);
+  const hasError = configured && ["permissionDenied", "apiDisabled", "testUserRequired", "networkError", "error", "conflict", "tokenExpired"].includes(driveStatus);
   const lastSyncCopy = formatGoogleSyncTime(googleSyncState.lastSyncAt);
+  const needsAttention = hasError || (configured && signedIn && driveStatus === "authorizationRequired");
+  dom.googleSyncCard.dataset.status = needsAttention ? "attention" : "normal";
 
   if (!configured) {
-    dom.googleSyncCardTitle.textContent = "Google 同步 · Beta";
-    dom.googleSyncCardSubtitle.textContent = "点击查看说明";
+    dom.googleSyncCardTitle.textContent = "本地使用";
+    dom.googleSyncCardSubtitle.textContent = "云端未配置";
   } else if (signedIn) {
-    dom.googleSyncCardTitle.textContent = `${googleSyncState.email || "Google 已连接"} · Beta`;
-    dom.googleSyncCardSubtitle.textContent = busyCopy || (driveReady ? lastSyncCopy : driveStatus === "authorizationRequired" ? "Drive 未授权" : hasError ? "同步异常 · 点击查看" : "需要处理 Drive 授权");
+    dom.googleSyncCardTitle.textContent = needsAttention ? "同步需要处理" : "Google 同步";
+    dom.googleSyncCardSubtitle.textContent = busyCopy || (driveReady ? lastSyncCopy : driveStatus === "authorizationRequired" ? "Drive 未授权 · 点击修复" : hasError ? "同步异常 · 点击修复" : "等待云端连接");
   } else {
-    dom.googleSyncCardTitle.textContent = "连接 Google · Beta";
-    dom.googleSyncCardSubtitle.textContent = busyCopy || "同步栖页数据";
+    dom.googleSyncCardTitle.textContent = needsAttention ? "同步需要处理" : "本地使用";
+    dom.googleSyncCardSubtitle.textContent = busyCopy || (needsAttention ? "同步异常 · 点击修复" : "连接云端");
   }
+  dom.googleSyncCard.title = `${dom.googleSyncCardTitle.textContent} · ${dom.googleSyncCardSubtitle.textContent}`;
+  dom.googleSyncCard.setAttribute("aria-label", dom.googleSyncCard.title);
 
   dom.googleSyncStateDot.className = "google-sync-state-dot";
   dom.googleSyncStateDot.classList.toggle("is-connected", configured && driveReady && !busyCopy);
@@ -3489,8 +3781,8 @@ function renderGoogleSync() {
   dom.googleSyncErrorTitle.classList.toggle("is-hidden", !dom.googleSyncErrorTitle.textContent);
 
   const configMissing = ["GOOGLE_CONFIG_NOT_FOUND", "GOOGLE_CLIENT_CONFIG_MISSING"].includes(googleSyncState.errorCode);
-  dom.googleSyncError.textContent = configMissing && googleSyncState.oauthConfigPath
-    ? `${googleSyncState.error}\n预期位置：${googleSyncState.oauthConfigPath}`
+  dom.googleSyncError.textContent = configMissing
+    ? "当前程序缺少 Google 登录配置，请联系发布者提供完整程序包。普通使用无需选择文件或文件夹。"
     : googleSyncState.error;
   dom.googleSyncError.classList.toggle("is-hidden", !googleSyncState.error);
   const needsAuthorization = !signedIn || ["authorizationRequired", "tokenExpired", "permissionDenied", "testUserRequired"].includes(driveStatus);
@@ -3499,11 +3791,12 @@ function renderGoogleSync() {
   dom.googleRestoreButton.classList.toggle("is-hidden", !driveReady);
   dom.googleTestConnectionButton.classList.toggle("is-hidden", !driveReady);
   dom.googleSignOutButton.classList.toggle("is-hidden", !signedIn);
-  dom.googleSignInButtonLabel.textContent = !configured ? "选择 OAuth 配置并登录" : signedIn ? "重新授权 Drive" : "授权云同步";
+  dom.googleSignInButtonLabel.textContent = signedIn ? "重新授权 Drive" : "登录 Google 并同步";
   dom.googleSyncConflict.classList.toggle("is-hidden", driveStatus !== "conflict");
 
   const busy = Boolean(googleSyncBusyAction);
-  dom.googleSignInButton.disabled = busy;
+  dom.googleSignInButton.disabled = busy || !configured;
+  document.getElementById("googleImportClientButton").disabled = busy;
   dom.googleSyncNowButton.disabled = busy || !driveReady;
   dom.googleRestoreButton.disabled = busy || !driveReady;
   dom.googleTestConnectionButton.disabled = busy || !driveReady;
@@ -3602,7 +3895,7 @@ async function runGoogleSyncAction(action) {
     "sign-in": {
       method: "googleSignIn",
       successTitle: "Google 已连接",
-      successDetail: () => googleSyncState.email || "现在可以同步栖页数据",
+      successDetail: () => "授权成功，正在后台同步栖页数据；首次同步请稍候",
     },
     sync: {
       method: "googleSyncNow",
@@ -3681,29 +3974,111 @@ async function resolveGoogleConflict(strategy) {
   renderGoogleSync();
   try {
     const result = await window.siteNest.googleResolveConflict(strategy);
+    // Local conflict review remains available while Google needs reauthorization.
+    if (result?.error && !Array.isArray(result?.conflicts)) throw new Error(result.error);
     mergeGoogleSyncState(result);
     if (result?.state) {
       applyReturnedState(result);
       renderAll();
     }
-    if (strategy === "details") {
-      const records = Array.isArray(result?.conflicts) ? result.conflicts : (result?.diff?.records || []);
-      const lines = records.slice(0, 20).map((record, index) => {
-        const local = record.localVersion || {};
-        const remote = record.remoteVersion || {};
-        const title = local.title || local.name || remote.title || remote.name || record.entityId;
-        const changedKeys = Array.from(new Set([...Object.keys(local), ...Object.keys(remote)]))
-          .filter((key) => JSON.stringify(local[key]) !== JSON.stringify(remote[key]) && !/token|secret|password|cookie|authorization/i.test(key));
-        return `${index + 1}. ${record.entityType} · ${title}\n   对象：${record.entityId}\n   差异字段：${changedKeys.slice(0, 8).join("、") || "需要人工核对"}`;
-      });
-      window.alert(`未解决记录冲突：${records.length} 条\n\n${lines.join("\n\n") || "当前没有可显示的冲突记录。"}${records.length > 20 ? "\n\n仅显示前 20 条。" : ""}`);
-    }
+    const records = Array.isArray(result?.conflicts) ? result.conflicts : (result?.diff?.records || []);
+    renderGoogleConflictDialog(records, result?.resolvedId ? result.message : "");
   } catch (error) {
     showToast("无法处理同步冲突", googleSyncErrorMessage(error), "error");
   } finally {
     googleSyncBusyAction = "";
     renderGoogleSync();
   }
+}
+
+function renderGoogleConflictDialog(records, message = "") {
+  let modal = document.getElementById("googleConflictReviewModal");
+  if (!modal) {
+    modal = document.createElement("div");
+    modal.id = "googleConflictReviewModal";
+    modal.className = "modal-backdrop";
+    modal.setAttribute("role", "dialog");
+    modal.setAttribute("aria-modal", "true");
+    modal.setAttribute("aria-labelledby", "googleConflictReviewTitle");
+    modal.addEventListener("click", (event) => { if (event.target === modal) void window.QiyeModals.requestClose(modal); });
+    document.body.appendChild(modal);
+  }
+  const element = (tag, className, text) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  };
+  const card = element("div", "modal-card sync-conflict-review-card");
+  const header = element("div", "modal-header");
+  const title = element("h2", "", `逐条处理同步冲突 · ${records.length}`);
+  title.id = "googleConflictReviewTitle";
+  const close = element("button", "secondary-button", "关闭");
+  close.type = "button";
+  close.dataset.closeModal = modal.id;
+  header.append(title, close);
+  card.append(header, element("p", "modal-intro", "仅修改当前记录，不会覆盖整库。选择后先保存到本机，再通过同步传到其他电脑；其他未处理冲突会保留。"));
+  if (message) {
+    const notice = element("p", "sync-conflict-review-notice", message);
+    notice.setAttribute("role", "status");
+    card.appendChild(notice);
+  }
+  const list = element("div", "sync-conflict-review-list");
+  const labels = { task: "日程", timelineEvent: "个人记录", userScriptMetadata: "脚本信息", companionMemoryFact: "助手记忆", site: "站点", workspace: "空间", bookmark: "书签", habit: "习惯", contentTag: "内容标签", contentTagGroup: "标签分组" };
+  const fields = { title: "标题", name: "名称", content: "内容", text: "文本", description: "描述", notes: "备注", startAt: "开始时间", endAt: "结束时间", startDate: "开始日期", endDate: "结束日期", dueAt: "时间", updatedAt: "修改时间", status: "状态", workspaceId: "所属空间", allDay: "全天", recurrence: "重复", reminderOffsets: "提醒", url: "网址", color: "颜色" };
+  const format = (value) => value === undefined ? "（无此字段）" : value === null ? "（空）" : typeof value === "object" ? JSON.stringify(value, null, 2) : String(value);
+  if (!records.length) list.appendChild(element("p", "empty-state", "没有待处理冲突。已确认的选择会在下次同步时上传。"));
+  for (const record of records) {
+    const local = record.localVersion;
+    const remote = record.remoteVersion;
+    const row = element("section", "sync-conflict-review-record");
+    row.appendChild(element("h3", "", `${labels[record.entityType] || record.entityType} · ${local?.title || local?.name || remote?.title || remote?.name || record.entityId}`));
+    row.appendChild(element("p", "sync-conflict-review-meta", `发现于 ${new Date(record.detectedAt).toLocaleString()} · 另一设备 ${record.remoteDeviceName || String(record.remoteDeviceId || "未知").slice(0, 12)} · 记录 ${record.entityId}`));
+    if (!local || !remote) row.appendChild(element("p", "sync-conflict-review-notice", `${!local ? "本机" : "另一设备"}已删除这条记录。选择已删除的一侧将确认删除；选择有内容的一侧将恢复该记录。`));
+    const table = element("table", "sync-conflict-review-diff");
+    const head = element("thead");
+    const headings = element("tr");
+    for (const text of ["差异字段", local ? "本机当前内容" : "本机：已删除", remote ? "另一设备内容" : "另一设备：已删除"]) headings.appendChild(element("th", "", text));
+    head.appendChild(headings);
+    table.appendChild(head);
+    const body = element("tbody");
+    const keys = Array.from(new Set([...Object.keys(local || {}), ...Object.keys(remote || {})]))
+      .filter((key) => JSON.stringify(local?.[key]) !== JSON.stringify(remote?.[key]) && !/token|secret|password|cookie|authorization/i.test(key));
+    for (const key of keys) {
+      const diff = element("tr");
+      diff.appendChild(element("th", "", fields[key] || key));
+      for (const version of [local, remote]) {
+        const cell = element("td");
+        cell.appendChild(element("pre", "", version ? format(version[key]) : "（已删除）"));
+        diff.appendChild(cell);
+      }
+      body.appendChild(diff);
+    }
+    table.appendChild(body);
+    row.appendChild(table);
+    const actions = element("div", "sync-conflict-review-actions");
+    for (const [strategy, label] of [["local", local ? "保留本机" : "确认本机删除"], ["remote", remote ? "保留另一设备" : "确认另一设备删除"], ["both", "保留两份"]]) {
+      if (strategy === "both" && !record.canKeepBoth) continue;
+      const button = element("button", "secondary-button", label);
+      button.type = "button";
+      button.addEventListener("click", async () => {
+        if (googleSyncBusyAction) return;
+        if (strategy === "both" && !window.confirm("保留本机原记录，并将另一设备内容另存为冲突副本。日程副本不会额外开启提醒。继续吗？")) return;
+        const selected = strategy === "remote" ? remote : local;
+        if (strategy !== "both" && !selected && !window.confirm("确认删除这条记录？删除会在同步后传到其他电脑。")) return;
+        actions.querySelectorAll("button").forEach((item) => { item.disabled = true; });
+        await resolveGoogleConflict({ id: record.id, strategy, reviewToken: record.reviewToken });
+        actions.querySelectorAll("button").forEach((item) => { item.disabled = false; });
+      });
+      actions.appendChild(button);
+    }
+    row.appendChild(actions);
+    list.appendChild(row);
+  }
+  card.appendChild(list);
+  modal.replaceChildren(card);
+  setGoogleSyncPopoverOpen(false);
+  openModal(modal);
 }
 
 function readSidebarCollapsedPreference() {
@@ -3715,10 +4090,12 @@ function readSidebarCollapsedPreference() {
 }
 
 function applySidebarCollapsed(collapsed, options = {}) {
+  sidebarResizeController?.cancel();
   const next = Boolean(collapsed);
   dom.appShell.classList.toggle("is-sidebar-collapsed", next);
   dom.sidebarToggle.setAttribute("aria-expanded", String(!next));
   dom.sidebarToggle.title = next ? "展开侧栏" : "收起侧栏";
+  dom.sidebarToggle.setAttribute("aria-label", dom.sidebarToggle.title);
   dom.sidebarToggleLabel.textContent = next ? "展开侧栏" : "收起侧栏";
   const icon = dom.sidebarToggle.querySelector("[data-icon]");
   if (icon) {
@@ -3758,6 +4135,14 @@ function syncBrowserBounds() {
     lastBrowserBoundsKey = key;
     window.siteNest?.setBrowserBounds(bounds);
   });
+}
+
+function resyncBrowserBoundsAfterRestore() {
+  if (document.visibilityState === "hidden") return;
+  // Native window clipping can change without changing this DOM rectangle.
+  // Force one fresh measurement when returning, even if the last key matches.
+  lastBrowserBoundsKey = "";
+  syncBrowserBounds();
 }
 
 function formatAutomationTime(value) {
@@ -3865,8 +4250,9 @@ function renderCheckinAutomations(snapshot = {}) {
       document.createTextNode(`上次运行：${formatAutomationTime(config.lastRunAt)}`),
     );
     const run = card.querySelector("[data-checkin-run]");
-    run.disabled = config.status === "running";
-    run.replaceChildren(createIconElement(config.status === "running" ? "reload" : "spark"), document.createTextNode(config.status === "running" ? "正在签到" : "立即签到"));
+    run.disabled = false;
+    run.dataset.checkinBusy = String(config.status === "running");
+    run.replaceChildren(createIconElement(config.status === "running" ? "close" : "spark"), document.createTextNode(config.status === "running" ? "停止检查" : "立即签到"));
   });
   const dot = document.createElement("span");
   dot.className = "pulse-dot";
@@ -3916,6 +4302,8 @@ function switchWorkspace(workspaceId) {
   dom.toastStack.querySelectorAll('[data-toast-key="workspace"]').forEach((item) => item.remove());
 
   appState = { ...appState, activeWorkspaceId: nextId };
+  if (currentRoute === "sites") void refreshSiteRecentHistory();
+  void window.QiyeLibrary?.activate(currentRoute, { workspaceId: nextId, force: true });
   clearWorkspaceBrowserPresentation(nextId, {
     showEmpty: workspaceSwitchBrowserIntent,
     hideNative: false,
@@ -4040,12 +4428,20 @@ function parseSettingsRoute(rawRoute) {
 }
 
 function navigateTo(route, options = {}) {
-  workspacePresentationSequence += 1;
-  closeTimelineDetail();
-  const requestedRoute = String(route || "home");
+  const requestedRoute = String(route || "sites");
+  route = requestedRoute;
   const settingsTarget = parseSettingsRoute(requestedRoute);
   const chromeBookmarksTarget = settingsTarget?.panel === "chrome-bookmarks";
   if (settingsTarget) route = "settings";
+  const settingsSection = route === "settings"
+    ? settingsSectionDefinition(options.section || settingsTarget?.section || searchState.settings.settingsLastSection || "general").id
+    : null;
+  if (!canLeaveSettingsSection(settingsSection)) {
+    restoreSettingsNavigation();
+    return false;
+  }
+  workspacePresentationSequence += 1;
+  closeTimelineDetail();
   if (["checkins", "signin", "signins"].includes(route)) {
     currentAutomationTab = "checkins";
     route = "automations";
@@ -4053,28 +4449,40 @@ function navigateTo(route, options = {}) {
     currentAutomationTab = String(route).split(":")[1] || "checkins";
     route = "automations";
   }
+  if (route !== "sites") siteLibrarySelectionController?.exit();
   currentRoute = route;
   currentSite = null;
   setPageActionPanelOpen(false);
   window.siteNest?.hideBrowser();
   dom.browserPage.classList.remove("is-visible");
   setVisibleLocalPage(route);
+  void window.QiyeLibrary?.activate(route);
+  void window.siteNestMediaLibrary?.activate(route);
+  void window.QiyeEnglishLearning?.activate(route);
   if (route === "home") {
     renderWorkHome();
     renderResearchHome();
     if (activeWorkspaceId() === "work" && !zohoDashboard) void loadZohoDashboard();
   }
-  if (route === "sites") renderSiteLibrary();
+  if (route === "sites") {
+    renderSiteLibrary();
+    void refreshSiteRecentHistory();
+  }
   if (route === "plan") renderPlan();
   if (route === "settings") {
     void loadSystemInfo();
     void loadZohoConnectorStatus();
+    if (typeof window.siteNest?.getCompanionMemory === "function") {
+      void window.siteNest.getCompanionMemory().then(memory => {
+        companionMemoryView = memory;
+        if (currentRoute === "settings" && !dom.companionMemoryFacts.querySelector("textarea")) renderCompanionMemoryFacts();
+      }).catch(error => showToast("无法读取对话与草稿统计", error?.message || "请重新打开设置重试", "error"));
+    }
     renderBookmarks();
-    const section = options.section || settingsTarget?.section || searchState.settings.settingsLastSection || "general";
     const panel = options.panel || settingsTarget?.panel || "";
-    showSettingsSection(section, panel, {
+    showSettingsSection(settingsSection, panel, {
       pushHistory: options.pushHistory !== false,
-      force: options.force === true,
+      force: true,
     });
     if (chromeBookmarksTarget) requestAnimationFrame(() => dom.chromeBookmarksSettingsSection.focus({ preventScroll: true }));
   }
@@ -4089,11 +4497,13 @@ function navigateTo(route, options = {}) {
     if (["checkins", "logs"].includes(currentAutomationTab)) void loadExecutionLogs();
   }
   updateActiveNavigation();
+  return true;
 }
 
 async function showSite(site, options = {}) {
   if (!site?.url) return;
-  workspacePresentationSequence += 1;
+  if (!canLeaveSettingsSection(null, { skipDirty: options.settingsLeaveApproved })) return null;
+  const intent = ++workspacePresentationSequence;
   const browserSite = {
     ...site,
     workspaceId: site.workspaceId || activeWorkspaceId(),
@@ -4124,7 +4534,7 @@ async function showSite(site, options = {}) {
   dom.repairNetworkButton.classList.add("is-hidden");
   dom.resetNodeSeekSession.classList.add("is-hidden");
   updateActiveNavigation();
-  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  // The bounds read below flushes layout; network startup must not wait for paint.
   try {
     const result = options.duplicate
       ? await window.siteNest?.duplicateSiteTab?.(browserSite.id, browserBounds())
@@ -4136,9 +4546,33 @@ async function showSite(site, options = {}) {
     if (options.duplicate && !result) {
       throw new Error("桌面端尚未提供复制页签接口");
     }
+    if (intent !== workspacePresentationSequence) {
+      await reconcileSiteActionPresentation();
+      return null;
+    }
     applyReturnedState(result);
     const nextBrowserState = browserStateFromResult(result);
-    if (nextBrowserState) handleBrowserState(nextBrowserState);
+    if (nextBrowserState) {
+      if (document.querySelector(".modal-backdrop.is-open")) {
+        handleBrowserState(nextBrowserState);
+        await window.siteNest.hideBrowser();
+      } else if (!dom.browserPage.classList.contains("is-visible")
+        && restoreWorkspaceBrowserPresentation(nextBrowserState)) {
+        // A queued empty workspace event can hide the just-requested page.
+        // Its confirmed response restores the shell; reselect the exact tab
+        // only on this recovery path to reattach the same native view.
+        if (nextBrowserState.hasOpenPage && nextBrowserState.activeTabId
+          && typeof window.siteNest.selectBrowserTab === "function") {
+          const recovered = await window.siteNest.selectBrowserTab(nextBrowserState.activeTabId, browserBounds());
+          if (intent !== workspacePresentationSequence) {
+            await reconcileSiteActionPresentation();
+            return null;
+          }
+          commitBrowserTabResult(recovered);
+          if (document.querySelector(".modal-backdrop.is-open")) await window.siteNest.hideBrowser();
+        }
+      } else handleBrowserState(nextBrowserState);
+    }
     const storedSite = appState.sites.find((item) => item.id === browserSite.id);
     if (storedSite) {
       storedSite.lastOpenedAt = new Date().toISOString();
@@ -4146,6 +4580,10 @@ async function showSite(site, options = {}) {
     }
     return nextBrowserState;
   } catch (error) {
+    if (intent !== workspacePresentationSequence) {
+      await reconcileSiteActionPresentation();
+      return null;
+    }
     showToast(
       options.duplicate ? "无法复制页签" : "网站无法打开",
       error?.message || "请检查网络连接",
@@ -4157,11 +4595,12 @@ async function showSite(site, options = {}) {
 
 async function duplicateSiteAsTab(site, options = {}) {
   if (!site?.id || !site?.url) return null;
+  if (!canLeaveSettingsSection(null)) return null;
   const targetWorkspaceId = siteWorkspaceId(site);
   if (targetWorkspaceId !== activeWorkspaceId()) {
     await switchWorkspace(targetWorkspaceId);
   }
-  const next = await showSite(site, { duplicate: true });
+  const next = await showSite(site, { duplicate: true, settingsLeaveApproved: true });
   if (!next?.activeTabId) return null;
   if (options.detach) {
     await detachBrowserTabToWindow(next.activeTabId, options.anchor || {});
@@ -4194,12 +4633,11 @@ async function duplicateExistingBrowserTab(tabId, options = {}) {
 
 async function openSite(site) {
   if (!site?.url) return;
+  if (site.openMode !== "external" && !canLeaveSettingsSection(null)) return null;
   const targetWorkspaceId = site.workspaceId ? siteWorkspaceId(site) : activeWorkspaceId();
-  if (targetWorkspaceId !== activeWorkspaceId()) {
-    await switchWorkspace(targetWorkspaceId);
-  }
+  if (!await prepareBrowserWorkspace(targetWorkspaceId)) return;
   if (site.openMode !== "external") {
-    await showSite(site);
+    await showSite(site, { settingsLeaveApproved: true });
     return;
   }
   try {
@@ -4220,13 +4658,32 @@ async function openSite(site) {
   }
 }
 
+async function prepareBrowserWorkspace(workspaceId) {
+  // Space cards update optimistically. Wait for the main-process switch before
+  // opening a page, and abandon an older click when a newer navigation wins.
+  let intent = ++workspacePresentationSequence;
+  if (workspaceSwitchInProgress) {
+    await workspaceSwitchChain;
+    if (intent !== workspacePresentationSequence) return false;
+  }
+  if (workspaceId !== activeWorkspaceId()) {
+    const pending = switchWorkspace(workspaceId);
+    intent = workspacePresentationSequence;
+    await pending;
+    if (intent !== workspacePresentationSequence) return false;
+  }
+  return workspaceId === activeWorkspaceId();
+}
+
 async function resumeBrowserAfterModal() {
   if (!currentSite || !dom.browserPage.classList.contains("is-visible")) return;
+  const intent = workspacePresentationSequence;
   const activeTab = activeBrowserTab(browserSnapshot);
   const resumeUrl = browserSnapshot.url || currentSite.url;
   try {
-    if (currentSite.transient && activeTab?.tabId && typeof window.siteNest?.selectBrowserTab === "function") {
+    if (activeTab?.tabId && typeof window.siteNest?.selectBrowserTab === "function") {
       const result = await window.siteNest.selectBrowserTab(activeTab.tabId, browserBounds());
+      if (intent !== workspacePresentationSequence) { await reconcileSiteActionPresentation(); return; }
       const snapshot = browserStateFromResult(result);
       if (snapshot) handleBrowserState(snapshot);
       return;
@@ -4236,13 +4693,138 @@ async function resumeBrowserAfterModal() {
       siteId: currentSite.id,
       bounds: browserBounds(),
     });
+    if (intent !== workspacePresentationSequence) await reconcileSiteActionPresentation();
   } catch {
     // The regular browser status event will expose a navigation error.
   }
 }
 
+async function reconcileSiteActionPresentation() {
+  // An operation may complete after the user leaves it. Preserve the latest
+  // workspace and visibility instead of presenting that operation's old result.
+  const intent = workspacePresentationSequence;
+  const workspaceId = workspaceSwitchInProgress ? desiredWorkspaceId : activeWorkspaceId();
+  const visible = dom.browserPage.classList.contains("is-visible");
+  const modalOpen = Boolean(document.querySelector(".modal-backdrop.is-open"));
+  const tabId = visible ? activeBrowserTab(browserSnapshot)?.tabId : null;
+  if (!visible || modalOpen) await window.siteNest.hideBrowser();
+  if (workspaceSwitchInProgress) await workspaceSwitchChain;
+  if (intent !== workspacePresentationSequence) return;
+  let state = await window.siteNest.getState();
+  if (intent !== workspacePresentationSequence) return;
+  if (state.activeWorkspaceId !== workspaceId) {
+    const result = await window.siteNest.setActiveWorkspace(workspaceId);
+    if (intent !== workspacePresentationSequence) return;
+    state = result.state;
+  }
+  appState = state;
+  renderWorkspaceSwitcher();
+  renderCurrentSessions();
+  if (!visible || modalOpen) {
+    await window.siteNest.hideBrowser();
+  } else if (tabId && state.workspaceBrowserStates?.[workspaceId]?.tabs?.some((tab) => tab.tabId === tabId)) {
+    const result = await window.siteNest.selectBrowserTab(tabId, browserBounds());
+    if (intent === workspacePresentationSequence) commitBrowserTabResult(result);
+    else if (!dom.browserPage.classList.contains("is-visible")) await window.siteNest.hideBrowser();
+  }
+}
+
 function isSitePinned(site) {
   return site?.pinned !== false;
+}
+
+function readSidebarToolsPreference() {
+  try {
+    const stored = JSON.parse(window.localStorage.getItem(SIDEBAR_TOOLS_STORAGE_KEY) || "null");
+    if (stored && Array.isArray(stored.pinned)) sidebarToolsPreference = {
+      expanded: stored.expanded === true,
+      pinned: [...new Set(stored.pinned.filter((route) => SIDEBAR_TOOL_ROUTES.includes(route)))],
+    };
+  } catch { /* Use the default navigation if local preferences are unavailable. */ }
+}
+
+function saveSidebarToolsPreference() {
+  try {
+    window.localStorage.setItem(SIDEBAR_TOOLS_STORAGE_KEY, JSON.stringify(sidebarToolsPreference));
+  } catch { /* The controls remain usable for the current window. */ }
+}
+
+function renderSidebarTools() {
+  if (!dom.sidebarToolsList) return;
+  for (const route of SIDEBAR_TOOL_ROUTES) {
+    const row = document.querySelector(`.sidebar-tool-row[data-tool-route="${route}"]`);
+    if (!row) continue;
+    const pinned = sidebarToolsPreference.pinned.includes(route);
+    const target = pinned ? dom.sidebarPinnedTools : dom.sidebarToolsList;
+    if (row.parentElement !== target) target.appendChild(row);
+    const pin = row.querySelector("[data-pin-tool]");
+    const label = row.querySelector(".nav-item > span:not(.nav-icon)")?.textContent.trim() || route;
+    pin.setAttribute("aria-pressed", String(pinned));
+    pin.title = `${pinned ? "取消固定" : "固定"}${label}`;
+    pin.setAttribute("aria-label", pin.title);
+  }
+  dom.sidebarPinnedTools.hidden = !sidebarToolsPreference.pinned.length;
+  dom.sidebarToolsList.hidden = !sidebarToolsPreference.expanded || dom.sidebarToolsList.childElementCount === 0;
+  dom.sidebarToolsToggle.setAttribute("aria-expanded", String(sidebarToolsPreference.expanded));
+  renderSidebarActivity();
+}
+
+function renderSidebarActivity() {
+  if (!dom.sidebarToolsStatus) return;
+  const unfinished = taskState.tasks.filter((task) => !["done", "cancelled"].includes(task.status)).length;
+  const count = (status) => Math.max(0, Number(sidebarMediaCounts?.[status]) || 0);
+  const processing = count("queued") + count("downloading") + count("saving");
+  const attention = count("failed") + count("interrupted");
+  const parts = [];
+  if (processing) parts.push(`处理中 ${processing}`);
+  if (attention) parts.push(`下载待处理 ${attention}`);
+  if (count("paused")) parts.push(`已暂停 ${count("paused")}`);
+  if (unfinished) parts.push(`待办 ${unfinished}`);
+  dom.sidebarToolsStatus.textContent = parts.join(" · ");
+  dom.sidebarToolsStatus.title = `全部空间${parts.length ? `：${parts.join("，")}` : "暂无待处理事项"}`;
+  dom.sidebarToolsToggle.title = `${sidebarToolsPreference.expanded ? "收起" : "展开"}工具${parts.length ? ` · ${dom.sidebarToolsStatus.title}` : ""}`;
+  const mediaButton = document.querySelector('.sidebar-tool-row [data-route="media"]');
+  if (mediaButton) {
+    let badge = mediaButton.querySelector(".sidebar-media-count");
+    if (!badge) {
+      badge = document.createElement("span");
+      badge.className = "nav-count sidebar-media-count";
+      mediaButton.appendChild(badge);
+    }
+    badge.hidden = !processing && !attention && !count("paused");
+    badge.textContent = String(processing || attention || count("paused"));
+    mediaButton.title = `下载与资料${parts.length ? ` · ${parts.filter((part) => !part.startsWith("待办")).join("，")}` : ""}`;
+  }
+  if (dom.siteTodayTasks) {
+    const start = new Date(); start.setHours(0, 0, 0, 0);
+    const end = new Date(start); end.setDate(end.getDate() + 1);
+    const scheduled = taskState.tasks.filter((task) => task.workspaceId === activeWorkspaceId() && (task.startAt || task.dueAt) && !["done", "cancelled"].includes(task.status));
+    const today = TASK_CALENDAR.expandOccurrences(scheduled, start, end).filter((item) => !item.completed);
+    dom.siteTodayTasks.hidden = today.length === 0;
+    dom.siteTodayTasks.textContent = `今日 ${today.length} 项日程 · 查看`;
+    dom.siteTodayTasks.title = `${workspaceName(activeWorkspaceId())}空间今日未完成日程`;
+  }
+}
+
+async function refreshSidebarMediaStatus() {
+  if (typeof window.siteNest?.mediaLibrary !== "function") return;
+  const request = ++sidebarMediaRequest;
+  try {
+    const result = await window.siteNest.mediaLibrary({ action: "list", limit: 1 });
+    if (request !== sidebarMediaRequest) return;
+    sidebarMediaCounts = result?.counts || {};
+    renderSidebarActivity();
+  } catch {
+    // Keep the last known counts; the media page offers detailed error/retry UI.
+  }
+}
+
+function scheduleSidebarMediaStatus() {
+  if (sidebarMediaRefreshTimer) return;
+  sidebarMediaRefreshTimer = window.setTimeout(() => {
+    sidebarMediaRefreshTimer = 0;
+    void refreshSidebarMediaStatus();
+  }, 500);
 }
 
 function recentSites(workspaceId = activeWorkspaceId()) {
@@ -4257,10 +4839,13 @@ function recentSites(workspaceId = activeWorkspaceId()) {
     .map(({ site }) => site);
 }
 
-function closeSiteContextMenu() {
+function closeSiteContextMenu(options = {}) {
+  const opener = siteContextMenuOpener;
+  siteContextMenuOpener = null;
   siteContextMenuTarget = null;
   dom.appContextMenu.hidden = true;
   dom.appContextMenu.replaceChildren();
+  if (options.restoreFocus !== false && opener?.isConnected && opener.checkVisibility()) opener.focus({ preventScroll: true });
 }
 
 function contextMenuButton(label, icon, handler, options = {}) {
@@ -4277,6 +4862,12 @@ function contextMenuButton(label, icon, handler, options = {}) {
 }
 
 function positionAppContextMenu(anchor = {}) {
+  const element = anchor.element;
+  const active = document.activeElement;
+  const opener = element?.tabIndex >= 0 ? element
+    : element?.contains(active) && active?.tabIndex >= 0 ? active
+      : element?.querySelector('button:not([disabled]),a[href],select:not([disabled]),[tabindex="0"]') || active;
+  if (opener && !dom.appContextMenu.contains(opener)) siteContextMenuOpener = opener;
   const sidebarRect = dom.appSidebar.getBoundingClientRect();
   const fromSidebar = anchor.element?.closest?.("#appSidebar");
   const requestedX = Number(anchor.clientX) || anchor.element?.getBoundingClientRect?.().right || 12;
@@ -4308,30 +4899,35 @@ function openSiteContextMenu(site, anchor = {}) {
     contextMenuButton("打开", "compass", () => openSite(site)),
     contextMenuButton("复制页签", "copy", () => duplicateSiteAsTab(site)),
     divider,
+    contextMenuButton(isSitePinned(site) ? "取消组内置顶" : "组内置顶", "pin", async () => {
+      try {
+        const result = await window.siteNest.toggleSitePin(site.id);
+        applySiteLibraryEditResult(result);
+      } catch (error) { showToast("无法更新站点置顶", error?.message || "请稍后重试", "error"); }
+    }),
     contextMenuButton("在独立窗口打开", "external", () =>
       duplicateSiteAsTab(site, { detach: true, anchor }),
     ),
     contextMenuButton("上移站点", "arrow-up", async () => {
       try {
         const result = await window.siteNest.reorderSite({ id: site.id, direction: -1 });
-        appState = result.state;
-        renderAll();
+        applySiteLibraryEditResult(result);
       } catch (error) { showToast("无法移动站点", error.message, "error"); }
     }),
     contextMenuButton("下移站点", "arrow-down", async () => {
       try {
         const result = await window.siteNest.reorderSite({ id: site.id, direction: 1 });
-        appState = result.state;
-        renderAll();
+        applySiteLibraryEditResult(result);
       } catch (error) { showToast("无法移动站点", error.message, "error"); }
     }),
   );
   if (site.source !== "built-in") dom.appContextMenu.append(contextMenuButton("删除站点", "trash", async () => {
-    if (!window.confirm(`删除“${site.name}”？网站账号与网页数据不会被删除。`)) return;
+    const { id, name, url, workspaceId, updatedAt } = site;
+    const confirmedSite = { id, name, url, workspaceId, updatedAt };
+    if (!confirmSiteLibraryDelete([site])) return;
     try {
-      const result = await window.siteNest.deleteSite(site.id);
-      appState = result.state;
-      renderAll();
+      const result = await window.siteNest.deleteSite(site.id, confirmedSite);
+      applySiteLibraryEditResult(result);
     } catch (error) { showToast("无法删除站点", error.message, "error"); }
   }));
   dom.appContextMenu.hidden = false;
@@ -4437,6 +5033,7 @@ function openSessionContextMenu(session, anchor = {}) {
     contextMenuButton("整理重复页签", "copy", () => executeSessionContextAction(session, "organize-duplicates")),
     divider,
     contextMenuButton("恢复最近关闭的页签", "arrow-left", () => executeSessionContextAction(session, "restore-recently-closed")),
+    contextMenuButton("最近关闭列表…", "nav-history", openRecentlyClosedList),
     contextMenuButton("关闭页签", "close", () => executeSessionContextAction(session, "close"), { danger: true }),
   );
   dom.appContextMenu.hidden = false;
@@ -4457,7 +5054,7 @@ function bindSiteContextMenu(element, site) {
   });
 }
 
-function allCurrentSessions() {
+function allCurrentSessions(order = "recent") {
   const result = [];
   for (const workspace of workspaces()) {
     const snapshot = appState.workspaceBrowserStates?.[workspace.id] || {};
@@ -4469,6 +5066,7 @@ function allCurrentSessions() {
       active: workspace.id === activeWorkspaceId() && snapshot.activeTabId === tab.tabId,
     }));
   }
+  if (order === "tabs") return result;
   return result.sort((left, right) =>
     Date.parse(right.lastActiveAt || right.updatedAt || 0) -
       Date.parse(left.lastActiveAt || left.updatedAt || 0),
@@ -4480,11 +5078,12 @@ function sessionTitle(session) {
   return session.title || site?.name || hostFromUrl(session.url) || "未命名页面";
 }
 
-async function showSession(session) {
+async function showSession(session, options = {}) {
   if (!session?.tabId) return;
-  if (session.workspaceId !== activeWorkspaceId()) {
-    await switchWorkspace(session.workspaceId);
-  }
+  if (!canLeaveSettingsSection(null, { skipDirty: options.settingsLeaveApproved })) return null;
+  if (!await prepareBrowserWorkspace(session.workspaceId)) return;
+  if (!canLeaveSettingsSection(null, { skipDirty: true })) return null;
+  const intent = ++workspacePresentationSequence;
   document.querySelectorAll(".local-page").forEach((page) => page.classList.remove("is-visible"));
   dom.browserPage.classList.add("is-visible");
   currentRoute = `session:${session.tabId}`;
@@ -4498,11 +5097,19 @@ async function showSession(session) {
   };
   try {
     const result = await window.siteNest.selectBrowserTab(session.tabId, browserBounds());
+    if (intent !== workspacePresentationSequence) {
+      await reconcileSiteActionPresentation();
+      return null;
+    }
     commitBrowserTabResult(result);
     updateActiveNavigation();
     renderCurrentSessions();
     requestAnimationFrame(() => requestAnimationFrame(syncBrowserBounds));
   } catch (error) {
+    if (intent !== workspacePresentationSequence) {
+      await reconcileSiteActionPresentation();
+      return null;
+    }
     showToast("无法打开当前会话", error?.message || "请稍后重试", "error");
   }
 }
@@ -4516,6 +5123,7 @@ async function showTabGroup(group) {
     showToast("这个分组目前没有页签", group.name);
     return;
   }
+  if (!canLeaveSettingsSection(null)) return null;
   if (group.collapsed) {
     try {
       commitTabOrganizationResult(await window.siteNest.updateTabGroup(group.id, { collapsed: false }));
@@ -4525,7 +5133,7 @@ async function showTabGroup(group) {
     }
   }
   const preferred = sessions.find((session) => session.tabId === group.lastActiveSessionId) || sessions[0];
-  await showSession(preferred);
+  await showSession(preferred, { settingsLeaveApproved: true });
 }
 
 async function closeSessionFromSidebar(session) {
@@ -4541,11 +5149,47 @@ async function closeSessionFromSidebar(session) {
   }
 }
 
+let currentSessionPointerId = null;
+let currentSessionRenderPending = false;
+let currentSessionReleaseTimer = null;
+
+function beginCurrentSessionPointer(event) {
+  if (event.button !== 0 || !event.target.closest?.('button')) return;
+  if (currentSessionReleaseTimer !== null) window.clearTimeout(currentSessionReleaseTimer);
+  currentSessionReleaseTimer = null;
+  currentSessionPointerId = event.pointerId;
+}
+
+function finishCurrentSessionPointer(event) {
+  if (currentSessionPointerId === null) return;
+  if (event.type.startsWith('pointer') && event.pointerId !== currentSessionPointerId) return;
+  currentSessionPointerId = null;
+  // pointerup precedes the native click. Replacing its target synchronously
+  // would still lose the click, so flush only after this event task completes.
+  currentSessionReleaseTimer = window.setTimeout(() => {
+    currentSessionReleaseTimer = null;
+    if (currentSessionPointerId !== null || !currentSessionRenderPending) return;
+    currentSessionRenderPending = false;
+    renderCurrentSessions();
+  }, 0);
+}
+
 function renderCurrentSessions() {
+  // Browser title/loading/favicon events may arrive between mouse down/up.
+  // Retain the pressed row until its click completes; keyboard updates stay immediate.
+  if (currentSessionPointerId !== null || currentSessionReleaseTimer !== null) {
+    currentSessionRenderPending = true;
+    return;
+  }
+  if (currentRoute === "sites") renderSiteRecentPages();
+  refreshSiteLibrarySessionStatus();
+  const focusedKey = dom.currentSessionList.contains(document.activeElement)
+    ? document.activeElement.dataset.sessionFocus : null;
+  const scrollTop = dom.currentSessionList.scrollTop;
   const visibility = appState.uiSettings?.sessionVisibility === "workspace"
     ? "workspace"
     : "all";
-  const sessions = allCurrentSessions().filter((session) =>
+  const sessions = allCurrentSessions("tabs").filter((session) =>
     visibility === "all" || session.workspaceId === activeWorkspaceId(),
   );
   const total = allCurrentSessions().length;
@@ -4570,6 +5214,7 @@ function renderCurrentSessions() {
     const main = document.createElement("button");
     main.type = "button";
     main.className = "current-session-main";
+    main.dataset.sessionFocus = `open:${session.tabId}`;
     main.title = sessionTitle(session);
     const favicon = document.createElement("span");
     favicon.className = "session-favicon";
@@ -4593,7 +5238,7 @@ function renderCurrentSessions() {
     const badge = document.createElement("span");
     badge.className = "session-workspace-badge";
     badge.textContent = workspaceName(session.workspaceId);
-    const lifecycleLabel = session.lifecycleState === "suspended"
+    const lifecycleLabel = session.audible && !session.muted ? " · 正在播放" : session.muted ? " · 已静音" : session.lifecycleState === "suspended"
       ? " · 已休眠"
       : session.keepRunning ? " · 保持运行" : "";
     meta.append(badge, document.createTextNode(`${hostFromUrl(session.url)}${lifecycleLabel}`));
@@ -4605,6 +5250,7 @@ function renderCurrentSessions() {
     actions.className = "current-session-actions";
     const close = document.createElement("button");
     close.type = "button";
+    close.dataset.sessionFocus = `close:${session.tabId}`;
     close.title = "关闭会话";
     close.setAttribute("aria-label", `关闭 ${sessionTitle(session)}`);
     close.appendChild(createIconElement("close"));
@@ -4614,6 +5260,7 @@ function renderCurrentSessions() {
     });
     const more = document.createElement("button");
     more.type = "button";
+    more.dataset.sessionFocus = `more:${session.tabId}`;
     more.title = "更多操作";
     more.setAttribute("aria-label", `${sessionTitle(session)} 的更多操作`);
     more.appendChild(createIconElement("copy"));
@@ -4641,7 +5288,8 @@ function renderCurrentSessions() {
   for (const workspace of workspaces()) {
     const workspaceSessions = sessions.filter((session) => session.workspaceId === workspace.id);
     for (const group of tabGroupsForWorkspaceState(workspace.id)) {
-      const groupSessions = workspaceSessions.filter((session) => session.tabGroupId === group.id);
+      const groupSessions = workspaceSessions.filter((session) => session.tabGroupId === group.id)
+        .sort((left, right) => (Number(left.groupSortOrder) || 0) - (Number(right.groupSortOrder) || 0));
       if (!groupSessions.length) continue;
       groupSessions.forEach((session) => groupedSessionIds.add(session.tabId));
       const section = document.createElement("section");
@@ -4650,6 +5298,7 @@ function renderCurrentSessions() {
       const label = document.createElement("button");
       label.type = "button";
       label.className = "current-session-group-label";
+      label.dataset.sessionFocus = `group:${group.id}`;
       label.classList.toggle("is-active", groupSessions.some((session) => session.active));
       label.title = `${workspace.name} · ${group.name}`;
       label.append(
@@ -4674,6 +5323,11 @@ function renderCurrentSessions() {
   sessions
     .filter((session) => !groupedSessionIds.has(session.tabId))
     .forEach((session) => appendSessionItem(session, dom.currentSessionList));
+  if (focusedKey) {
+    [...dom.currentSessionList.querySelectorAll("[data-session-focus]")]
+      .find((button) => button.dataset.sessionFocus === focusedKey)?.focus({ preventScroll: true });
+  }
+  dom.currentSessionList.scrollTop = scrollTop;
 }
 
 const POPUP_MODE_LABELS = {
@@ -4749,14 +5403,89 @@ function renderPopupPolicies() {
 
 const BROWSER_MEMORY_LABELS = { saver: "节省内存", standard: "标准", performance: "性能优先" };
 
-function renderBrowserMemorySettings(snapshot = browserLifecycleState) {
+function renderBrowserMemorySettings(snapshot = browserLifecycleState, force = false) {
   if (!dom.browserMemoryMode) return;
   const settings = snapshot?.settings || appState.uiSettings?.browserMemory || { mode: "standard", inactiveMinutes: 15 };
-  if (document.activeElement !== dom.browserMemoryMode) dom.browserMemoryMode.value = settings.mode || "standard";
-  if (document.activeElement !== dom.browserMemoryInactiveMinutes) dom.browserMemoryInactiveMinutes.value = String(settings.inactiveMinutes ?? 15);
+  const feedback = settingsFormActions.get('memory');
+  if (force || (!feedback?.isDirty && !feedback?.isBusy)) {
+    dom.browserMemoryMode.value = settings.mode || "standard";
+    dom.browserMemoryInactiveMinutes.value = String(settings.inactiveMinutes ?? 15);
+    feedback?.sync();
+  }
   dom.browserMemoryStatus.textContent = BROWSER_MEMORY_LABELS[settings.mode] || "标准";
   const counts = snapshot?.counts || {};
   dom.browserMemoryRuntime.textContent = `活动 ${counts.active || 0} · 预热 ${counts.warm || 0} · 已休眠 ${counts.suspended || 0}${counts.crashed ? ` · 异常 ${counts.crashed}` : ""}`;
+}
+
+function browserResourcePanelVisible() {
+  const panel = document.getElementById("browserMemorySettings");
+  return !document.hidden && currentRoute === "settings" && panel?.isConnected && !panel.classList.contains("is-collapsed") && panel.getClientRects().length > 0;
+}
+
+function syncBrowserResourcePolling() {
+  if (browserResourceTimer) clearTimeout(browserResourceTimer);
+  browserResourceTimer = null;
+  if (!browserResourcePanelVisible()) return;
+  void refreshBrowserResources();
+  browserResourceTimer = setTimeout(syncBrowserResourcePolling, 5000);
+}
+
+async function refreshBrowserResources() {
+  if (browserResourceLoading || !browserResourcePanelVisible() || !window.siteNest?.getBrowserResources) return;
+  browserResourceLoading = true;
+  const button = document.getElementById("refreshBrowserResources");
+  button.disabled = true;
+  try {
+    const snapshot = await window.siteNest.getBrowserResources();
+    if (!browserResourcePanelVisible()) return;
+    const size = value => value === null || !Number.isFinite(value) ? "不可用" : `${(value / 1024).toFixed(1)} MiB`;
+    document.getElementById("browserResourceTotal").textContent = `应用私有内存 ${size(snapshot.privateKiB)} · ${snapshot.processes.length} 个进程`;
+    const host = document.getElementById("browserResourceTabs");
+    const states = { active: "正在显示", warm: "后台运行", suspended: "已休眠", restoring: "恢复中", crashed: "异常" };
+    const reasons = { selected: "当前正在显示", "recent-background": "保留最近使用的预热页", "keep-running": "已设置保持运行", "page-loaded": "页面已加载，等待检查", "detached-window": "独立窗口正在显示" };
+    if (!host.contains(document.activeElement)) {
+      host.replaceChildren();
+      if (!snapshot.tabs.length) host.textContent = "暂无网页标签。";
+      for (const tab of snapshot.tabs.slice(0, 200)) {
+        const row = document.createElement("article");
+        row.className = "browser-resource-row";
+        const copy = document.createElement("div");
+        const title = document.createElement("strong");
+        title.textContent = tab.title || tab.host || "网页标签";
+        const note = document.createElement("small");
+        const reason = reasons[tab.reason] || (/^[a-z-]+$/.test(tab.reason) ? "等待后台休眠检查" : tab.reason);
+        note.textContent = `${states[tab.state] || tab.state} · ${tab.pid ? `PID ${tab.pid}` : "无网页进程"} · ${reason}`;
+        copy.append(title, note);
+        const actions = document.createElement("div");
+        actions.className = "browser-resource-actions";
+        for (const [label, disabled, run] of [
+          [tab.keepRunning ? "取消保持" : "保持运行", false, () => window.siteNest.setBrowserTabKeepRunning(tab.tabId, !tab.keepRunning)],
+          ["立即休眠", !tab.canSuspend, () => window.siteNest.suspendBrowserTab(tab.tabId)],
+        ]) {
+          const action = document.createElement("button");
+          action.type = "button"; action.className = "secondary-button compact-button";
+          action.textContent = label; action.disabled = disabled;
+          action.addEventListener("click", async () => {
+            action.disabled = true;
+            try { await run(); }
+            catch (error) { showToast("页面暂不能休眠或更新", error?.message || "请重试", "error"); }
+            finally { action.blur(); await refreshBrowserResources(); }
+          });
+          actions.appendChild(action);
+        }
+        row.append(copy, actions); host.appendChild(row);
+      }
+    }
+    const processes = document.getElementById("browserResourceProcesses");
+    processes.replaceChildren();
+    for (const item of snapshot.processes) {
+      const line = document.createElement("p");
+      line.textContent = `PID ${item.pid} · ${item.type} · 私有 ${size(item.privateKiB)} · 工作集 ${size(item.workingSetKiB)}`;
+      processes.appendChild(line);
+    }
+  } catch (error) {
+    document.getElementById("browserResourceTotal").textContent = `采样失败：${error?.message || "请刷新重试"}`;
+  } finally { browserResourceLoading = false; button.disabled = false; }
 }
 
 async function loadBrowserLifecycle() {
@@ -4770,8 +5499,11 @@ async function loadBrowserLifecycle() {
   return browserLifecycleState;
 }
 
-function renderTranslationSettings() {
+function renderTranslationSettings(force = false) {
+  renderCompanionHeader();
   if (!dom.translationConfigForm) return;
+  const feedback = settingsFormActions.get('translation');
+  if (!force && (feedback?.isDirty || feedback?.isBusy)) return;
   const settings = translationStatusCache?.settings || appState.uiSettings?.translation || {};
   const publicConfig = settings.publicConfig || {};
   const configured = translationStatusCache?.configured === true;
@@ -4802,6 +5534,7 @@ function renderTranslationSettings() {
   dom.translationApiKey.placeholder = translationStatusCache?.hasApiKey
     ? "密钥已安全保存；留空保持不变"
     : "输入 API Key";
+  feedback?.sync();
 }
 
 async function loadTranslationStatus() {
@@ -4863,7 +5596,7 @@ const TIMELINE_TYPE_LABELS = {
   other: "其他",
 };
 const TIMELINE_IMPORTANCE_LABELS = { normal: "普通", important: "重要", major: "重大" };
-const TIMELINE_DIRECTION_LABELS = { positive: "正向", neutral: "平稳", negative: "负向" };
+const TIMELINE_DIRECTION_LABELS = { positive: "正向", neutral: "中性记录", negative: "负向" };
 
 function localDateKey(value) {
   const date = value instanceof Date ? value : new Date(value);
@@ -4945,7 +5678,7 @@ function timelineDateValueForPrecision(value, precision) {
 }
 
 function configureTimelineDateInput(input, precision, value = input.value) {
-  input.type = precision === "year" ? "number" : precision;
+  input.type = precision === "year" ? "number" : precision === "month" ? "month" : "date";
   if (precision === "year") {
     input.min = "1";
     input.max = "9999";
@@ -4958,13 +5691,83 @@ function configureTimelineDateInput(input, precision, value = input.value) {
   input.value = timelineDateValueForPrecision(value, precision);
 }
 
+function syncTimelineDateFields() {
+  dom.timelineEndDate.disabled = dom.timelineOngoing.checked;
+  dom.timelineEndDate.min = dom.timelineStartDate.value || (dom.timelineDatePrecision.value === "year" ? "1" : "");
+  const endBeforeStart = dom.timelineDatePrecision.value === "year"
+    ? Number(dom.timelineEndDate.value) < Number(dom.timelineStartDate.value)
+    : dom.timelineEndDate.value < dom.timelineStartDate.value;
+  dom.timelineEndDate.setCustomValidity(!dom.timelineOngoing.checked && dom.timelineEndDate.value &&
+    dom.timelineStartDate.value && endBeforeStart
+    ? "结束日期不能早于发生／开始日期" : "");
+}
+
 function timelineDefaultTrack(workspaceId) {
   if (workspaceId === "work") return "work";
   if (workspaceId === "personal") return "personal";
   return timelineState.settings.lastTrackId || "personal";
 }
 
+function recordFormActions(form) {
+  return window.QiyeFormActions.bind(form, {
+    cancelButton: form.querySelector('[data-close-modal]'),
+    dirtyMessage: "有未提交的修改",
+  });
+}
+
+async function runRecordFormOperation(modal, form, options) {
+  if (modal.getAttribute("aria-busy") === "true") return false;
+  const actions = recordFormActions(form);
+  const closeButtons = [...modal.querySelectorAll('[data-close-modal]')].map(button => [button, button.disabled]);
+  const previousFocus = form.contains(document.activeElement) ? document.activeElement : null;
+  if (!actions.begin()) return false;
+  const wasInert = form.inert;
+  form.inert = true;
+  modal.setAttribute("aria-busy", "true");
+  modal.querySelector('.modal-close-guard')?.remove();
+  closeButtons.forEach(([button]) => { button.disabled = true; });
+  const verb = options.removing ? "删除" : "保存";
+  if (options.removing) {
+    actions.status.textContent = `正在${verb}… 请稍候`;
+    form.querySelector('button[type="submit"]').textContent = "处理中…";
+  }
+  let committed = false;
+  try {
+    const result = await options.write();
+    committed = true;
+    options.written?.(result);
+    options.apply(result);
+    actions.saved(`已${verb}`);
+    if (options.close !== false) closeModal(modal);
+    options.after?.();
+    showToast(options.title, options.detail);
+    return true;
+  } catch (error) {
+    if (committed) {
+      // A rendering failure after IPC success must never offer another create.
+      actions.saved(`${options.label}已${verb} · 显示未更新`);
+      if (options.close !== false) closeModal(modal);
+      showToast(`${options.label}已${verb}`, `记录已${verb}，页面暂未刷新。重新打开后查看，无需再次提交。`, "error");
+      return true;
+    }
+    const details = {
+      fallback: `${options.label}${verb}未完成`, retained: "当前输入已保留",
+      nextStep: options.removing ? "请稍后重新点击删除。" : "请检查后点击“重试保存”。",
+      retryLabel: !options.removing,
+    };
+    actions.failed(error, details);
+    showToast(`无法${verb}${options.label}`, actions.status.textContent, "error");
+    return false;
+  } finally {
+    form.inert = wasInert;
+    modal.removeAttribute("aria-busy");
+    closeButtons.forEach(([button, disabled]) => { button.disabled = disabled; });
+    if (modal.classList.contains("is-open") && document.activeElement === document.body && previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
+  }
+}
+
 function openTimelineEventModal(event = null, draft = {}) {
+  if (dom.timelineEventModal.getAttribute("aria-busy") === "true") return;
   closeTimelineDetail();
   const value = event || draft || {};
   const workspaceId = value.workspaceId || activeWorkspaceId();
@@ -4983,7 +5786,7 @@ function openTimelineEventModal(event = null, draft = {}) {
   dom.timelineImpactDirection.value = value.impactDirection || "neutral";
   dom.timelineImpactLevel.value = String(value.impactLevel || 1);
   dom.timelineOngoing.checked = value.ongoing === true;
-  dom.timelineEndDate.disabled = dom.timelineOngoing.checked;
+  syncTimelineDateFields();
   dom.timelineSummary.value = value.summary || "";
   dom.timelineBackground.value = value.background || "";
   dom.timelineAction.value = value.action || "";
@@ -5006,6 +5809,7 @@ function openTimelineEventModal(event = null, draft = {}) {
   dom.timelineSourcePreview.hidden = !sourceLabel;
   dom.timelineSourcePreview.textContent = sourceLabel;
   dom.deleteTimelineEventButton.classList.toggle("is-hidden", !event);
+  recordFormActions(dom.timelineEventForm).resetBaseline();
   openModal(dom.timelineEventModal);
 }
 
@@ -5128,90 +5932,10 @@ function timelineDaysInMonth(year, month) {
   return new Date(Date.UTC(year, month, 0)).getUTCDate();
 }
 
-function timelineImpactValue(event) {
-  const level = Math.max(1, Math.min(5, Number(event.impactLevel) || 1));
-  return event.impactDirection === "positive" ? level : event.impactDirection === "negative" ? -level : 0;
-}
-
-function timelinePosition(event, year, scope, month) {
-  const parts = timelineDateParts(event.startDate);
-  if (!parts) return 0;
-  if (scope === "month") {
-    const days = timelineDaysInMonth(year, month);
-    if (parts.year < year || (parts.year === year && parts.month < month)) return 0;
-    if (parts.year > year || (parts.year === year && parts.month > month)) return 1;
-    return Math.max(0, Math.min(1, (parts.day - 1) / Math.max(1, days - 1)));
-  }
-  if (parts.year < year) return 0;
-  if (parts.year > year) return 1;
-  return Math.max(0, Math.min(1, ((parts.month - 1) + (parts.day - 1) / timelineDaysInMonth(year, parts.month)) / 12));
-}
-
-function timelineEndPosition(event, year, scope, month) {
-  if (event.ongoing) return 1;
-  const parts = timelineDateParts(event.endDate);
-  if (!parts) return null;
-  if (scope === "month") {
-    const days = timelineDaysInMonth(year, month);
-    if (parts.year < year || (parts.year === year && parts.month < month)) return 0;
-    if (parts.year > year || (parts.year === year && parts.month > month)) return 1;
-    return Math.max(0, Math.min(1, (parts.day - 1) / Math.max(1, days - 1)));
-  }
-  if (parts.year < year) return 0;
-  if (parts.year > year) return 1;
-  return Math.max(0, Math.min(1, ((parts.month - 1) + (parts.day - 1) / timelineDaysInMonth(year, parts.month)) / 12));
-}
-
 function buildTimelineWaveform(events, year, scope, month) {
-  const sampleCount = scope === "month" ? timelineDaysInMonth(year, month) * 4 : 144;
-  const values = Array.from({ length: sampleCount + 1 }, () => 0);
-  const clusters = new Map();
-  const relevantEvents = events.filter((event) => {
-    const start = timelineDateParts(event.startDate);
-    const end = timelineDateParts(event.endDate);
-    if (!start) return false;
-    if (scope === "year") return start.year === year || (start.year < year && (event.ongoing || (end && end.year >= year)));
-    const startsBeforeEndOfMonth = start.year < year || (start.year === year && start.month <= month);
-    const endsAfterStartOfMonth = event.ongoing || (end && (end.year > year || (end.year === year && end.month >= month)));
-    return startsBeforeEndOfMonth && ((start.year === year && start.month === month) || endsAfterStartOfMonth);
+  return window.QiyeTimelineWaveform.buildTimelineWaveform(events, {
+    year, scope, month, trackId: timelineState.settings.selectedTrackId,
   });
-  relevantEvents.forEach((event) => {
-    const position = timelinePosition(event, year, scope, month);
-    const magnitude = timelineImpactValue(event);
-    const startIndex = Math.round(position * sampleCount);
-    const endPosition = timelineEndPosition(event, year, scope, month);
-    if ((event.ongoing || event.endDate) && endPosition !== null && endPosition > position) {
-      const endIndex = Math.max(startIndex, Math.round(endPosition * sampleCount));
-      const ramp = Math.max(2, Math.round(sampleCount * 0.02));
-      for (let index = Math.max(0, startIndex - ramp); index <= Math.min(sampleCount, endIndex + ramp); index += 1) {
-        const enter = Math.max(0, Math.min(1, (index - (startIndex - ramp)) / ramp));
-        const leave = Math.max(0, Math.min(1, ((endIndex + ramp) - index) / ramp));
-        values[index] += magnitude * Math.min(enter, leave);
-      }
-    } else {
-      const radius = Math.max(3, Math.round(sampleCount * (scope === "month" ? 0.04 : 0.02)));
-      for (let offset = -radius; offset <= radius; offset += 1) {
-        const index = startIndex + offset;
-        if (index < 0 || index > sampleCount) continue;
-        values[index] += magnitude * (1 - Math.abs(offset) / radius);
-      }
-    }
-    const parts = timelineDateParts(event.startDate);
-    const key = scope === "month"
-      ? `${parts?.year}-${parts?.month}-${parts?.day}`
-      : `${parts?.year}-${parts?.month}`;
-    if (!clusters.has(key)) clusters.set(key, []);
-    clusters.get(key).push(event);
-  });
-  return {
-    events: relevantEvents,
-    samples: values.map((value, index) => ({ position: index / sampleCount, value: Math.max(-5, Math.min(5, value)) })),
-    clusters: Array.from(clusters.values()).map((items) => ({
-      events: items,
-      position: timelinePosition(items[0], year, scope, month),
-      value: timelineImpactValue(items.slice().sort((left, right) => Number(right.impactLevel) - Number(left.impactLevel))[0]),
-    })),
-  };
 }
 
 function createTimelineEventCard(event) {
@@ -5286,6 +6010,7 @@ function addTimelineDetailRow(label, value) {
   term.textContent = label;
   const detail = document.createElement("dd");
   detail.textContent = value;
+  detail.title = value;
   row.append(term, detail);
   dom.timelineDetailContent.appendChild(row);
 }
@@ -5297,18 +6022,19 @@ function renderTimelineDetail() {
     return;
   }
   const isWork = event.trackId === "work";
-  dom.timelineDetailEyebrow.textContent = isWork ? "工作记录" : "个人记录";
-  dom.timelineDetailColor.style.setProperty("--schedule-color", isWork ? "#25806b" : "#7758a5");
+  dom.timelineDetailEyebrow.textContent = isWork ? "工作记录详情" : "个人记录详情";
+  dom.timelineDetailColor.style.setProperty("--schedule-color", isWork ? "#25806b" : "#873cff");
   dom.timelineDetailTitle.textContent = event.title;
   dom.timelineDetailWhen.textContent = timelineDateLabel(event);
   dom.timelineDetailContent.replaceChildren();
   addTimelineDetailRow("类型", `${TIMELINE_TYPE_LABELS[event.type] || "其他"} · ${TIMELINE_IMPORTANCE_LABELS[event.importance] || "普通"}`);
   addTimelineDetailRow("摘要", event.summary);
+  addTimelineDetailRow("事件强度", `${TIMELINE_DIRECTION_LABELS[event.impactDirection] || "中性记录"} · ${event.impactLevel || 1}级`);
+  const primaryRows = [...dom.timelineDetailContent.children];
   addTimelineDetailRow("背景", event.background);
   addTimelineDetailRow("行动", event.action);
   addTimelineDetailRow("结果", event.result);
   addTimelineDetailRow("影响", event.impact);
-  addTimelineDetailRow("影响走势", `${TIMELINE_DIRECTION_LABELS[event.impactDirection] || "平稳"} · ${event.impactLevel || 1} 级`);
   addTimelineDetailRow("证据", event.evidence);
   addTimelineDetailRow("轨道", timelineTrackName(event.trackId));
   addTimelineDetailRow("空间", workspaceName(event.workspaceId));
@@ -5317,6 +6043,18 @@ function renderTimelineDetail() {
     ...(event.tagIds || []).map((tagId) => contentTagState.tags.find((tag) => tag.id === tagId)?.canonicalName || ""),
   ].filter(Boolean).join("、") || "无标签");
   addTimelineDetailRow("来源", event.sourceTitle || event.sourceHostname || (event.relatedTaskIds?.length ? `关联 ${event.relatedTaskIds.length} 个日程` : "手动记录"));
+  const more = document.createElement("details");
+  more.className = "timeline-detail-more";
+  const summary = document.createElement("summary");
+  summary.textContent = "更多详情";
+  more.appendChild(summary);
+  if (event.summary) {
+    const fullSummary = document.createElement("p");
+    fullSummary.textContent = event.summary;
+    more.appendChild(fullSummary);
+  }
+  [...dom.timelineDetailContent.children].filter(row => !primaryRows.includes(row)).forEach(row => more.appendChild(row));
+  dom.timelineDetailContent.appendChild(more);
 }
 
 function openTimelineEventDetail(event, anchor = null) {
@@ -5327,9 +6065,20 @@ function openTimelineEventDetail(event, anchor = null) {
   dom.timelineDetailLayer.classList.add("is-open");
   dom.timelineDetailLayer.setAttribute("aria-hidden", "false");
   requestAnimationFrame(() => {
-    positionAnchoredDetail(dom.timelineDetailCard, dom.timelineDetailLayer, activeTimelineDetailAnchor);
+    positionTimelineDetail();
     dom.timelineDetailClose.focus();
   });
+}
+
+function positionTimelineDetail() {
+  const card = dom.timelineDetailCard;
+  const anchor = activeTimelineDetailAnchor;
+  positionAnchoredDetail(card, dom.timelineDetailLayer, anchor);
+  if (!anchor?.isConnected || !anchor.closest('.timeline-waveform-svg')) return;
+  const plot = anchor.closest('.timeline-waveform-scroll').getBoundingClientRect();
+  const point = anchor.getBoundingClientRect();
+  const top = Math.max(14, plot.top + 16, Math.min(point.top - card.offsetHeight / 2, plot.bottom - card.offsetHeight - 42));
+  card.style.setProperty('--task-detail-top', `${Math.min(top, innerHeight - card.offsetHeight - 14)}px`);
 }
 
 function renderTimelineCluster(events, anchor) {
@@ -5351,6 +6100,9 @@ function renderTimelineCluster(events, anchor) {
 }
 
 function renderTimelineCanvas(events) {
+  // Measure the live layout before clearing it: removing the chart can hide the
+  // page scrollbar and transiently add its width to the next SVG.
+  const canvasWidth = dom.timelineCanvas.clientWidth;
   closeTimelineDetail();
   dom.timelineCanvas.replaceChildren();
   const settings = timelineState.settings;
@@ -5360,21 +6112,22 @@ function renderTimelineCanvas(events) {
   const scope = view.scope === "month" ? "month" : "year";
   const waveform = buildTimelineWaveform(events, year, scope, month);
   const svgNs = "http://www.w3.org/2000/svg";
-  const width = Math.round((scope === "month" ? 1320 : 1180) * (Number(view.zoom) || 1));
-  const height = 430;
-  const left = 58;
-  const right = 34;
-  const baseline = 214;
-  const amplitude = 31;
+  const width = Math.round(Math.max(620, canvasWidth - 2) * (Number(view.zoom) || 1));
+  const height = 320;
+  const left = 48;
+  const right = 28;
+  const baseline = 145;
+  const amplitude = 20;
   const x = (position) => left + position * (width - left - right);
   const y = (value) => baseline - value * amplitude;
   const svg = document.createElementNS(svgNs, "svg");
   svg.classList.add("timeline-waveform-svg");
+  svg.dataset.track = settings.selectedTrackId;
   svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
   svg.setAttribute("width", String(width));
   svg.setAttribute("height", String(height));
   svg.setAttribute("role", "img");
-  svg.setAttribute("aria-label", `${year} 年${settings.selectedTrackId === "work" ? "工作" : "个人"}${scope === "month" ? `${month} 月` : "年度"}波形时间轴`);
+  svg.setAttribute("aria-label", `${year} 年${settings.selectedTrackId === "work" ? "工作" : "个人"}${scope === "month" ? `${month} 月` : "年度"}事件趋势图`);
   const baselineLine = document.createElementNS(svgNs, "line");
   baselineLine.setAttribute("x1", String(left));
   baselineLine.setAttribute("x2", String(width - right));
@@ -5382,31 +6135,65 @@ function renderTimelineCanvas(events) {
   baselineLine.setAttribute("y2", String(baseline));
   baselineLine.classList.add("timeline-waveform-baseline");
   svg.appendChild(baselineLine);
+  for (const value of [-5, 0, 5]) {
+    if (value) {
+      const grid = document.createElementNS(svgNs, "line");
+      for (const [key, val] of Object.entries({ x1: left, x2: width - right, y1: y(value), y2: y(value) })) grid.setAttribute(key, String(val));
+      grid.classList.add("timeline-waveform-grid");
+      svg.appendChild(grid);
+    }
+    const tick = document.createElementNS(svgNs, "text");
+    tick.setAttribute("x", "32");
+    tick.setAttribute("y", String(y(value) + 4));
+    tick.setAttribute("text-anchor", "end");
+    tick.classList.add("timeline-waveform-label");
+    tick.textContent = value > 0 ? `+${value}` : String(value);
+    svg.appendChild(tick);
+  }
   const path = document.createElementNS(svgNs, "path");
-  path.setAttribute("d", waveform.samples.map((sample, index) => `${index ? "L" : "M"}${x(sample.position).toFixed(2)},${y(sample.value).toFixed(2)}`).join(" "));
+  path.setAttribute("d", window.QiyeTimelineWaveform.trendPath(waveform.samples, x, y));
   path.classList.add("timeline-waveform-path", `timeline-waveform-path--${settings.selectedTrackId}`);
   svg.appendChild(path);
-  const labelCount = scope === "month" ? timelineDaysInMonth(year, month) : 12;
-  Array.from({ length: labelCount }, (_item, index) => {
-    const position = scope === "month" ? index / Math.max(1, labelCount - 1) : (index + 0.5) / 12;
+  const ticks = window.QiyeTimelineWaveform.dateAxis(waveform);
+  let lastRecordedX = -Infinity;
+  let lastRecordedRow = 0;
+  ticks.forEach((tick, index) => {
+    const { position } = tick;
+    const recorded = tick.events.length > 0;
+    const row = recorded && x(position) - lastRecordedX < 35 && lastRecordedRow === 0 ? 1 : 0;
+    if (recorded) { lastRecordedX = x(position); lastRecordedRow = row; }
+    const capsule = document.createElementNS(svgNs, "g");
+    capsule.classList.add("timeline-date-tick");
+    capsule.dataset.recorded = String(recorded);
+    if (recorded) {
+      const pill = document.createElementNS(svgNs, "rect");
+      const pillWidth = scope === "month" ? 32 : 40;
+      for (const [key, value] of Object.entries({x: x(position) - pillWidth / 2, y: 266 + row * 23, width: pillWidth, height: 20, rx: 7})) pill.setAttribute(key, String(value));
+      capsule.appendChild(pill);
+    }
     const label = document.createElementNS(svgNs, "text");
-    label.textContent = scope === "month" ? `${month}/${index + 1}` : `${index + 1} 月`;
+    label.textContent = tick.label;
     label.setAttribute("x", x(position).toFixed(2));
-    label.setAttribute("y", "397");
+    label.setAttribute("y", String(280 + row * 23));
     label.setAttribute("text-anchor", "middle");
     label.classList.add("timeline-waveform-label");
     if (scope === "month") label.classList.add("timeline-waveform-label--day");
-    if (scope === "year") {
+    if (recorded) label.classList.add("timeline-waveform-label--recorded");
+    // Quiet ordinary ticks may be hidden when the viewport is narrow; recorded dates remain.
+    if (!recorded && scope === "month" && width < 880 && (index % 2 || ticks.some(other => other.events.length && Math.abs(x(other.position) - x(position)) < 30))) label.style.opacity = "0";
+    if (scope === "year" || recorded) {
       label.setAttribute("tabindex", "0");
       label.setAttribute("role", "button");
-      label.setAttribute("aria-label", `查看 ${index + 1} 月`);
-      const enterMonth = () => void setTimelineTrackView({ selectedMonth: index + 1, scope: "month" });
-      label.addEventListener("click", enterMonth);
+      label.setAttribute("aria-label", scope === "year" ? `查看 ${index + 1} 月` : `${tick.label}，${tick.events.length} 条记录`);
+      const activate = () => scope === "year" ? void setTimelineTrackView({ selectedMonth: index + 1, scope: "month" })
+        : tick.events.length === 1 ? openTimelineEventDetail(tick.events[0], capsule) : renderTimelineCluster(tick.events, capsule);
+      capsule.addEventListener("click", activate);
       label.addEventListener("keydown", (event) => {
-        if (["Enter", " "].includes(event.key)) { event.preventDefault(); enterMonth(); }
+        if (["Enter", " "].includes(event.key)) { event.preventDefault(); activate(); }
       });
     }
-    svg.appendChild(label);
+    capsule.appendChild(label);
+    svg.appendChild(capsule);
   });
   waveform.clusters.forEach((cluster) => {
     const group = document.createElementNS(svgNs, "g");
@@ -5419,12 +6206,12 @@ function renderTimelineCanvas(events) {
       ? `${cluster.events[0].startDate}，${cluster.events.length} 条记录`
       : `${cluster.events[0].startDate}，${cluster.events[0].title}`);
     const title = document.createElementNS(svgNs, "title");
-    title.textContent = cluster.events.map((event) => `${event.title} · ${TIMELINE_DIRECTION_LABELS[event.impactDirection] || "平稳"} ${event.impactLevel || 1}`).join("；");
+    title.textContent = cluster.events.map((event) => `${event.title} · ${TIMELINE_DIRECTION_LABELS[event.impactDirection] || "中性记录"} · 强度 ${event.impactLevel || 1}`).join("；");
     const circle = document.createElementNS(svgNs, "circle");
     circle.setAttribute("cx", x(cluster.position).toFixed(2));
     circle.setAttribute("cy", y(cluster.value).toFixed(2));
-    circle.setAttribute("r", cluster.events.some((event) => event.importance === "major") ? "11" : "8");
-    circle.dataset.direction = cluster.value > 0 ? "positive" : cluster.value < 0 ? "negative" : "neutral";
+    circle.setAttribute("r", cluster.events.length > 1 ? "9" : cluster.events.some((event) => event.importance === "major") ? "6" : "4.5");
+    circle.dataset.direction = cluster.direction;
     group.append(title, circle);
     if (cluster.events.length > 1) {
       const count = document.createElementNS(svgNs, "text");
@@ -5448,14 +6235,12 @@ function renderTimelineCanvas(events) {
   scroller.className = "timeline-waveform-scroll";
   scroller.tabIndex = 0;
   scroller.setAttribute("aria-label", `${svg.getAttribute("aria-label")}；滚轮可在月与日之间缩放`);
-  scroller.title = "滚轮向上：从月放大到日；滚轮向下：返回月";
+  scroller.title = "滚轮向上：查看选中月份的每日记录；滚轮向下：返回全年，保留所选月份";
   scroller.addEventListener("wheel", (wheelEvent) => {
     if (timelineScaleChangePending || Math.abs(wheelEvent.deltaY) < 4) return;
     if (scope === "year" && wheelEvent.deltaY < 0) {
-      const rect = svg.getBoundingClientRect();
-      const renderedX = (wheelEvent.clientX - rect.left) / Math.max(1, rect.width) * width;
-      const plotPosition = Math.max(0, Math.min(0.9999, (renderedX - left) / Math.max(1, width - left - right)));
-      const targetMonth = Math.max(1, Math.min(12, Math.floor(plotPosition * 12) + 1));
+      const today = new Date();
+      const targetMonth = Number(view.selectedMonth) || (today.getFullYear() === year ? today.getMonth() + 1 : 1);
       wheelEvent.preventDefault();
       timelineScaleChangePending = true;
       void setTimelineTrackView({ selectedMonth: targetMonth, scope: "month" }).finally(() => { timelineScaleChangePending = false; });
@@ -5467,6 +6252,10 @@ function renderTimelineCanvas(events) {
   }, { passive: false });
   scroller.appendChild(svg);
   dom.timelineCanvas.appendChild(scroller);
+  const explanation = document.createElement("p");
+  explanation.className = "timeline-form-help";
+  explanation.textContent = "高度 = 记录强度 1–5；正向／中性向上，负向向下。连线只连接事件，不代表未记录日期的数据。同日多条展示强度最高的一条，点击可查看全部；持续时间见记录详情。";
+  dom.timelineCanvas.appendChild(explanation);
   if (!waveform.events.length) {
     const empty = document.createElement("p");
     empty.className = "timeline-waveform-empty";
@@ -5505,7 +6294,7 @@ function renderTimelineList(events) {
       timelineTrackName(event.trackId),
       TIMELINE_TYPE_LABELS[event.type] || "其他",
       event.title,
-      TIMELINE_DIRECTION_LABELS[event.impactDirection] || "平稳",
+      TIMELINE_DIRECTION_LABELS[event.impactDirection] || "中性记录",
       String(event.impactLevel || 1),
       TIMELINE_IMPORTANCE_LABELS[event.importance] || "普通",
       (event.tags || []).join("、") || "—",
@@ -5559,7 +6348,7 @@ function renderTimeline() {
   });
   dom.timelineZoomHint.textContent = trackView.scope === "month"
     ? `${trackView.selectedMonth} 月按日查看 · 滚轮向下返回月`
-    : "图表内滚轮向上可放大到日";
+    : `滚轮向上查看 ${Number(trackView.selectedMonth) || (new Date().getFullYear() === Number(trackView.selectedYear) ? new Date().getMonth() + 1 : 1)} 月每日记录`;
   dom.timelineZoomHint.classList.toggle("is-hidden", settings.viewMode === "list");
   const events = filteredTimelineEvents();
   const scopeLabel = trackView.scope === "month" ? `${trackView.selectedMonth} 月 · 日刻度` : "月刻度";
@@ -5693,6 +6482,10 @@ async function exportTimeline(format) {
 }
 
 async function setTaskCompleted(task, completed) {
+  if (task._occurrenceAt || (task.recurrence?.frequency && task.recurrence.frequency !== "none" && task.status !== "done")) {
+    openTaskDetail(taskForId(task.id) || task, null, task._occurrenceAt);
+    return;
+  }
   try {
     const result = await window.siteNest.setTaskStatus(task.id, completed ? "done" : "todo");
     applyTaskSnapshot(result);
@@ -5752,7 +6545,7 @@ function createTaskCard(task, options = {}) {
     card.appendChild(timeline);
   }
   card.style.setProperty("--schedule-color", TASK_CALENDAR.normalizeColor(task.color));
-  card.addEventListener("click", (event) => openTaskDetail(task, event.currentTarget));
+  card.addEventListener("click", (event) => openTaskDetail(taskForId(task.id) || task, event.currentTarget, task._occurrenceAt));
   return card;
 }
 
@@ -5848,6 +6641,7 @@ function syncTaskRecurrenceFields() {
 }
 
 function openTaskModal(task = null, day = null) {
+  if (dom.taskModal.getAttribute("aria-busy") === "true") return;
   closeTaskDetail();
   dom.taskForm.reset();
   dom.taskId.value = task?.id || "";
@@ -5880,6 +6674,7 @@ function openTaskModal(task = null, day = null) {
   taskPreviewDate = localDateTimeFromParts(dom.taskStartDate.value, "00:00") || new Date();
   syncTaskAllDayFields();
   syncTaskRecurrenceFields();
+  recordFormActions(dom.taskForm).resetBaseline();
   openModal(dom.taskModal);
   renderTaskDayPreview({ scrollToDraft: true });
   requestAnimationFrame(() => dom.taskTitle.focus());
@@ -6026,6 +6821,7 @@ function addTaskDetailRow(label, value) {
   detail.textContent = value || "—";
   row.append(term, detail);
   dom.taskDetailContent.appendChild(row);
+  return row;
 }
 
 function renderTaskDetail() {
@@ -6040,6 +6836,27 @@ function renderTaskDetail() {
   dom.taskDetailWhen.textContent = taskDateRangeLabel(task);
   dom.taskDetailContent.replaceChildren();
   addTaskDetailRow("重复", taskRecurrenceLabel(task));
+  const recurring = task.recurrence?.frequency && task.recurrence.frequency !== "none" && task.status !== "done" && task.status !== "cancelled";
+  if (recurring) {
+    const dateLabel = document.createElement("label");
+    dateLabel.className = "task-occurrence-date";
+    dateLabel.textContent = "本次日期（只改变完成范围，不修改重复规则）";
+    const date = document.createElement("input");
+    date.type = "date";
+    date.value = activeTaskOccurrenceAt ? localDateKey(activeTaskOccurrenceAt) : "";
+    date.setAttribute("aria-label", "本次日期");
+    date.addEventListener("change", () => {
+      const selected = TASK_CALENDAR.expandOccurrences([task], `${date.value}T12:00:00`, `${date.value}T12:00:00`)
+        .find(item => item.startKey === date.value);
+      activeTaskOccurrenceAt = selected?.start.toISOString() || null;
+      date.setCustomValidity(selected ? "" : "该日期不在重复规则内");
+      if (!selected) date.reportValidity();
+      updateTaskOccurrenceAction(task);
+    });
+    dateLabel.appendChild(date);
+    dom.taskDetailContent.appendChild(dateLabel);
+    addTaskDetailRow("本次状态", "待完成").dataset.occurrenceStatus = "true";
+  }
   addTaskDetailRow("执行任务", task.notes || "未填写执行说明");
   addTaskDetailRow("提前提醒", taskReminderLabel(task));
   addTaskDetailRow("空间", workspaceName(task.workspaceId));
@@ -6050,13 +6867,25 @@ function renderTaskDetail() {
     ...(task.tagIds || []).map((tagId) => contentTagState.tags.find((tag) => tag.id === tagId)?.canonicalName || ""),
   ].filter(Boolean).join("、") || "无标签");
   dom.taskDetailStatusAction.textContent = task.status === "done" ? "恢复待办" : "标记完成";
+  dom.taskDetailStatusAction.disabled = false;
+  document.getElementById("taskDetailSeriesAction").hidden = !recurring;
+  if (recurring) updateTaskOccurrenceAction(task);
   dom.taskDetailTimeline.disabled = task.status !== "done";
   dom.taskDetailTimeline.title = task.status === "done" ? "将完成结果整理为时间轴记录" : "完成日程后可记录到时间轴";
 }
 
-function openTaskDetail(task, anchor = null) {
+function updateTaskOccurrenceAction(task) {
+  dom.taskDetailStatusAction.disabled = !activeTaskOccurrenceAt;
+  dom.taskDetailStatusAction.textContent = task.completedOccurrences?.[activeTaskOccurrenceAt] ? "撤销本次完成" : "完成本次";
+  const status = dom.taskDetailContent.querySelector('[data-occurrence-status] dd');
+  if (status) status.textContent = !activeTaskOccurrenceAt ? "请选择符合重复规则的日期" : task.completedOccurrences?.[activeTaskOccurrenceAt] ? "已完成（后续日程继续提醒）" : "待完成";
+}
+
+function openTaskDetail(task, anchor = null, occurrenceAt = null) {
   if (!task || !dom.taskDetailLayer) return;
   activeTaskDetailId = task.id;
+  activeTaskOccurrenceAt = occurrenceAt || TASK_CALENDAR.expandOccurrences([task], new Date(), TASK_CALENDAR.addDays(new Date(), 370), { limit: 1000 })
+    .find(item => !item.completed)?.start.toISOString() || null;
   activeTaskDetailAnchor = anchor;
   renderTaskDetail();
   dom.taskDetailLayer.classList.add("is-open");
@@ -6068,18 +6897,13 @@ function openTaskDetail(task, anchor = null) {
 }
 
 async function deleteTaskWithConfirmation(task, options = {}) {
+  if (dom.taskModal.getAttribute("aria-busy") === "true") return false;
   if (!task || !window.confirm(`删除日程“${task.title}”？此操作同时删除其本地提醒。`)) return false;
-  try {
-    const result = await window.siteNest.deleteTask(task.id);
-    applyTaskSnapshot(result);
-    if (options.closeModal) closeModal(dom.taskModal);
-    closeTaskDetail();
-    showToast("日程已删除", task.title);
-    return true;
-  } catch (error) {
-    showToast("无法删除日程", error?.message || "请稍后重试", "error");
-    return false;
-  }
+  return runRecordFormOperation(dom.taskModal, dom.taskForm, {
+    label: "日程", removing: true, close: options.closeModal === true,
+    write: () => window.siteNest.deleteTask(task.id), apply: applyTaskSnapshot,
+    after: closeTaskDetail, title: "日程已删除", detail: task.title,
+  });
 }
 
 function taskAgendaTime(entry) {
@@ -6098,7 +6922,7 @@ function createTaskAgendaItem(entry) {
   button.type = "button";
   button.className = "task-agenda-item";
   button.dataset.taskId = task.id;
-  button.dataset.status = task.status;
+  button.dataset.status = entry.completed ? "done" : task.status;
   button.style.setProperty("--schedule-color", TASK_CALENDAR.normalizeColor(task.color));
   const dot = document.createElement("span");
   dot.className = "task-agenda-dot";
@@ -6107,10 +6931,10 @@ function createTaskAgendaItem(entry) {
   time.textContent = taskAgendaTime(entry);
   const title = document.createElement("span");
   title.className = "task-agenda-title";
-  title.textContent = task.title;
+  title.textContent = `${entry.completed ? "✓ " : ""}${task.title}`;
   button.title = `${taskAgendaTime(entry)} · ${task.title}`;
   button.append(dot, time, title);
-  button.addEventListener("click", (event) => openTaskDetail(task, event.currentTarget));
+  button.addEventListener("click", (event) => openTaskDetail(task, event.currentTarget, entry.start.toISOString()));
   return button;
 }
 
@@ -6304,11 +7128,11 @@ function renderTaskMonth() {
       event.style.gridColumn = `${segment.startColumn + 1} / span ${segment.span}`;
       event.style.setProperty("--month-lane", String(segment.lane));
       event.style.setProperty("--schedule-color", TASK_CALENDAR.normalizeColor(segment.occurrence.task.color));
-      event.textContent = segment.occurrence.task.title;
+      event.textContent = `${segment.occurrence.completed ? "✓ " : ""}${segment.occurrence.task.title}`;
       event.title = `${taskDateRangeLabel(segment.occurrence.task)} · ${segment.occurrence.task.title}`;
       event.addEventListener("click", (clickEvent) => {
         clickEvent.stopPropagation();
-        openTaskDetail(segment.occurrence.task, clickEvent.currentTarget);
+        openTaskDetail(segment.occurrence.task, clickEvent.currentTarget, segment.occurrence.start.toISOString());
       });
       week.appendChild(event);
     }
@@ -6338,7 +7162,8 @@ function renderPlan() {
   renderTaskWeek();
   renderTaskMonth();
   renderTaskList(dom.taskAllList, taskState.tasks.filter((task) => task.status !== "done").sort(taskSort), "暂无未完成日程");
-  renderTaskList(dom.taskCompletedList, taskState.tasks.filter((task) => task.status === "done").sort((a, b) => Date.parse(b.completedAt) - Date.parse(a.completedAt)), "暂无已完成日程");
+  const completedEntries = taskState.tasks.flatMap(task => task.status === "done" ? [task] : Object.entries(task.completedOccurrences || {}).map(([at, done]) => ({ ...task, _occurrenceAt: at, status: "done", startAt: at, dueAt: at, completedAt: done })));
+  renderTaskList(dom.taskCompletedList, completedEntries.sort((a, b) => Date.parse(b.completedAt) - Date.parse(a.completedAt)).slice(0, 500), "暂无已完成日程");
   if (currentTaskView === "timeline") {
     renderTimeline();
     const year = Number(timelineState.settings.selectedYear) || new Date().getFullYear();
@@ -6358,6 +7183,7 @@ function renderWorkspaceTaskWidgets() {
       const due = task.dueAt ? new Date(task.dueAt) : null;
       return localDateKey(taskDate(task)) === todayKey || (due && due <= soon) || ["high", "urgent"].includes(task.priority);
     }).sort(taskSort).slice(0, 5);
+    container.hidden = candidates.length === 0;
     container.replaceChildren();
     const header = document.createElement("header");
     const copy = document.createElement("div");
@@ -6374,8 +7200,10 @@ function renderWorkspaceTaskWidgets() {
   });
 }
 
-function renderTaskSettings() {
+function renderTaskSettings(force = false) {
   if (!dom.taskRemindersEnabled) return;
+  const feedback = settingsFormActions.get('notifications');
+  if (!force && (feedback?.isDirty || feedback?.isBusy)) return;
   const settings = taskState.settings || {};
   dom.taskRemindersEnabled.checked = settings.remindersEnabled === true;
   dom.taskTrayOnClose.checked = settings.trayOnClose === true;
@@ -6391,10 +7219,13 @@ function renderTaskSettings() {
   dom.taskPausedUntil.textContent = Number.isFinite(pausedUntil) && pausedUntil > Date.now()
     ? `提醒暂停至 ${new Date(pausedUntil).toLocaleString("zh-CN")}`
     : "完全退出后提醒停止";
+  feedback?.sync();
 }
 
-function renderCompanionSettings() {
+function renderCompanionSettings(force = false) {
   if (!dom.companionEnabledSetting) return;
+  const feedback = settingsFormActions.get('companion');
+  if (!force && (feedback?.isDirty || feedback?.isBusy)) return;
   const settings = appState.uiSettings?.companion || {};
   const wellness = settings.wellness || {};
   dom.companionEnabledSetting.checked = settings.enabled === true;
@@ -6403,28 +7234,52 @@ function renderCompanionSettings() {
   dom.companionMemoryMaxTurns.value = String(settings.memory?.maxTurns || 100);
   dom.companionMemorySyncEnabled.checked = settings.memory?.syncEnabled !== false;
   dom.companionMemoryAutoCapture.checked = settings.memory?.autoCapture !== false;
+  renderCompanionMemoryFacts();
+  dom.companionWeatherEnabled.checked = settings.weather?.enabled === true;
+  dom.companionWeatherCity.value = settings.weather?.city || "";
+  dom.companionWeatherPollMinutes.value = String(settings.weather?.pollMinutes || 30);
+  dom.companionEyeRestEnabled.checked = wellness.kinds?.["eye-rest"] !== false;
+  dom.companionEyeRestMinutes.value = String(wellness.intervalsMinutes?.["eye-rest"] || 20);
+  dom.companionWaterEnabled.checked = wellness.kinds?.water !== false;
+  dom.companionWaterMinutes.value = String(wellness.intervalsMinutes?.water || 45);
+  dom.companionMovementEnabled.checked = wellness.kinds?.movement !== false;
+  dom.companionMovementMinutes.value = String(wellness.intervalsMinutes?.movement || 60);
+  dom.companionQuietEnabled.checked = settings.quietHours?.enabled === true;
+  dom.companionQuietStart.value = settings.quietHours?.start || "22:00";
+  dom.companionQuietEnd.value = settings.quietHours?.end || "07:00";
+  dom.companionSettingsStatus.textContent = settings.enabled ? "已启用" : "默认关闭";
+  dom.companionSettingsStatus.classList.toggle("status-pill--success", settings.enabled === true);
+  feedback?.sync();
+}
+
+function renderCompanionMemoryFacts() {
+  const settings = appState.uiSettings?.companion || {};
   const memoryCount = Number.isFinite(companionMemoryView?.count)
     ? companionMemoryView.count
-    : Array.isArray(appState.companionConversationEntries) ? appState.companionConversationEntries.length : 0;
+    : Number.isFinite(appState.companionConversationCount) ? appState.companionConversationCount
+      : Array.isArray(appState.companionConversationEntries) ? appState.companionConversationEntries.length : 0;
   const facts = Array.isArray(companionMemoryView?.facts)
     ? companionMemoryView.facts
     : Array.isArray(appState.companionMemoryFacts) ? appState.companionMemoryFacts : [];
   const conversationTurns = Math.ceil(memoryCount / 2);
-  dom.companionMemoryStatus.textContent = conversationTurns || facts.length
-    ? `已保存 ${conversationTurns} 轮对话 · ${facts.length} 条长期记忆`
+  const localDraftCount = Number(companionMemoryView?.localDraftCount) || 0;
+  dom.companionMemoryStatus.textContent = conversationTurns || facts.length || localDraftCount
+    ? `已保存 ${conversationTurns} 轮对话 · ${facts.length} 条长期记忆${localDraftCount ? ` · ${localDraftCount} 份本机草稿` : ""}`
     : "尚未保存对话或长期记忆";
-  dom.clearCompanionMemory.disabled = memoryCount === 0 && facts.length === 0;
+  dom.clearCompanionMemory.disabled = memoryCount === 0 && facts.length === 0 && localDraftCount === 0;
   dom.companionMemoryMaxTurns.disabled = settings.memory?.enabled !== true;
   dom.companionMemorySyncEnabled.disabled = settings.memory?.enabled !== true;
   dom.companionMemoryAutoCapture.disabled = settings.memory?.enabled !== true;
   dom.companionMemoryFacts.replaceChildren();
-  if (!facts.length) {
+  const keywords = String(dom.companionMemorySearch?.value || "").trim().toLocaleLowerCase("zh-CN").split(/\s+/).filter(Boolean);
+  const visibleFacts = facts.filter((fact) => keywords.every((word) => fact.content.toLocaleLowerCase("zh-CN").includes(word)));
+  if (!visibleFacts.length) {
     const empty = document.createElement("small");
     empty.className = "companion-memory-empty";
-    empty.textContent = "还没有长期记忆。你可以在对话中说“记住：……”";
+    empty.textContent = keywords.length ? "没有匹配的长期记忆，请更换关键词。" : "还没有长期记忆。你可以在对话中说“记住：……”";
     dom.companionMemoryFacts.appendChild(empty);
   } else {
-    for (const fact of [...facts].reverse()) {
+    for (const fact of [...visibleFacts].reverse()) {
       const row = document.createElement("article");
       row.className = "companion-memory-fact";
       const content = document.createElement("span");
@@ -6446,42 +7301,77 @@ function renderCompanionSettings() {
         });
       }
       const meta = document.createElement("small");
-      meta.textContent = `个人 · ${fact.source === "automatic" ? "自动记录" : "明确记住"}${fact.sensitive ? " · 敏感" : ""}`;
+      meta.textContent = `个人 · ${fact.source === "automatic" ? "自动记录" : "明确记住"}${fact.sensitive ? " · 敏感" : ""}${fact.updatedAt ? ` · ${new Date(fact.updatedAt).toLocaleDateString("zh-CN")} 更新` : ""}`;
+      const actions = document.createElement("div");
+      actions.className = "companion-memory-fact-actions";
+      const edit = document.createElement("button");
+      edit.type = "button";
+      edit.className = "text-button";
+      edit.textContent = "编辑 / 纠正";
+      edit.addEventListener("click", () => {
+        if (row.querySelector("textarea")) return;
+        const editor = document.createElement("div");
+        editor.className = "companion-memory-editor";
+        const input = document.createElement("textarea");
+        input.maxLength = 1_000;
+        input.rows = 3;
+        input.value = fact.content;
+        input.setAttribute("aria-label", "新的长期记忆内容");
+        const note = document.createElement("small");
+        note.textContent = "保存会替换这一条旧记忆，不会新增重复事实。开启同步时修改会同步到其他电脑。";
+        const save = document.createElement("button");
+        save.type = "button";
+        save.className = "primary-button compact-button";
+        save.textContent = "确认替换旧记忆";
+        const cancel = document.createElement("button");
+        cancel.type = "button";
+        cancel.className = "text-button";
+        cancel.textContent = "取消";
+        cancel.addEventListener("click", () => { editor.remove(); edit.disabled = false; });
+        save.addEventListener("click", async () => {
+          if (!input.value.trim()) { showToast("请输入记忆内容", "内容不能为空", "error"); return; }
+          if (!window.confirm("确认用编辑后的内容替换这条旧记忆？\n\n将保留原编号，不会同时保留新旧两条。开启同步时其他电脑也会收到这次修改。")) return;
+          save.disabled = true;
+          try {
+            const result = await window.siteNest.editCompanionMemoryFact({ id: fact.id, content: input.value, expectedUpdatedAt: fact.updatedAt, expectedContent: fact.content, confirmReplace: true });
+            if (!result?.ok) throw new Error(result?.error?.message || "记忆修改失败");
+            appState = result.state || appState;
+            companionMemoryView = result.memory || null;
+            renderCompanionMemoryFacts();
+            showToast("旧记忆已替换", "后续回答将使用更新后的内容");
+          } catch (error) {
+            save.disabled = false;
+            showToast("无法修改长期记忆", error?.message || "请重试", "error");
+          }
+        });
+        editor.append(input, note, save, cancel);
+        row.append(editor);
+        edit.disabled = true;
+        input.focus();
+      });
       const remove = document.createElement("button");
       remove.type = "button";
       remove.className = "text-button text-button--quiet";
       remove.textContent = "删除";
       remove.addEventListener("click", async () => {
+        if (!window.confirm("删除这条长期记忆？开启同步时，删除操作也会同步到其他电脑。")) return;
         remove.disabled = true;
         try {
           const result = await window.siteNest.deleteCompanionMemoryFact(fact.id);
           if (!result?.ok) throw new Error(result?.error?.message || "无法删除长期记忆");
           appState = result.state || appState;
           companionMemoryView = result.memory || null;
-          renderCompanionSettings();
+          renderCompanionMemoryFacts();
         } catch (error) {
           remove.disabled = false;
           showToast("无法删除长期记忆", error?.message || "请稍后重试", "error");
         }
       });
-      row.append(content, meta, remove);
+      actions.append(edit, remove);
+      row.append(content, meta, actions);
       dom.companionMemoryFacts.appendChild(row);
     }
   }
-  dom.companionWeatherEnabled.checked = settings.weather?.enabled === true;
-  dom.companionWeatherCity.value = settings.weather?.city || "";
-  dom.companionWeatherPollMinutes.value = String(settings.weather?.pollMinutes || 30);
-  dom.companionEyeRestEnabled.checked = wellness.kinds?.["eye-rest"] !== false;
-  dom.companionEyeRestMinutes.value = String(wellness.intervalsMinutes?.["eye-rest"] || 20);
-  dom.companionWaterEnabled.checked = wellness.kinds?.water !== false;
-  dom.companionWaterMinutes.value = String(wellness.intervalsMinutes?.water || 45);
-  dom.companionMovementEnabled.checked = wellness.kinds?.movement !== false;
-  dom.companionMovementMinutes.value = String(wellness.intervalsMinutes?.movement || 60);
-  dom.companionQuietEnabled.checked = settings.quietHours?.enabled === true;
-  dom.companionQuietStart.value = settings.quietHours?.start || "22:00";
-  dom.companionQuietEnd.value = settings.quietHours?.end || "07:00";
-  dom.companionSettingsStatus.textContent = settings.enabled ? "已启用" : "默认关闭";
-  dom.companionSettingsStatus.classList.toggle("status-pill--success", settings.enabled === true);
 }
 
 function applyTaskSnapshot(snapshot = {}) {
@@ -6499,6 +7389,7 @@ function applyTaskSnapshot(snapshot = {}) {
   renderPlan();
   renderWorkspaceTaskWidgets();
   renderTaskSettings();
+  renderSidebarActivity();
   if (activeTaskDetailId) renderTaskDetail();
   if (dom.taskModal?.classList.contains("is-open")) renderTaskDayPreview();
 }
@@ -6822,6 +7713,7 @@ function syncHabitTargetFields() {
 }
 
 function openHabitModal(habit = null) {
+  if (dom.habitModal.getAttribute("aria-busy") === "true") return;
   dom.habitForm.reset();
   dom.habitModalTitle.textContent = habit ? "编辑长期目标" : "创建长期目标";
   dom.habitId.value = habit?.id || "";
@@ -6843,6 +7735,7 @@ function openHabitModal(habit = null) {
   dom.deleteHabitButton.classList.toggle("is-hidden", !habit);
   syncHabitFrequencyFields();
   syncHabitTargetFields();
+  recordFormActions(dom.habitForm).resetBaseline();
   openModal(dom.habitModal);
 }
 
@@ -6868,13 +7761,21 @@ function habitFormPayload() {
   };
 }
 
+let habitCheckInOpenRequest = 0;
 async function openHabitCheckInModal(habit, localDate) {
+  if (!habit || dom.habitCheckInModal.getAttribute("aria-busy") === "true") return;
+  const request = ++habitCheckInOpenRequest;
+  const presentation = workspacePresentationSequence;
+  const isCurrent = () => request === habitCheckInOpenRequest && presentation === workspacePresentationSequence && dom.habitCheckInModal.getAttribute("aria-busy") !== "true";
   let checkIn = null;
   try {
     checkIn = await window.siteNest.getHabitCheckIn?.(habit.id, localDate);
   } catch (error) {
+    if (!isCurrent()) return;
     showToast("无法读取打卡", error?.message || "请稍后重试", "error");
+    return;
   }
+  if (!isCurrent()) return;
   dom.habitCheckInTitle.textContent = `${habit.name} · ${localDate}`;
   dom.habitCheckInHabitId.value = habit.id;
   dom.habitCheckInDate.value = localDate;
@@ -6882,6 +7783,7 @@ async function openHabitCheckInModal(habit, localDate) {
   dom.habitCheckInState.value = checkIn?.state || "completed";
   dom.habitCheckInNote.value = checkIn?.note || "";
   dom.deleteHabitCheckInButton.classList.toggle("is-hidden", !checkIn);
+  recordFormActions(dom.habitCheckInForm).resetBaseline();
   openModal(dom.habitCheckInModal);
 }
 
@@ -6923,6 +7825,74 @@ function renderQuickSites() {
     card.addEventListener("click", () => void openSite(site));
     bindSiteContextMenu(card, site);
     dom.quickSiteGrid.appendChild(card);
+  }
+}
+
+async function refreshSiteRecentHistory() {
+  if (typeof window.siteNest?.queryBrowsingHistory !== "function") return;
+  const workspaceId = dom.siteWorkspaceFilter.value === "all" ? "" : activeWorkspaceId();
+  const request = ++recentHistoryRequest;
+  try {
+    const result = await window.siteNest.queryBrowsingHistory({ workspaceId, limit: 24 });
+    const currentScope = dom.siteWorkspaceFilter.value === "all" ? "" : activeWorkspaceId();
+    if (request !== recentHistoryRequest || currentScope !== workspaceId) return;
+    recentPageHistory = result?.items || [];
+    renderSiteRecentPages();
+  } catch {
+    // Open tabs are still usable when browsing history is unavailable.
+  }
+}
+
+function renderSiteRecentPages() {
+  if (!dom.siteRecentPages) return;
+  const workspaceId = dom.siteWorkspaceFilter.value === "all" ? "" : activeWorkspaceId();
+  const pages = new Map();
+  const pageKey = (page) => `${page.workspaceId || "personal"}\n${page.url}`;
+  for (const session of allCurrentSessions()) {
+    if (workspaceId && session.workspaceId !== workspaceId) continue;
+    if (!/^https?:\/\//i.test(session.url || "")) continue;
+    const key = pageKey(session);
+    if (!pages.has(key)) pages.set(key, { ...session, title: sessionTitle(session), opened: true,
+      visitedAt: session.lastActiveAt || session.updatedAt });
+  }
+  for (const page of recentPageHistory) {
+    if (workspaceId && (page.workspaceId || "personal") !== workspaceId) continue;
+    if (!/^https?:\/\//i.test(page.url || "")) continue;
+    const key = pageKey(page);
+    if (!pages.has(key)) pages.set(key, { ...page, visitedAt: page.lastVisitedAt, opened: false });
+  }
+  const recent = [...pages.values()].sort((left, right) => (Date.parse(right.visitedAt) || 0) - (Date.parse(left.visitedAt) || 0)).slice(0, 3);
+  dom.siteRecentSection.hidden = !recent.length;
+  dom.siteRecentPages.replaceChildren();
+  for (const page of recent) {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "site-recent-card";
+    card.dataset.recentKind = page.opened ? "session" : "history";
+    card.title = `${page.title || hostFromUrl(page.url)}\n${page.url}`;
+    const copy = document.createElement("span");
+    copy.className = "site-recent-copy";
+    const title = document.createElement("strong");
+    title.textContent = page.title || hostFromUrl(page.url);
+    const detail = document.createElement("small");
+    const site = appState.sites.find((item) => item.id === page.siteId) || appState.sites.find((item) => siteWorkspaceId(item) === (page.workspaceId || "personal") && hostFromUrl(item.url) === hostFromUrl(page.url));
+    detail.textContent = `${workspaceId ? "" : `${workspaceName(page.workspaceId)} · `}${site?.name || hostFromUrl(page.url)} · ${formatSiteLastOpened(page.visitedAt)}`;
+    copy.append(title, detail);
+    const state = document.createElement("span");
+    state.className = "site-recent-state";
+    state.textContent = page.opened ? "切回网页" : "重新打开";
+    card.append(createIconElement(page.opened ? "window" : "clock", "site-recent-icon"), copy, state);
+    card.addEventListener("click", async () => {
+      try {
+        const existing = allCurrentSessions().find((session) => pageKey(session) === pageKey(page));
+        if (existing) await showSession(existing);
+        else {
+          if (!await prepareBrowserWorkspace(page.workspaceId || "personal")) return;
+          await openGeneralInput(page.url);
+        }
+      } catch (error) { showToast("无法打开最近网页", error?.message || "请稍后重试", "error"); }
+    });
+    dom.siteRecentPages.appendChild(card);
   }
 }
 
@@ -7293,13 +8263,15 @@ async function loadZohoConnectorStatus(options = {}) {
     if (!result?.ok) throw new Error(result?.error?.message || "无法读取 Zoho 连接状态");
     zohoConnectorStatus = result.value;
     const config = result.value.publicConfig || {};
-    if (dom.zohoConfigForm && !options.preserveForm) {
+    const feedback = settingsFormActions.get('zoho');
+    if (dom.zohoConfigForm && !options.preserveForm && (options.forceForm || (!feedback?.isDirty && !feedback?.isBusy))) {
       dom.zohoDisplayName.value = result.value.displayName || "Zoho Desk";
       dom.zohoOrgId.value = config.orgId || "";
       dom.zohoApiBase.value = config.apiBase || "https://desk.zoho.com/api/v1";
       dom.zohoWebBase.value = config.webBaseUrl || "https://desk.zoho.com";
       dom.zohoLookbackDays.value = String(config.lookbackDays || 30);
       dom.zohoSlaWarningHours.value = String(config.slaWarningHours || 4);
+      feedback?.sync();
     }
     if (dom.zohoOAuthConfigPath) dom.zohoOAuthConfigPath.textContent = result.value.oauthConfigPath || "";
     if (dom.zohoOAuthConfigState) {
@@ -7325,8 +8297,9 @@ async function loadZohoConnectorStatus(options = {}) {
     }
     renderZohoDashboard();
   } catch (error) {
-    zohoConnectorStatus = { status: "error", connected: false, lastErrorMessage: error.message };
+    zohoConnectorStatus = { status: "error", connected: false, lastErrorMessage: window.QiyeErrorFeedback.describe(error, { fallback: 'Zoho 连接状态暂时无法读取', nextStep: '请检查网络或连接配置后重试。' }) };
     renderZohoDashboard();
+    if (options.throwOnError) throw error;
   }
 }
 
@@ -7426,33 +8399,144 @@ function isZohoDeskSite(site) {
 }
 
 let selectedSiteLibraryGroup = "all";
+let siteLibrarySelectionController = null;
+let siteLibraryUndoRecord = null;
 let editingSiteLibraryGroup = null;
+let openingSiteLibraryGroup = false;
+let siteLibraryRevealedGroup = null;
+let siteLibraryGroupEditorGeneration = 0;
+const siteLibrarySearchCollapse = window.QiyeSiteLibraryInteractions.createSearchCollapseState();
+const siteLibraryContext = window.QiyeSiteLibraryContext?.create({
+  storage: window.siteNest,
+  workspaceId: activeWorkspaceId,
+  read: () => ({ query: dom.siteSearch.value, filter: dom.siteFilter.value,
+    workspaceFilter: dom.siteWorkspaceFilter.value, groupId: selectedSiteLibraryGroup }),
+  apply: (value) => {
+    dom.siteSearch.value = value.query;
+    dom.siteFilter.value = value.filter;
+    dom.siteWorkspaceFilter.value = value.workspaceFilter;
+    selectedSiteLibraryGroup = value.groupId;
+    siteLibraryRevealedGroup = null;
+  },
+  isVisible: () => Boolean(document.getElementById("sitesPage")?.classList.contains("is-visible")),
+  readScroll: () => {
+    const node = document.querySelector("#sitesPage .page-scroll");
+    return { scrollTop: node.scrollTop, scrollLeft: node.scrollLeft };
+  },
+  applyScroll: (value) => {
+    const node = document.querySelector("#sitesPage .page-scroll");
+    node.scrollTop = Number(value.scrollTop); node.scrollLeft = Number(value.scrollLeft);
+  },
+  onError: () => showToast("站点浏览位置暂未保存", "当前筛选仍可使用；重启后可能无法恢复这次位置。", "warning"),
+});
+window.siteNestSiteLibraryContext = siteLibraryContext;
+
+function changeSiteLibraryFilters() {
+  siteLibraryContext?.changed({ resetScroll: true });
+  renderSiteLibrary();
+}
+
+async function openSiteLibraryGroup(groupId) {
+  if (openingSiteLibraryGroup) return;
+  openingSiteLibraryGroup = true;
+  document.querySelectorAll("[data-open-site-group]").forEach((button) => { button.disabled = true; });
+  try {
+    const workspaceId = activeWorkspaceId();
+    if (!await prepareBrowserWorkspace(workspaceId)) return;
+    const intent = workspacePresentationSequence;
+    const result = await window.siteNest.openSiteGroup({ workspaceId, groupId, bounds: browserBounds() });
+    if (intent !== workspacePresentationSequence) { await reconcileSiteActionPresentation(); return; }
+    applyReturnedState(result);
+    renderAll();
+    if (result.tabIds?.length) restoreWorkspaceBrowserPresentation(result.browserState);
+    const summary = [`新增 ${result.opened || 0} 个`, `复用 ${result.reused || 0} 个`];
+    if (result.deferred) summary.push(`${result.deferred} 个在切换时加载`);
+    if (result.skipped?.length) summary.push(`${result.skipped.length} 个外部站点请单独打开`);
+    if (result.errors?.length) summary.push(`${result.errors.length} 个未打开，可单独重试`);
+    showToast(result.tabIds?.length ? "分组网页已就绪" : "没有新增网页", summary.join(" · "));
+  } catch (error) {
+    showToast("无法打开分组", error?.message || "请稍后重试", "error");
+  } finally {
+    openingSiteLibraryGroup = false;
+    renderSiteLibrary();
+  }
+}
 
 function siteLibrarySettings() {
   return appState.uiSettings?.siteLibrary || { groups: [], assignments: {}, collapsed: [], view: "grid" };
 }
 
-async function organizeSiteLibrary(input) {
+async function organizeSiteLibrary(input, options = {}) {
   const result = await window.siteNest.organizeSites(input);
-  appState = result.state;
-  renderSiteLibrary();
+  applySiteLibraryEditResult(result, options.focusAction?.current() ? {
+    focusSnapshot: options.focusAction.saved,
+    revealSiteId: input.action === "assign" ? input.siteId : null,
+  } : {});
   return result;
 }
 
+function applySiteLibraryEditResult(result, options = {}) {
+  // Only adopt the site-library slice: a completed edit must not reset a newer
+  // workspace choice, conversation or an unsaved settings form.
+  if (result?.state) {
+    appState.sites = result.state.sites;
+    appState.uiSettings = { ...appState.uiSettings, siteLibrary: result.state.uiSettings.siteLibrary };
+    appState.workspaceBrowserStates = result.state.workspaceBrowserStates;
+    appState.recentlyClosedTabs = result.state.recentlyClosedTabs;
+  }
+  if (Object.hasOwn(result || {}, "undo")) {
+    siteLibraryUndoRecord = result.undo;
+    siteLibrarySelectionController?.setUndo(result.undo);
+  }
+  const count = sitesForWorkspace().length;
+  dom.sidebarSiteCount.textContent = count > 99 ? "99+" : String(count);
+  const introduction = document.getElementById("homeIntroduction");
+  if (introduction) introduction.hidden = appState.sites.length > 0;
+  renderQuickSites();
+  renderCurrentSessions();
+  renderSiteLibrary(options);
+  if (result?.syncWarning) showToast("站点已保存", result.syncWarning, "warning");
+  return result;
+}
+
+function confirmSiteLibraryDelete(sites) {
+  const names = sites.slice(0, 12).map((site) => `• ${site.name || "未命名站点"}`).join("\n");
+  const remainder = sites.length > 12 ? `\n另有 ${sites.length - 12} 个所选站点` : "";
+  return window.confirm(`删除所选 ${sites.length} 个站点？\n\n${names}${remainder}\n\n会关闭这些站点的已打开网页；有未保存内容或受保护网页时，本次删除会停止。\n网站账号与网页数据不会被删除。5 分钟内可撤销最近一次整理，撤销不重新打开已关闭网页。`);
+}
+
+function siteLibraryGroupFormActions() {
+  const modal = document.getElementById("siteLibraryGroupModal");
+  const form = document.getElementById("siteLibraryGroupForm");
+  return window.QiyeFormActions.bind(modal, {
+    actions: form.querySelector(".modal-actions"),
+    saveButton: form.querySelector('[type="submit"]'),
+    cancelButton: form.querySelector("[data-close-modal]"),
+    read: () => document.getElementById("siteLibraryGroupName").value,
+    dirtyMessage: "有未提交的修改",
+  });
+}
+
 function openSiteLibraryGroupEditor(group = null) {
+  const actions = siteLibraryGroupFormActions();
+  if (actions.isBusy) return false;
+  siteLibraryGroupEditorGeneration += 1;
   editingSiteLibraryGroup = group?.id || null;
   document.getElementById("siteLibraryGroupTitle").textContent = group ? "重命名分组" : "新建分组";
   document.getElementById("siteLibraryGroupName").value = group?.name || "";
+  actions.resetBaseline();
   openModal(document.getElementById("siteLibraryGroupModal"));
   requestAnimationFrame(() => document.getElementById("siteLibraryGroupName").focus());
+  return true;
 }
 
 function renderSiteLibraryNavigation(scope) {
   const settings = siteLibrarySettings();
-  if (selectedSiteLibraryGroup !== "all" && selectedSiteLibraryGroup !== "ungrouped" && !settings.groups.some((group) => group.id === selectedSiteLibraryGroup)) selectedSiteLibraryGroup = "all";
+  const chromeSites = window.QiyeChromeBookmarkSites;
+  if (selectedSiteLibraryGroup !== "all" && selectedSiteLibraryGroup !== "ungrouped" && !settings.groups.some((group) => group.id === selectedSiteLibraryGroup) && !(chromeSites?.isChromeGroup(selectedSiteLibraryGroup) && chromeSites.validGroup(selectedSiteLibraryGroup))) selectedSiteLibraryGroup = "all";
   const nav = document.getElementById("siteLibraryGroups");
   nav.replaceChildren();
-  document.getElementById("siteLibraryGroupCount").textContent = settings.groups.length;
+  document.getElementById("siteLibraryGroupCount").textContent = settings.groups.length + (chromeSites?.folderCount() || 0);
   const groups = [{ id: "all", name: "全部站点" }, { id: "ungrouped", name: "未分组" }, ...settings.groups];
   for (const group of groups) {
     const row = document.createElement("div");
@@ -7461,25 +8545,38 @@ function renderSiteLibraryNavigation(scope) {
     button.type = "button";
     button.className = "site-library-group-filter";
     button.dataset.siteLibraryGroup = group.id;
+    button.dataset.siteLibraryFocus = `filter:${group.id}`;
     button.setAttribute("aria-pressed", String(selectedSiteLibraryGroup === group.id));
     const label = document.createElement("span");
     label.textContent = group.name;
     label.title = group.name;
     const count = document.createElement("small");
-    count.textContent = scope.filter((site) => group.id === "all" || (settings.assignments[site.id] || "ungrouped") === group.id).length;
+    count.textContent = scope.filter((site) => group.id === "all" || (settings.assignments[site.id] || "ungrouped") === group.id).length + (group.id === "all" ? chromeSites?.total() || 0 : 0);
     button.append(createIconElement(group.id === "all" ? "grid" : "folder"), label, count);
-    button.addEventListener("click", () => { selectedSiteLibraryGroup = group.id; renderSiteLibrary(); });
+    button.addEventListener("click", () => { selectedSiteLibraryGroup = group.id; changeSiteLibraryFilters(); });
     row.append(button);
     if (!["all", "ungrouped"].includes(group.id)) {
-      row.append(createSiteAction("edit", `重命名 ${group.name}`, async () => openSiteLibraryGroupEditor(group)));
-      row.append(createSiteAction("trash", `删除分组 ${group.name}`, async () => {
+      const rename = createSiteAction("edit", `重命名 ${group.name}`, async () => openSiteLibraryGroupEditor(group));
+      rename.dataset.siteLibraryFocus = `rename-group:${group.id}`;
+      row.append(rename);
+      const remove = createSiteAction("trash", `删除分组 ${group.name}`, async () => {
         if (!window.confirm(`删除“${group.name}”分组？其中的站点会移回未分组，不会删除站点。`)) return;
         await organizeSiteLibrary({ action: "delete", groupId: group.id });
-      }, { danger: true }));
+      }, { danger: true });
+      remove.dataset.siteLibraryFocus = `delete-group:${group.id}`;
+      row.append(remove);
     }
     nav.append(row);
   }
-  document.getElementById("siteLibrarySelection").textContent = groups.find((group) => group.id === selectedSiteLibraryGroup)?.name || "全部站点";
+  chromeSites?.renderNavigation(nav, selectedSiteLibraryGroup);
+  const chromePlan = chromeSites?.plan({ groupId: selectedSiteLibraryGroup, query: dom.siteSearch.value, filter: dom.siteFilter.value });
+  const isChrome = chromeSites?.isChromeGroup(selectedSiteLibraryGroup);
+  document.getElementById("siteLibrarySelection").textContent = chromePlan?.selected ? chromePlan.selected.profile.pathFor(chromePlan.selected.folder) || chromePlan.selected.profile.label : groups.find((group) => group.id === selectedSiteLibraryGroup)?.name || "Chrome 书签";
+  document.getElementById("pageAddSiteButton").replaceChildren(createIconElement("plus"), document.createTextNode(isChrome ? "添加书签" : "添加网站"));
+  document.getElementById("createSiteLibraryGroup").replaceChildren(createIconElement("folder"), document.createTextNode(isChrome ? "新建文件夹" : "新建分组"));
+  const bulk = document.getElementById("siteBulkManage");
+  if (bulk) { bulk.hidden = Boolean(isChrome); bulk.textContent = chromePlan?.total ? "批量管理本地站点" : "批量管理"; }
+  if (isChrome && siteLibrarySelectionController?.isSelecting()) siteLibrarySelectionController.exit();
   document.querySelectorAll("[data-site-library-view]").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.siteLibraryView === settings.view)));
 }
 
@@ -7497,7 +8594,8 @@ function filteredSites() {
     const groupName = library.groups.find((group) => group.id === library.assignments[site.id])?.name || "";
     const haystack = `${site.name} ${site.url} ${site.description || ""} ${groupName}`.toLocaleLowerCase("zh-CN");
     return haystack.includes(query);
-  });
+  }).sort((left, right) => Number(isSitePinned(right)) - Number(isSitePinned(left))
+    || (Number(left.order) || 0) - (Number(right.order) || 0));
 }
 
 function createSiteAction(icon, title, handler, options = {}) {
@@ -7523,9 +8621,107 @@ function createSiteAction(icon, title, handler, options = {}) {
   return button;
 }
 
-function renderSiteLibrary() {
+function revealSavedSiteLibraryItem(siteId) {
+  const site = appState.sites.find((item) => item.id === siteId);
+  if (!site) {
+    showToast("站点已不存在", "它可能已被删除；保留当前筛选，请从我的站点核对。", "error");
+    return;
+  }
+  if (siteLibrarySelectionController?.exit() === false) {
+    showToast("站点整理仍在保存", "请等当前操作完成后再查看站点。", "warning");
+    return;
+  }
+  const source = document.activeElement;
+  if (!navigateTo("sites")) return;
+  dom.siteSearch.value = "";
+  dom.siteFilter.value = "all";
+  selectedSiteLibraryGroup = "all";
+  // A notice may be used after switching spaces. Show the saved target without
+  // changing the active workspace or opening its webpage.
+  if (siteWorkspaceId(site) !== activeWorkspaceId()) dom.siteWorkspaceFilter.value = "all";
+  renderSiteLibrary({ revealSiteId: siteId, focusSnapshot: {
+    source, key: `open:${siteId}`, siteId,
+    groupId: siteLibrarySettings().assignments[siteId] || "ungrouped",
+  } });
+}
+
+let siteLibrarySessionsController = null;
+
+function siteLibrarySessions() {
+  if (!siteLibrarySessionsController && window.QiyeSiteSessionStatus) {
+    siteLibrarySessionsController = window.QiyeSiteSessionStatus.create({
+      root: dom.siteLibraryGrid,
+      getSites: () => appState.sites,
+      getSessions: allCurrentSessions,
+      openSite, openModal, closeModal, showToast,
+      selectSession: async (session, closePicker) => {
+        const identity = { id: session.siteId || "", workspaceId: session.workspaceId,
+          browserProfileId: session.browserProfileId, url: session.url || session.currentURL };
+        const initiatingModal = window.QiyeModals?.top();
+        if (!await prepareBrowserWorkspace(session.workspaceId)) return false;
+        const intent = workspacePresentationSequence;
+        const superseded = () => intent !== workspacePresentationSequence || window.QiyeModals?.top() !== initiatingModal;
+        if (superseded()) { await reconcileSiteActionPresentation(); return false; }
+        const latest = window.QiyeSiteSessionStatus.matchingSessions(identity, allCurrentSessions("tabs"))
+          .find(tab => tab.tabId === session.tabId);
+        if (!latest) throw new Error("这个网页已关闭或已跳到其他客户，请重新选择。");
+        try {
+          const result = latest.detached
+            ? await window.siteNest.focusDetachedBrowserTab(latest.tabId)
+            : await window.siteNest.selectBrowserTab(latest.tabId, browserBounds());
+          if (superseded()) { await reconcileSiteActionPresentation(); return false; }
+          const selected = browserStateFromResult(result);
+          if (selected?.activeTabId !== latest.tabId
+            || !window.QiyeSiteSessionStatus.matchingSessions(identity, selected?.tabs || []).some(tab => tab.tabId === latest.tabId)) {
+            await reconcileSiteActionPresentation();
+            throw new Error("网页状态已变化，尚未切回；请重新选择。");
+          }
+          closePicker();
+          if (latest.detached) commitBrowserTabResult(result);
+          else presentTransientBrowserResult(result);
+          return true;
+        } catch (error) {
+          if (superseded()) { await reconcileSiteActionPresentation(); return false; }
+          throw error;
+        }
+      },
+    });
+  }
+  return siteLibrarySessionsController;
+}
+
+function refreshSiteLibrarySessionStatus() {
+  siteLibrarySessionsController?.refresh();
+}
+
+function renderSiteLibrary(options = {}) {
+  siteLibraryContext?.activate(activeWorkspaceId());
+  const root = document.querySelector(".site-library-layout");
+  const focusSnapshot = options.focusSnapshot || window.QiyeSiteLibraryInteractions?.captureFocus(root);
+  siteLibrarySearchCollapse.sync(dom.siteSearch.value);
+  if (options.revealSiteId && appState.sites.some((site) => site.id === options.revealSiteId)) {
+    siteLibraryRevealedGroup = siteLibrarySettings().assignments[options.revealSiteId] || "ungrouped";
+    siteLibrarySearchCollapse.reveal(siteLibraryRevealedGroup);
+    if (selectedSiteLibraryGroup !== "all") selectedSiteLibraryGroup = siteLibraryRevealedGroup;
+  }
+  const restoreFocus = () => {
+    const restored = window.QiyeSiteLibraryInteractions?.restoreFocus(root, focusSnapshot, { reveal: Boolean(options.revealSiteId) });
+    // An explicit reveal supersedes a queued return-to-page scroll restoration.
+    // Only adopt it when focus restoration accepted this still-current action.
+    if (restored && options.revealSiteId) siteLibraryContext?.changed();
+    siteLibraryContext?.rendered();
+  };
+  renderSiteRecentPages();
   renderSiteLibraryNavigation(dom.siteWorkspaceFilter.value === "all" ? appState.sites : sitesForWorkspace());
   const matches = filteredSites();
+  const chromePlan = window.QiyeChromeBookmarkSites?.plan({ groupId: selectedSiteLibraryGroup, query: dom.siteSearch.value, filter: dom.siteFilter.value });
+  if (options.revealSiteId && !matches.some((site) => site.id === options.revealSiteId)) {
+    const moved = appState.sites.find((site) => site.id === options.revealSiteId);
+    if (moved) showToast("站点已移动，当前筛选未显示它", `已保留筛选条件。点击查看“${moved.name || "这个站点"}”时清除筛选并定位。`, "success", {
+      key: "site-move-filtered", actionLabel: "查看站点",
+      actionCallback: () => revealSavedSiteLibraryItem(options.revealSiteId),
+    });
+  }
   const allWorkspaces = dom.siteWorkspaceFilter.value === "all";
   const scope = allWorkspaces ? appState.sites : sitesForWorkspace();
   const queryActive = Boolean(dom.siteSearch.value.trim() || dom.siteFilter.value !== "all" || selectedSiteLibraryGroup !== "all");
@@ -7533,30 +8729,34 @@ function renderSiteLibrary() {
   dom.siteLibraryTotal.textContent = queryActive
     ? `${scopeLabel} · ${matches.length} / ${scope.length} 个站点`
     : `${scopeLabel} · ${scope.length} 个站点`;
+  if (chromePlan?.total) dom.siteLibraryTotal.textContent += ` · Chrome ${chromePlan.count} / ${chromePlan.total}`;
+  const sidebarTotal = sitesForWorkspace().length + (chromePlan?.total || 0);
+  dom.sidebarSiteCount.textContent = sidebarTotal > 99 ? "99+" : String(sidebarTotal);
   dom.siteLibraryGrid.replaceChildren();
   dom.siteLibraryGrid.classList.toggle("is-list", siteLibrarySettings().view === "list");
 
-  if (!matches.length) {
+  if (!matches.length && !chromePlan?.hasContent) {
     const empty = document.createElement("div");
     empty.className = "site-library-empty";
     const emptyGroup = selectedSiteLibraryGroup !== "all" && !dom.siteSearch.value.trim() && dom.siteFilter.value === "all";
-    empty.appendChild(createIconElement(scope.length ? "search" : "globe", "empty-state-icon"));
+    const hasSavedSites = scope.length > 0 || (chromePlan?.total || 0) > 0;
+    empty.appendChild(createIconElement(hasSavedSites ? "search" : "globe", "empty-state-icon"));
     const title = document.createElement("strong");
-    title.textContent = emptyGroup ? "这个分组还没有站点" : scope.length ? "没有匹配的站点" : "当前范围还没有站点";
+    title.textContent = emptyGroup ? "这个分组还没有站点" : hasSavedSites ? "没有匹配的站点" : "当前范围还没有站点";
     const detail = document.createElement("small");
-    detail.textContent = emptyGroup ? "在全部站点中用卡片底部的分组菜单移入站点；新建站点后也可以归入此组。" : scope.length
+    detail.textContent = emptyGroup ? "从全部站点拖动手柄到左侧分组，或用卡片底部的分组菜单移入。" : hasSavedSites
       ? "换个关键词或清除筛选后再试。"
       : `把网站添加到${workspaceName(activeWorkspaceId())}空间，之后可以从这里集中管理。`;
     const action = document.createElement("button");
     action.type = "button";
     action.className = "secondary-button";
-    if (scope.length) {
+    if (hasSavedSites) {
       action.append(createIconElement("reload"), document.createTextNode("清除筛选"));
       action.addEventListener("click", () => {
         dom.siteSearch.value = "";
         dom.siteFilter.value = "all";
         selectedSiteLibraryGroup = "all";
-        renderSiteLibrary();
+        changeSiteLibraryFilters();
       });
     } else {
       action.append(createIconElement("plus"), document.createTextNode("添加网站"));
@@ -7564,6 +8764,8 @@ function renderSiteLibrary() {
     }
     empty.append(title, detail, action);
     dom.siteLibraryGrid.appendChild(empty);
+    siteLibrarySelectionController?.refresh();
+    restoreFocus();
     return;
   }
 
@@ -7574,20 +8776,49 @@ function renderSiteLibrary() {
     if (!count) continue;
     const section = document.createElement("section");
     section.className = "site-library-group-section";
-    const collapsed = library.collapsed.includes(group.id) && !dom.siteSearch.value.trim();
+    section.dataset.siteDropGroup = group.id;
+    const collapsed = siteLibrarySearchCollapse.active
+      ? siteLibrarySearchCollapse.isCollapsed(group.id)
+      : library.collapsed.includes(group.id) && group.id !== siteLibraryRevealedGroup;
     const heading = document.createElement("button");
     heading.type = "button";
     heading.className = "site-library-group-heading";
+    heading.dataset.siteLibraryFocus = `heading:${group.id}`;
     heading.setAttribute("aria-expanded", String(!collapsed));
+    if (siteLibrarySearchCollapse.active) heading.title = "仅折叠当前搜索结果；清除搜索后恢复原来的分组状态。";
     heading.append(createIconElement(collapsed ? "chevron-right" : "chevron-down"), document.createTextNode(`${group.name} · ${count}`));
     heading.addEventListener("click", async () => {
+      if (siteLibrarySearchCollapse.active) {
+        siteLibrarySearchCollapse.toggle(group.id);
+        renderSiteLibrary();
+        return;
+      }
+      if (siteLibraryRevealedGroup === group.id) {
+        siteLibraryRevealedGroup = null;
+        if (library.collapsed.includes(group.id)) { renderSiteLibrary(); return; }
+      }
       try { await organizeSiteLibrary({ action: "collapse", groupId: group.id }); }
       catch (error) { showToast("无法更新分组", error.message, "error"); }
     });
     const grid = document.createElement("div");
     grid.className = "site-library-group-grid";
     grid.hidden = collapsed;
-    section.append(heading, grid);
+    const groupHeader = document.createElement("div");
+    groupHeader.className = "site-library-group-header";
+    const openGroup = document.createElement("button");
+    openGroup.type = "button";
+    openGroup.className = "site-library-open-group";
+    openGroup.dataset.openSiteGroup = group.id;
+    openGroup.dataset.siteLibraryFocus = `open-group:${group.id}`;
+    const workspaceGroupCount = sitesForWorkspace().filter((site) => (library.assignments[site.id] || "ungrouped") === group.id).length;
+    openGroup.disabled = openingSiteLibraryGroup || workspaceGroupCount === 0;
+    const groupLabel = `${allWorkspaces ? `打开${workspaceName(activeWorkspaceId())}空间` : "打开本组"}（${workspaceGroupCount}）`;
+    openGroup.append(createIconElement("arrow-right"), document.createTextNode(groupLabel));
+    openGroup.setAttribute("aria-label", `${group.name}：${groupLabel}`);
+    openGroup.title = `打开${workspaceName(activeWorkspaceId())}空间内本组全部 ${workspaceGroupCount} 个站点，不受搜索筛选影响；复用已打开网页，其余切换时加载。外部站点需单独打开。`;
+    openGroup.addEventListener("click", () => void openSiteLibraryGroup(group.id));
+    groupHeader.append(heading, openGroup);
+    section.append(groupHeader, grid);
     dom.siteLibraryGrid.append(section);
     groupContainers.set(group.id, grid);
   }
@@ -7600,6 +8831,7 @@ function renderSiteLibrary() {
     const openButton = document.createElement("button");
     openButton.type = "button";
     openButton.className = "site-card-open";
+    openButton.dataset.siteLibraryFocus = `open:${site.id}`;
     openButton.title = site.openMode === "external"
       ? `在系统浏览器中打开 ${site.name}`
       : `在栖页中打开 ${site.name}`;
@@ -7645,30 +8877,32 @@ function renderSiteLibrary() {
     const actions = document.createElement("div");
     actions.className = "site-card-actions";
 
-    const pinButton = createSiteAction(
-      "pin",
-      isSitePinned(site) ? "取消置顶" : "置顶到侧栏",
-      async () => {
-        const result = await window.siteNest.toggleSitePin(site.id);
-        appState = result.state;
-        renderAll();
-        showToast(isSitePinned(result.site) ? "已置顶到侧栏" : "已取消置顶", site.name);
-      },
-    );
-    pinButton.classList.toggle("is-active", isSitePinned(site));
-    actions.appendChild(pinButton);
+    const dragHandle = document.createElement("button");
+    dragHandle.type = "button";
+    dragHandle.className = "site-card-action site-drag-handle";
+    dragHandle.draggable = true;
+    dragHandle.dataset.siteDragHandle = site.id;
+    dragHandle.dataset.siteLibraryFocus = `drag:${site.id}`;
+    dragHandle.title = "拖动排序或移入分组；也可使用更多菜单的上移、下移";
+    dragHandle.setAttribute("aria-label", `拖动 ${site.name} 排序或移入分组`);
+    dragHandle.textContent = "⠿";
+    actions.append(dragHandle);
 
-    actions.appendChild(createSiteAction("edit", "编辑站点", async () => {
+    const edit = createSiteAction("edit", "编辑站点", async () => {
       openEditSiteModal(site);
-    }));
-    const more = createSiteAction("more", "更多操作：排序、删除", async () => {
+    });
+    edit.dataset.siteLibraryFocus = `edit:${site.id}`;
+    actions.appendChild(edit);
+    const more = createSiteAction("more", "更多操作：置顶、排序、删除", async () => {
       const rect = more.getBoundingClientRect();
       openSiteContextMenu(site, { clientX: rect.left, clientY: rect.bottom, element: more });
     });
+    more.dataset.siteLibraryFocus = `more:${site.id}`;
     actions.append(more);
 
     const move = document.createElement("select");
     move.className = "site-library-move";
+    move.dataset.siteLibraryFocus = `move:${site.id}`;
     move.setAttribute("aria-label", `移动 ${site.name} 到分组`);
     for (const group of [{ id: "", name: "未分组" }, ...library.groups]) {
       const option = document.createElement("option");
@@ -7678,15 +8912,27 @@ function renderSiteLibrary() {
     }
     move.value = library.assignments[site.id] || "";
     move.addEventListener("change", async () => {
+      const focusAction = window.QiyeSiteLibraryInteractions?.beginFocusAction(root, move);
       move.disabled = true;
-      try { await organizeSiteLibrary({ action: "assign", siteId: site.id, groupId: move.value }); }
-      catch (error) { move.value = library.assignments[site.id] || ""; move.disabled = false; showToast("无法移动站点", error.message, "error"); }
+      try { await organizeSiteLibrary({ action: "assign", siteId: site.id, groupId: move.value }, { focusAction }); }
+      catch (error) {
+        move.value = library.assignments[site.id] || ""; move.disabled = false;
+        if (focusAction?.current()) window.QiyeSiteLibraryInteractions?.restoreFocus(root, focusAction.saved);
+        showToast("无法移动站点", error.message, "error");
+      }
+      finally { focusAction?.finish(); }
     });
     lastOpened.title = `上次打开：${formatSiteLastOpened(site.lastOpenedAt)}`;
     footer.append(move, lastOpened, actions);
-    card.append(openButton, footer);
+    card.append(openButton);
+    const sessionStatus = siteLibrarySessions()?.mount(site);
+    if (sessionStatus) card.append(sessionStatus);
+    card.append(footer);
     groupContainers.get(library.assignments[site.id] || "ungrouped").appendChild(card);
   }
+  if (chromePlan) window.QiyeChromeBookmarkSites.renderGrid(dom.siteLibraryGrid, chromePlan);
+  siteLibrarySelectionController?.refresh();
+  restoreFocus();
 }
 
 function updateBookmarkSummary() {
@@ -7878,7 +9124,55 @@ function renderBookmarks() {
   );
 }
 
+function renderBackgroundColor() {
+  const color = appState.uiSettings?.backgroundColor || "";
+  const root = document.documentElement;
+  const palette = window.backgroundPalette(color);
+  if (palette.custom) {
+    root.style.setProperty("--canvas", palette.canvas);
+    root.style.setProperty("--sidebar", palette.sidebar);
+    root.dataset.customBackground = "true";
+  } else {
+    root.style.removeProperty("--canvas");
+    root.style.removeProperty("--sidebar");
+    delete root.dataset.customBackground;
+  }
+  const card = settingsPanelCard("appearance");
+  if (!card) return;
+  const preset = card.querySelector("#backgroundPreset");
+  preset.value = Array.from(preset.options).some((option) => option.value === color) ? color : "custom";
+  card.querySelector("#backgroundColor").value = color || "#f3f2ee";
+}
+
+function bindBackgroundColor() {
+  const card = settingsPanelCard("appearance");
+  if (!card) return;
+  const preset = card.querySelector("#backgroundPreset");
+  const picker = card.querySelector("#backgroundColor");
+  const reset = card.querySelector("#resetBackground");
+  const status = card.querySelector("#backgroundColorStatus");
+  const save = async (backgroundColor) => {
+    [preset, picker, reset].forEach((control) => { control.disabled = true; });
+    status.textContent = "正在保存…";
+    try {
+      const result = await window.siteNest.updateUiSettings({ backgroundColor });
+      appState.uiSettings = result.uiSettings;
+      renderBackgroundColor();
+      status.textContent = "已保存，下次启动仍会生效。";
+    } catch {
+      renderBackgroundColor();
+      status.textContent = "保存失败，请重试。";
+    } finally {
+      [preset, picker, reset].forEach((control) => { control.disabled = false; });
+    }
+  };
+  preset.addEventListener("change", () => { if (preset.value === "custom") picker.focus(); else void save(preset.value); });
+  picker.addEventListener("change", () => void save(picker.value));
+  reset.addEventListener("click", () => void save(""));
+}
+
 function renderAll() {
+  renderBackgroundColor();
   renderWorkspaceSwitcher();
   renderCurrentSessions();
   renderPopupPolicies();
@@ -7888,8 +9182,11 @@ function renderAll() {
   renderWorkspaceTaskWidgets();
   renderTaskSettings();
   renderCompanionSettings();
-  const siteCount = appState.sites.length;
+  const siteCount = sitesForWorkspace().length;
   dom.sidebarSiteCount.textContent = siteCount > 99 ? "99+" : String(siteCount);
+  renderSidebarTools();
+  const introduction = document.getElementById("homeIntroduction");
+  if (introduction) introduction.hidden = appState.sites.length > 0;
   renderQuickSites();
   renderWorkHome();
   renderResearchHome();
@@ -7910,21 +9207,25 @@ function renderAll() {
 }
 
 function openModal(modal) {
+  if (modal !== dom.habitCheckInModal) ++habitCheckInOpenRequest;
   window.siteNest?.hideBrowser();
   modal.classList.add("is-open");
-  const firstInput = modal.querySelector("input:not([type=radio]):not([type=hidden]), button:not([disabled])");
-  window.setTimeout(() => firstInput?.focus(), 50);
+  window.QiyeModals?.opened(modal);
 }
 
 function closeModal(modal, resume = true) {
+  if (modal === dom.userScriptReviewModal && userScriptReviewConfirmBusy) return;
+  if (modal === dom.habitCheckInModal && modal.classList.contains("is-open")) ++habitCheckInOpenRequest;
+  const draft = window.QiyeFormDrafts?.session(modal);
+  if (draft?.dirty()) void draft.flush().catch(() => showToast("草稿未能保存", "请重新打开表单核对输入", "error"));
+  if (modal === dom.userScriptInstallModal) invalidateUserScriptInstallRequest();
   modal.classList.remove("is-open");
+  window.QiyeModals?.closed(modal);
   if (resume) void resumeBrowserAfterModal();
 }
 
 function closeAllModals(resume = true) {
-  document.querySelectorAll(".modal-backdrop.is-open").forEach((modal) =>
-    modal.classList.remove("is-open"),
-  );
+  document.querySelectorAll(".modal-backdrop.is-open").forEach((modal) => closeModal(modal, false));
   if (resume) void resumeBrowserAfterModal();
 }
 
@@ -7977,6 +9278,7 @@ function renderSiteAssistantOptions(selectedIds = []) {
 }
 
 function openAddSiteModal(options = {}) {
+  if (dom.addSiteModal.getAttribute("aria-busy") === "true") return;
   const preset = options && !options.currentTarget ? options : {};
   editingSiteId = null;
   dom.addSiteForm.reset();
@@ -7994,15 +9296,19 @@ function openAddSiteModal(options = {}) {
   dom.siteModalKicker.textContent = "NEW WEBSITE";
   dom.addSiteTitle.textContent = workspaceId === "work" ? "添加工作站点" : "添加一个常用网站";
   dom.siteFormSubmitText.textContent = "添加并打开";
+  document.getElementById("siteSaveOnlyButton").hidden = false;
+  document.getElementById("siteAdvancedSettings").open = false;
+  document.getElementById("siteFormError").textContent = "";
   dom.siteFormSubmitButton.replaceChildren(
     createIconElement("plus"),
     dom.siteFormSubmitText,
   );
   openModal(dom.addSiteModal);
+  beginSiteFormDraft(workspaceId, "");
 }
 
 function openEditSiteModal(site) {
-  if (!site) return;
+  if (!site || dom.addSiteModal.getAttribute("aria-busy") === "true") return;
   editingSiteId = site.id;
   dom.addSiteForm.reset();
   updateSiteWorkspaceOptions(siteWorkspaceId(site));
@@ -8019,11 +9325,94 @@ function openEditSiteModal(site) {
   dom.siteModalKicker.textContent = "EDIT WEBSITE";
   dom.addSiteTitle.textContent = "编辑站点";
   dom.siteFormSubmitText.textContent = "保存更改";
+  document.getElementById("siteSaveOnlyButton").hidden = true;
+  document.getElementById("siteAdvancedSettings").open = false;
+  document.getElementById("siteFormError").textContent = "";
   dom.siteFormSubmitButton.replaceChildren(
     createIconElement("check"),
     dom.siteFormSubmitText,
   );
   openModal(dom.addSiteModal);
+  beginSiteFormDraft(siteWorkspaceId(site), site.id);
+}
+
+function siteFormValues() {
+  return { name: document.getElementById("siteNameInput").value, url: document.getElementById("siteUrlInput").value,
+    workspaceId: dom.siteWorkspaceInput.value, siteKind: dom.siteKindInput.value, openMode: dom.siteOpenModeInput.value,
+    pinned: dom.sitePinnedInput.checked, description: dom.siteDescriptionInput.value,
+    color: dom.addSiteForm.querySelector('[name="color"]:checked')?.value || "#5b7cfa",
+    assistantIds: [...dom.addSiteForm.querySelectorAll('[name="assistantIds"]:checked')].map(e => e.value),
+    tagIds: tagIdsForPicker("site") };
+}
+
+function siteFormActions() {
+  return window.QiyeFormActions.bind(dom.addSiteForm, {
+    actions: dom.addSiteForm.querySelector(".modal-actions"),
+    saveButton: dom.siteFormSubmitButton, labelTarget: dom.siteFormSubmitText,
+    saveLabel: () => editingSiteId ? "保存更改" : "添加并打开",
+    cancelButton: dom.addSiteForm.querySelector("[data-close-modal]"),
+    dirtyMessage: "有未提交的修改",
+    read: siteFormValues,
+  });
+}
+
+let siteFormRetryOnlySave = false;
+
+async function finishSavedFormDraft(modal, label, onCleanup) {
+  const draft = window.QiyeFormDrafts?.session(modal);
+  if (!draft) return true;
+  try { await draft.discard(); return true; }
+  catch {
+    // The record has already been written. Keep its current values as the local
+    // baseline, so closing the dialog never rewrites the stale draft or offers
+    // another record submission as a remedy for draft cleanup.
+    clearTimeout(draft.timer);
+    draft.base = draft.adapter.read();
+    draft.conflict = false;
+    draft.message(`${label}已保存，旧草稿暂未清理。无需再次提交。`);
+    showToast(`${label}已保存，草稿未清理`, "已保存内容可正常使用。可单独重试清理这份旧草稿，无需再次保存。", "error", {
+      key: `saved-form-draft:${modal.id}`,
+      actionLabel: "重试清理草稿",
+      actionCallback: async () => {
+        if (window.QiyeFormDrafts?.session(modal) !== draft || draft.dirty() || modal.getAttribute("aria-busy") === "true") {
+          throw new Error("表单已重新打开或有新的修改，请在表单中核对草稿提示");
+        }
+        const wasInert = modal.inert;
+        modal.inert = true;
+        modal.setAttribute("aria-busy", "true");
+        try {
+          await draft.discard();
+          window.QiyeFormActions?.get(modal.querySelector("form"))?.saved("已保存");
+          onCleanup?.();
+        } finally {
+          modal.inert = wasInert;
+          modal.removeAttribute("aria-busy");
+        }
+      },
+    });
+    return false;
+  }
+}
+
+function beginSiteFormDraft(workspaceId, id) {
+  const actions = siteFormActions();
+  siteFormRetryOnlySave = false;
+  actions.resetBaseline();
+  const read = () => ({ name: document.getElementById("siteNameInput").value, url: document.getElementById("siteUrlInput").value,
+    workspaceId: dom.siteWorkspaceInput.value, siteKind: dom.siteKindInput.value, openMode: dom.siteOpenModeInput.value,
+    pinned: dom.sitePinnedInput.checked, description: dom.siteDescriptionInput.value,
+    color: dom.addSiteForm.querySelector('[name="color"]:checked')?.value || "#5b7cfa",
+    assistantIds: [...dom.addSiteForm.querySelectorAll('[name="assistantIds"]:checked')].map(e => e.value),
+    tagIds: tagIdsForPicker("site"), expanded: document.getElementById("siteAdvancedSettings").open });
+  window.QiyeFormDrafts?.begin(dom.addSiteModal, { kind: "site", workspaceId, id }, { read, apply(value) {
+    document.getElementById("siteNameInput").value = value.name || ""; document.getElementById("siteUrlInput").value = value.url || "";
+    updateSiteWorkspaceOptions(value.workspaceId); dom.siteKindInput.value = value.siteKind; dom.siteOpenModeInput.value = value.openMode;
+    dom.sitePinnedInput.checked = value.pinned; dom.siteDescriptionInput.value = value.description || "";
+    const color = [...dom.addSiteForm.querySelectorAll('[name="color"]')].find(e => e.value === value.color); if(color)color.checked=true;
+    renderSiteAssistantOptions(value.assistantIds); renderContentTagPicker("site",value.tagIds);
+    document.getElementById("siteAdvancedSettings").open = value.expanded === true;
+    actions.refresh();
+  } });
 }
 
 function renderChromeProfiles(profiles) {
@@ -8156,11 +9545,12 @@ function userScriptRunAtLabel(runAt) {
 function renderUserScriptExecutions() {
   if (!dom.userScriptExecutionList) return;
   dom.userScriptExecutionList.replaceChildren();
-  const values = (userScriptState.executions || []).slice(0, 12);
+  const matches = userScriptDiagnostics ? userScriptDiagnostics.filter(userScriptState.executions || []) : userScriptState.executions || [];
+  const values = matches.slice(0, userScriptLogLimit);
   if (!values.length) {
     const empty = document.createElement("div");
     empty.className = "automation-empty-state";
-    empty.innerHTML = '<strong>暂无脚本执行记录</strong><small>只记录脚本、域名、状态、耗时和脱敏摘要。</small>';
+    empty.innerHTML = '<strong>没有符合条件的执行记录</strong><small>可调整脚本、状态和网站筛选；仅记录域名、状态、耗时和脱敏摘要。</small>';
     dom.userScriptExecutionList.appendChild(empty);
     return;
   }
@@ -8173,29 +9563,38 @@ function renderUserScriptExecutions() {
     const title = document.createElement("strong");
     title.textContent = script?.name || execution.scriptId;
     const detail = document.createElement("small");
-    detail.textContent = `${execution.hostname || "unknown"} · ${execution.durationMs || 0} ms · ${execution.sanitizedMessage || execution.status}`;
+    detail.textContent = `${formatAutomationTime(execution.startedAt)} · ${execution.hostname || "unknown"} · ${execution.durationMs || 0} ms · ${execution.sanitizedMessage || execution.status}`;
     copy.append(title, detail);
     const status = document.createElement("span");
     status.className = `status-pill${execution.status === "success" ? " status-pill--ready" : execution.status === "failure" || execution.status === "timeout" ? " status-pill--error" : ""}`;
-    status.textContent = execution.status;
+    status.textContent = window.QiyeUserScriptDiagnostics?.labels[execution.status] || execution.status;
     row.append(copy, status);
     dom.userScriptExecutionList.appendChild(row);
+  }
+  if (matches.length > values.length) {
+    const more = document.createElement("button"); more.type = "button"; more.className = "secondary-button compact-button userscript-log-more"; more.textContent = `加载更多（还有 ${matches.length - values.length} 条）`;
+    more.addEventListener("click", () => { userScriptLogLimit += 30; renderUserScriptExecutions(); });
+    dom.userScriptExecutionList.append(more);
   }
 }
 
 function renderUserScripts() {
   if (!dom.userScriptList) return;
+  userScriptLibrary?.update();
+  const visibleScripts = userScriptLibrary ? userScriptLibrary.filter(userScriptState.scripts) : userScriptState.scripts.filter(script => !script.deletedAt);
   dom.userScriptList.replaceChildren();
-  if (!userScriptState.scripts.length) {
+  if (!visibleScripts.length) {
     const empty = document.createElement("div");
     empty.className = "automation-empty-state";
-    empty.textContent = "尚未安装用户脚本";
+    empty.textContent = userScriptLibrary?.emptyMessage() || "尚未安装用户脚本";
     dom.userScriptList.appendChild(empty);
+    renderUserScriptExecutions();
     return;
   }
-  for (const script of userScriptState.scripts) {
+  for (const script of visibleScripts) {
     const card = document.createElement("article");
     card.className = "userscript-card";
+    card.dataset.scriptId = script.id;
     card.dataset.enabled = String(script.enabled);
     card.dataset.deleted = String(Boolean(script.deletedAt));
     const top = document.createElement("div");
@@ -8265,7 +9664,7 @@ function renderUserScripts() {
         applyUserScriptSnapshot(snapshot);
         showToast(
           nextEnabled ? "脚本已启用" : "脚本已停用",
-          isBuiltIn ? `${snapshot.hostname || currentHost} · 刷新页面后生效` : nextEnabled ? "刷新匹配页面后运行" : "后续页面不会再注入",
+          isBuiltIn ? `${snapshot.hostname || currentHost} · 刷新页面后生效` : nextEnabled ? "刷新匹配页面后运行" : snapshot.cleanupFailed ? "脚本已停用，页面资源清理未确认；请保存工作后刷新" : "已停止可管理的脚本资源；原有网页修改可能需要刷新才能恢复",
         );
       } catch (error) {
         input.checked = !nextEnabled;
@@ -8275,11 +9674,22 @@ function renderUserScripts() {
     top.append(icon, copy, toggle);
     const actions = document.createElement("div");
     actions.className = "userscript-card-actions";
+    if (!script.deletedAt) {
+      const settings = document.createElement("button"); settings.type = "button"; settings.className = "secondary-button compact-button";
+      settings.textContent = "网站与空间"; settings.dataset.scriptSettings = script.id;
+      settings.addEventListener("click", () => void userScriptSettings?.open(script.id)); actions.append(settings);
+    }
+    if (!script.deletedAt && script.sourceType !== "builtIn") {
+      const edit = document.createElement("button"); edit.type = "button"; edit.className = "secondary-button compact-button";
+      edit.textContent = "编辑脚本"; edit.dataset.editUserScript = script.id;
+      edit.addEventListener("click", () => void userScriptEditor?.open(script.id)); actions.append(edit);
+    }
     if (script.deletedAt) {
       const restore = document.createElement("button");
       restore.type = "button";
       restore.className = "secondary-button compact-button";
       restore.textContent = "恢复脚本";
+      restore.dataset.restoreUserScript = script.id;
       restore.addEventListener("click", () => void restoreInstalledUserScript(script));
       actions.appendChild(restore);
     }
@@ -8381,7 +9791,9 @@ function applyUserScriptSnapshot(snapshot = {}) {
     executions: Array.isArray(snapshot.executions) ? snapshot.executions : userScriptState.executions,
     versions: Array.isArray(snapshot.versions) ? snapshot.versions : userScriptState.versions,
   };
+  userScriptDiagnostics?.updateScripts();
   renderUserScripts();
+  if (currentRoute === "automations" && currentAutomationTab === "scripts") userScriptDiagnostics?.refresh();
 }
 
 async function loadUserScripts() {
@@ -8391,6 +9803,9 @@ async function loadUserScripts() {
 }
 
 function openUserScriptInstall(type) {
+  if (userScriptReviewConfirmBusy) return false;
+  invalidateUserScriptInstallRequest();
+  cancelUserScriptSourceRequest();
   dom.userScriptInstallForm.reset();
   dom.userScriptInstallType.value = type;
   dom.userScriptInstallTitle.textContent = type === "remoteUrl" ? "检查远程脚本" : type === "createdInApp" ? "新建网页脚本" : "检查粘贴脚本";
@@ -8416,8 +9831,34 @@ function openUserScriptInstall(type) {
   openModal(dom.userScriptInstallModal);
 }
 
-function renderUserScriptReview(review) {
+function userScriptReviewActions() {
+  const actions = dom.userScriptReviewModal.querySelector(".modal-actions");
+  let retry = document.getElementById("retryUserScriptReview");
+  if (!retry) {
+    retry = document.createElement("button"); retry.id = "retryUserScriptReview"; retry.type = "button";
+    retry.className = "secondary-button"; retry.textContent = "重新检查"; retry.hidden = true; retry.dataset.actionId = "userscript.recheck";
+    retry.addEventListener("click", async () => {
+      if (userScriptReviewConfirmBusy || !userScriptReviewNeedsCheck || !pendingUserScriptReviewRetry) return;
+      const resume = pendingUserScriptReviewRetry;
+      pendingUserScriptReview = null; pendingUserScriptReviewRetry = null; userScriptReviewNeedsCheck = false;
+      closeModal(dom.userScriptReviewModal, false);
+      try { await resume(); } catch (error) { showToast("重新检查未完成", error?.message || "请从原入口重新检查", "error"); }
+    });
+    actions.insertBefore(retry, dom.confirmUserScriptInstall);
+  }
+  return window.QiyeFormActions.bind(dom.userScriptReviewModal, { actions, saveButton: dom.confirmUserScriptInstall,
+    cancelButton: actions.querySelector("[data-close-modal]"), read: () => ({ token: pendingUserScriptReview?.reviewToken, confirmed: dom.confirmUserScriptPermissions.checked }),
+    saveLabel: () => pendingUserScriptReview?.updateOf ? "确认更新" : "确认安装" });
+}
+
+function renderUserScriptReview(review, retryReview = null) {
+  if (userScriptReviewConfirmBusy) return false;
   pendingUserScriptReview = review;
+  pendingUserScriptReviewRetry = retryReview || (review.sourceType === "remoteUrl" && /^https:\/\//i.test(review.sourceUrl || "")
+    ? () => { openUserScriptInstall("remoteUrl"); dom.userScriptRemoteUrl.value = review.sourceUrl; } : null);
+  userScriptReviewNeedsCheck = false;
+  const actions = userScriptReviewActions();
+  document.getElementById("retryUserScriptReview").hidden = true;
   dom.userScriptReviewSummary.replaceChildren();
   const title = document.createElement("h3");
   title.textContent = `${review.name} · v${review.version}`;
@@ -8466,19 +9907,60 @@ function renderUserScriptReview(review) {
     : "";
   dom.userScriptSourcePreview.textContent = `SHA-256 ${review.sourceHash}${diff}\n\n新源码摘要：\n${review.sourcePreview}`;
   dom.confirmUserScriptPermissions.checked = false;
+  dom.confirmUserScriptPermissions.disabled = false;
   dom.confirmUserScriptInstall.disabled = true;
   dom.confirmUserScriptInstall.textContent = review.updateOf ? "确认更新" : "确认安装";
   if (review.updateOf && review.changed === false) {
     dom.userScriptCompatibility.textContent = "当前本地副本已是最新 Hash，不需要替换。";
   }
+  actions.resetBaseline();
   openModal(dom.userScriptReviewModal);
+  return true;
 }
 
 async function reviewUserScriptUpdate(script, button) {
   button.disabled = true;
-  try { renderUserScriptReview(await window.siteNest.checkUserScriptUpdate(script.id)); }
+  try {
+    const review = await requestUserScriptSource(requestId => window.siteNest.checkUserScriptUpdate(script.id, { requestId }), false);
+    if (review) renderUserScriptReview(review, () => reviewUserScriptUpdate(script, button));
+  }
   catch (error) { showToast("无法检查脚本更新", error?.message || "请稍后重试", "error"); }
   finally { button.disabled = false; }
+}
+
+function cancelUserScriptSourceRequest() {
+  const request = userScriptSourceRequest;
+  if (!request) return;
+  request.cancelled = true;
+  userScriptSourceRequest = null;
+  request.notice.remove();
+  if (request.remote) void window.siteNest.cancelUserScriptReview(request.id).catch(() => undefined);
+}
+
+function invalidateUserScriptInstallRequest() {
+  const request = userScriptInstallRequest;
+  userScriptInstallRequest = null;
+  if (request) request.submit.disabled = false;
+  if (userScriptSourceRequest?.fromModal) cancelUserScriptSourceRequest();
+}
+
+async function requestUserScriptSource(run, fromModal, remote = true) {
+  cancelUserScriptSourceRequest();
+  const request = { id: crypto.randomUUID(), cancelled: false, fromModal, remote, notice: document.createElement("div") };
+  request.notice.className = "userscript-source-request form-hint";
+  request.notice.setAttribute("role", "status");
+  request.notice.append(document.createTextNode(remote ? "正在获取脚本并检查，最多等待 30 秒。 " : "正在检查当前源码；继续编辑会取消本次检查。 "));
+  const cancel = document.createElement("button"); cancel.type = "button"; cancel.className = "secondary-button compact-button"; cancel.textContent = "取消检查";
+  cancel.addEventListener("click", () => {
+    if (userScriptSourceRequest !== request) return;
+    if (fromModal) invalidateUserScriptInstallRequest(); else cancelUserScriptSourceRequest();
+  });
+  request.notice.append(cancel);
+  (fromModal ? dom.userScriptInstallForm : dom.userScriptList.parentElement).prepend(request.notice);
+  userScriptSourceRequest = request;
+  try { const review = await run(request.id); return request.cancelled || userScriptSourceRequest !== request ? null : review; }
+  catch (error) { if (!request.cancelled) throw error; return null; }
+  finally { request.notice.remove(); if (userScriptSourceRequest === request) userScriptSourceRequest = null; }
 }
 
 async function removeInstalledUserScript(script) {
@@ -8533,15 +10015,16 @@ async function refreshPageUserScriptCommands() {
   dom.pageUserScriptCommands.replaceChildren();
   try {
     const commands = await window.siteNest.getUserScriptCommands();
-    dom.pageUserScriptStatus.textContent = commands.length ? `${commands.length} 个命令` : "隔离运行";
+    dom.pageUserScriptStatus.textContent = commands.length ? `${commands.length} 个命令` : "可查看状态";
     for (const command of commands) {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "page-action-item";
+      button.disabled = command.busy === true;
       button.append(createIconElement("code"));
       const copy = document.createElement("span");
       const title = document.createElement("strong"); title.textContent = command.name;
-      const detail = document.createElement("small"); detail.textContent = command.scriptName;
+      const detail = document.createElement("small"); detail.textContent = command.busy ? `${command.scriptName} · 命令执行中` : command.scriptName;
       copy.append(title, detail);
       button.append(copy, createIconElement("chevron-right"));
       button.addEventListener("click", async () => {
@@ -9094,6 +10577,30 @@ function renderExecutionLogs(logs = executionLogCache) {
   }
 }
 
+async function deleteExecutionLogRange() {
+  const startDate = dom.executionLogStartDate.value;
+  const endDate = dom.executionLogEndDate.value;
+  if (!startDate || !endDate || startDate > endDate) {
+    showToast("请选择有效日期范围", "开始与结束日期均必填，且开始不能晚于结束。", "error");
+    return;
+  }
+  dom.deleteExecutionLogRange.disabled = true;
+  try {
+    const preview = await window.siteNest.previewExecutionLogDeletion(startDate, endDate);
+    if (!preview.count) {
+      showToast("没有可删除的记录", preview.protectedCount ? `范围内 ${preview.protectedCount} 条执行中记录已保留。` : "请调整日期范围。", "info");
+      return;
+    }
+    if (!window.confirm(`删除 ${startDate} 至 ${endDate}（含全天）的 ${preview.count} 条执行记录？\n\n不限当前页；执行中记录 ${preview.protectedCount} 条保留。\n仅删除执行历史，不删除签到状态、脚本、站点和登录数据。删除后无法撤销，已有备份不会清理。`)) return;
+    const result = await window.siteNest.confirmExecutionLogDeletion(preview.token);
+    executionLogPage = 1;
+    await loadExecutionLogs();
+    showToast("执行记录已删除", result.mirrorWarning ? "SQLite 已更新，但兼容镜像写入失败。请检查磁盘空间后重启。" : `实际删除 ${result.deleted} 条；预览后新增或变化的记录已保留。`, result.mirrorWarning ? "error" : "success");
+  } catch (error) {
+    showToast("无法删除执行记录", error?.message || "请重新预览后重试", "error");
+  } finally { dom.deleteExecutionLogRange.disabled = false; }
+}
+
 async function loadExecutionLogs() {
   if (typeof window.siteNest?.getExecutionLogs !== "function") {
     executionLogCache = [];
@@ -9156,6 +10663,7 @@ function normalizePageActionPayload(payload) {
 }
 
 function renderPageActions(payload, serviceError = "") {
+  window.QiyePageActionGroups.initialize(dom.pageActionPanel, appState.uiSettings?.pageActionGroups);
   pageActionSnapshot = payload || null;
   const normalized = normalizePageActionPayload(payload || {});
   const contextUrl = normalized.context.url || browserSnapshot.url || currentSite?.url || "";
@@ -9199,6 +10707,17 @@ function renderPageActions(payload, serviceError = "") {
     ? `本次可能使用：${normalized.permissions.join("、")}`
     : "当前未声明额外页面权限；动作执行前仍会由桌面端检查。";
   dom.pageActionList.replaceChildren();
+  const actionGroups = new Map();
+  const groupBody = (assistantId) => {
+    const key = assistantId === "zoho-desk-ticket" ? "zoho" : assistantId === "generic" || assistantId === "generic-page-actions" ? "general" : "other";
+    if (!actionGroups.has(key)) {
+      const title = key === "zoho" ? "工单操作" : key === "general" ? "页面常用操作" : "其他站点操作";
+      const group = window.QiyePageActionGroups.create(key, title);
+      actionGroups.set(key, group);
+      dom.pageActionList.appendChild(group.element);
+    }
+    return actionGroups.get(key).body;
+  };
   const canRecordTimeline = /^https?:\/\//i.test(contextUrl);
   if (canRecordTimeline) {
     const timeline = document.createElement("button");
@@ -9212,7 +10731,7 @@ function renderPageActions(payload, serviceError = "") {
     copy.append(title, detail);
     timeline.append(createIconElement("route"), copy, createIconElement("chevron-right"));
     timeline.addEventListener("click", () => void openCurrentPageAsTimelineDraft());
-    dom.pageActionList.appendChild(timeline);
+    groupBody("generic").appendChild(timeline);
   }
   if (!normalized.actions.length && !canRecordTimeline) {
     const empty = document.createElement("div");
@@ -9238,9 +10757,10 @@ function renderPageActions(payload, serviceError = "") {
       copy.append(title, detail);
       button.append(icon, copy, createIconElement("chevron-right"));
       button.addEventListener("click", () => void executePageAction(assistantId, actionId, button, title.textContent));
-      dom.pageActionList.appendChild(button);
+      groupBody(assistantId).appendChild(button);
     });
   }
+  for (const group of actionGroups.values()) group.updateCount();
   const lastResult = normalized.lastResult;
   if (lastResult) {
     dom.pageActionLastResult.textContent = lastResult.message || lastResult.result || "最近一次动作已执行";
@@ -9293,7 +10813,9 @@ function renderZohoTicketContext(ticketId, ticket, errorMessage = "") {
   dom.pageActionPanel.querySelector(".page-action-panel-header h2").textContent = "工单上下文助手";
   dom.zohoTicketContext.replaceChildren();
   if (!ticket) {
-    dom.zohoContextStatus.textContent = errorMessage ? "不可用" : "正在读取";
+    zohoTicketContext = null;
+    dom.zohoContextStatus.textContent = errorMessage ? "已识别链接" : "正在读取";
+    dom.zohoContextStatus.className = "status-pill";
     addZohoContextField("工单 ID", ticketId);
     if (errorMessage) addZohoContextField("连接状态", errorMessage);
   } else {
@@ -9323,6 +10845,9 @@ function renderZohoTicketContext(ticketId, ticket, errorMessage = "") {
 
 async function refreshZohoTicketContext() {
   const ticketId = currentZohoTicketId();
+  const sourceTabId = browserSnapshot.activeTabId;
+  const sourceUrl = browserSnapshot.url;
+  const isCurrent = () => currentZohoTicketId() === ticketId && browserSnapshot.activeTabId === sourceTabId && browserSnapshot.url === sourceUrl;
   if (!ticketId) {
     dom.pageActionPanel.querySelector(".page-action-panel-header h2").textContent = "当前页面动作";
     renderZohoTicketContext(null, null);
@@ -9335,9 +10860,11 @@ async function refreshZohoTicketContext() {
   }
   try {
     const result = await window.siteNest.getZohoTicketContext(ticketId);
+    if (!isCurrent()) return;
     if (!result?.ok) throw new Error(result?.error?.message || "无法读取工单上下文");
     renderZohoTicketContext(ticketId, result.value);
   } catch (error) {
+    if (!isCurrent()) return;
     renderZohoTicketContext(ticketId, null, error?.message || "无法读取工单上下文");
   }
 }
@@ -9415,6 +10942,7 @@ function companionEnabled() {
 }
 
 function renderCompanionShell() {
+  renderCompanionHeader();
   dom.browserContent.classList.remove(
     "is-companion-enabled",
     "is-companion-reminding",
@@ -9424,7 +10952,22 @@ function renderCompanionShell() {
 
 function renderCompanionRuntime(snapshot = companionRuntime) {
   companionRuntime = { ...companionRuntime, ...(snapshot || {}) };
+  const reminder = companionRuntime.reminder;
+  const key = reminder ? `${reminder.kind}:${reminder.dueAt}` : "";
+  if (key && key !== companionHeaderReminderKey) companionHeaderReminder = reminder.message || "有健康提醒";
+  companionHeaderReminderKey = key;
   renderCompanionShell();
+}
+
+function renderCompanionHeader() {
+  const trigger = dom.globalCompanionTrigger;
+  if (!trigger || typeof window.companionHeaderState !== "function") return;
+  const value = window.companionHeaderState({ runtime: companionRuntime, configured: translationStatusCache?.configured, busy: companionHeaderBusy, reminder: companionHeaderReminder });
+  trigger.dataset.state = value.state;
+  trigger.title = value.tooltip;
+  trigger.setAttribute("aria-label", value.tooltip);
+  trigger.querySelector(".companion-header-badge").hidden = !value.badge;
+  trigger.querySelector(".companion-header-pause").hidden = value.state !== "paused";
 }
 
 function renderCompanionHome() {
@@ -9481,9 +11024,8 @@ function renderCompanionHome() {
   settings.dataset.actionId = "companion.settings.open";
   settings.textContent = "打开小序设置";
   settings.addEventListener("click", () => {
+    if (!navigateTo("settings?section=notifications&panel=companion")) return;
     setCompanionPanelOpen(false);
-    navigateTo("settings");
-    showSettingsSection("notifications", "companion");
   });
   actions.appendChild(settings);
   empty.append(title, detail, actions);
@@ -9631,7 +11173,7 @@ function renderCompanionAssistant(status = {}, options = {}) {
   clear.type = "button";
   clear.className = "text-button";
   clear.textContent = "清除";
-  clear.addEventListener("click", () => { companionAIResult = ""; result.textContent = "当前结果已清除；对话记录仍保存在个人空间。"; copy.disabled = true; });
+  clear.addEventListener("click", () => { companionAIResult = ""; companionSummaryId = null; result.textContent = "当前结果已清除；对话记录仍保存在个人空间。"; copy.disabled = true; createTask.disabled = true; createTimeline.disabled = true; });
   const cancel = document.createElement("button");
   cancel.type = "button";
   cancel.className = "text-button";
@@ -9641,29 +11183,41 @@ function renderCompanionAssistant(status = {}, options = {}) {
   const createTask = document.createElement("button");
   createTask.type = "button";
   createTask.className = "text-button";
-  createTask.textContent = "创建日程";
+  createTask.textContent = "生成日程草稿";
   createTask.dataset.actionId = "task.quick-create";
   createTask.disabled = !companionAIResult;
   createTask.addEventListener("click", () => {
+    if (dom.taskModal.getAttribute("aria-busy") === "true") return;
+    if (companionSummaryId) { void requestCompanionSummaryDraft("task"); return; }
     openTaskModal();
+    dom.taskWorkspace.value = "personal";
     dom.taskTitle.value = companionAIResult.split(/\r?\n/).find((line) => line.trim())?.replace(/^#+\s*/, "").slice(0, 120) || "小序建议";
     dom.taskNotes.value = companionAIResult.slice(0, 5_000);
   });
   const createTimeline = document.createElement("button");
   createTimeline.type = "button";
   createTimeline.className = "text-button";
-  createTimeline.textContent = "记录时间轴";
+  createTimeline.textContent = "保存为个人记录";
   createTimeline.dataset.actionId = "timeline.quick-create";
   createTimeline.disabled = !companionAIResult;
-  createTimeline.addEventListener("click", () => openTimelineEventModal(null, {
-    title: companionAIResult.split(/\r?\n/).find((line) => line.trim())?.replace(/^#+\s*/, "").slice(0, 160) || "小序记录",
-    summary: companionAIResult.slice(0, 5_000),
-    workspaceId: activeWorkspaceId(),
-    sourceType: "manual",
-  }));
+  createTimeline.addEventListener("click", () => {
+    if (companionSummaryId) { void requestCompanionSummaryDraft("timeline"); return; }
+    openTimelineEventModal(null, {
+      title: companionAIResult.split(/\r?\n/).find((line) => line.trim())?.replace(/^#+\s*/, "").slice(0, 160) || "小序记录",
+      summary: companionAIResult.slice(0, 5_000),
+      workspaceId: "personal",
+      trackId: "personal",
+      sourceType: "manual",
+    });
+  });
   resultActions.append(createTask, createTimeline, copy, clear, cancel);
   const run = async (operation) => {
     companionAIRequestId = companionAIRequestIdForNow();
+    companionSummaryId = null;
+    companionAIResult = "";
+    createTask.disabled = true;
+    createTimeline.disabled = true;
+    copy.disabled = true;
     ask.disabled = true;
     summary.disabled = true;
     explain.disabled = true;
@@ -9679,9 +11233,12 @@ function renderCompanionAssistant(status = {}, options = {}) {
     summary.disabled = status.configured === false;
     explain.disabled = status.configured === false;
     if (response?.ok) {
+      companionSummaryId = response.value?.summaryId || null;
       companionAIResult = response.value?.answer || (operation === "explain" ? "解释已显示在网页选区旁。" : "已完成");
       result.textContent = companionAIResult;
       copy.disabled = !companionAIResult;
+      createTask.disabled = !companionAIResult;
+      createTimeline.disabled = !companionAIResult;
     } else {
       result.textContent = response?.error?.message || "请求未完成";
       showToast("小序请求未完成", response?.error?.message || "请稍后重试", "error");
@@ -9698,6 +11255,30 @@ function renderCompanionAssistant(status = {}, options = {}) {
 async function loadCompanionAssistant() {
   const status = await window.siteNest?.getCompanionAIStatus?.();
   renderCompanionAssistant(status || { configured: false });
+}
+
+async function requestCompanionSummaryDraft(kind) {
+  try {
+    const response = await window.siteNest.openCompanionSummaryDraft(companionSummaryId, kind);
+    if (!response?.ok) throw new Error(response?.error?.message || "无法打开草稿");
+  } catch (error) { showToast("无法打开总结草稿", error?.message || "请重新总结", "error"); }
+}
+
+function openCompanionDraft(payload = {}) {
+  const draft = payload.draft || {};
+  if (payload.kind === "timeline") {
+    if (dom.timelineEventModal.getAttribute("aria-busy") === "true") return;
+    openTimelineEventModal(null, { ...draft, workspaceId: "personal", trackId: "personal" });
+    dom.timelineEventModalTitle.textContent = "保存网页总结为个人记录";
+  } else if (payload.kind === "task") {
+    if (dom.taskModal.getAttribute("aria-busy") === "true") return;
+    openTaskModal();
+    dom.taskWorkspace.value = "personal";
+    dom.taskTitle.value = draft.title || "网页日程";
+    dom.taskNotes.value = draft.notes || "";
+    dom.taskModalTitle.textContent = "网页总结日程草稿 · 请确认时间";
+    renderTaskDayPreview({ scrollToDraft: true });
+  }
 }
 
 async function askCompanionFromQuickBox() {
@@ -9739,15 +11320,56 @@ async function rememberContextAssistantCollapsed(collapsed) {
   }
 }
 
+let browserLoadNoticeTimer = null;
+let browserLoadNoticeKey = "";
+
 function renderBrowserSiteNotice() {
-  const message = browserSnapshot.hasOpenPage && browserSnapshot.siteIssue?.startsWith("nodeseek-")
-    ? browserSnapshot.error || ""
-    : "";
-  const changed = dom.browserSiteNotice.textContent !== message;
-  dom.browserSiteNotice.textContent = message;
-  dom.browserSiteNotice.hidden = !message;
-  dom.browserPage.classList.toggle("has-site-notice", Boolean(message));
-  if (changed) requestAnimationFrame(() => requestAnimationFrame(syncBrowserBounds));
+  window.clearTimeout(browserLoadNoticeTimer);
+  browserLoadNoticeTimer = null;
+  const model = window.QiyeBrowserLoadFeedback.feedback(browserSnapshot);
+  const key = JSON.stringify([browserSnapshot.activeTabId, model]);
+  if (key !== browserLoadNoticeKey) {
+    browserLoadNoticeKey = key;
+    dom.browserSiteNotice.replaceChildren();
+    if (model) {
+      const copy = document.createElement("div");
+      copy.className = "browser-site-notice-copy";
+      const title = document.createElement("strong");
+      title.textContent = model.title;
+      const detail = document.createElement("span");
+      detail.textContent = model.detail;
+      copy.append(title, detail);
+      const actions = document.createElement("div");
+      actions.className = "browser-site-notice-actions";
+      for (const action of model.actions) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.browserRecovery = action;
+        button.textContent = action === "reload" ? "重新加载" : action === "stop" ? "停止加载" : "外部浏览器打开";
+        button.addEventListener("click", async () => {
+          button.disabled = true;
+          try { await window.siteNest.browserAction(action); }
+          catch { showToast("操作未完成", "请稍后重试", "error"); }
+          finally { button.disabled = false; }
+        });
+        actions.append(button);
+      }
+      dom.browserSiteNotice.append(copy, actions);
+    }
+    dom.browserSiteNotice.hidden = !model;
+    dom.browserPage.classList.toggle("has-site-notice", Boolean(model));
+    // This row lives outside the native WebContentsView. Move the native view
+    // immediately as the row opens, rather than paint an obscured shell overlay.
+    if (dom.browserPage.classList.contains("is-visible")) {
+      const bounds = browserBounds();
+      lastBrowserBoundsKey = `${bounds.x}:${bounds.y}:${bounds.width}:${bounds.height}`;
+      window.siteNest?.setBrowserBounds(bounds);
+    }
+  }
+  if (!model && browserSnapshot.hasOpenPage && browserSnapshot.loading && Number.isFinite(browserSnapshot.loadStartedAt)) {
+    browserLoadNoticeTimer = window.setTimeout(renderBrowserSiteNotice,
+      Math.max(1, window.QiyeBrowserLoadFeedback.SLOW_LOAD_MS - (Date.now() - browserSnapshot.loadStartedAt)));
+  }
 }
 
 function handleBrowserState(next = {}) {
@@ -9877,23 +11499,66 @@ function handleBrowserState(next = {}) {
 }
 
 function bindEvents() {
+  dom.sidebarToolsToggle?.addEventListener("click", () => {
+    const rail = dom.appShell.classList.contains("is-sidebar-collapsed");
+    if (rail) applySidebarCollapsed(false);
+    sidebarToolsPreference.expanded = rail || !sidebarToolsPreference.expanded;
+    saveSidebarToolsPreference();
+    renderSidebarTools();
+  });
+  document.querySelectorAll("[data-pin-tool]").forEach((button) => button.addEventListener("click", () => {
+    const route = button.dataset.pinTool;
+    if (!SIDEBAR_TOOL_ROUTES.includes(route)) return;
+    const pinned = sidebarToolsPreference.pinned.includes(route);
+    sidebarToolsPreference.pinned = pinned ? sidebarToolsPreference.pinned.filter((item) => item !== route) : [...sidebarToolsPreference.pinned, route];
+    saveSidebarToolsPreference();
+    renderSidebarTools();
+    if (pinned && !sidebarToolsPreference.expanded) dom.sidebarToolsToggle.focus();
+    else button.focus();
+  }));
+  dom.siteTodayTasks?.addEventListener("click", () => { currentTaskView = "week"; navigateTo("plan"); });
+  window.siteNest?.onMediaLibraryChanged?.(scheduleSidebarMediaStatus);
+  dom.globalCompanionTrigger?.addEventListener("click", async () => {
+    const trigger = dom.globalCompanionTrigger;
+    trigger.disabled = true;
+    try {
+      if (!dom.browserPage.classList.contains("is-visible")) { navigateTo("conversations"); return; }
+      const result = await window.siteNest?.toggleCompanionPagePanel?.();
+      if (result?.ok) { companionHeaderReminder = ""; renderCompanionHeader(); }
+      else if (result?.reason === "no-page") {
+        navigateTo("conversations");
+      } else showToast("小序暂时无法展开", "请等页面加载完成后再试", "error");
+    } catch (error) { showToast("小序暂时无法展开", error?.message || "请稍后重试", "error"); }
+    finally { trigger.disabled = false; }
+  });
+  window.siteNest?.onCompanionAIActivity?.((value) => { companionHeaderBusy = value?.busy === true; renderCompanionHeader(); });
+  bindBackgroundColor();
   dom.globalSearchTrigger.addEventListener("click", () => openGlobalSearchPalette());
   dom.closeGlobalSearch.addEventListener("click", () => closeGlobalSearchPalette());
   dom.globalSearchPalette.addEventListener("mousedown", (event) => {
     if (event.target === dom.globalSearchPalette) closeGlobalSearchPalette();
   });
   dom.globalSearchInput.addEventListener("input", () => {
-    window.clearTimeout(globalSearchDebounceTimer);
-    globalSearchSelectedIndex = 0;
+    invalidateGlobalSearch();
+    if (!globalSearchComposing) globalSearchDebounceTimer = window.setTimeout(() => void refreshGlobalSearch(), 120);
+  });
+  dom.globalSearchInput.addEventListener("compositionstart", () => {
+    globalSearchComposing = true;
+    invalidateGlobalSearch();
+  });
+  dom.globalSearchInput.addEventListener("compositionend", () => {
+    globalSearchComposing = false;
+    invalidateGlobalSearch();
     globalSearchDebounceTimer = window.setTimeout(() => void refreshGlobalSearch(), 120);
   });
   dom.globalSearchInput.addEventListener("keydown", (event) => {
+    if (event.isComposing || event.keyCode === 229 || globalSearchComposing) return;
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       if (!globalSearchItems.length) return;
       const delta = event.key === "ArrowDown" ? 1 : -1;
       globalSearchSelectedIndex = (globalSearchSelectedIndex + delta + globalSearchItems.length) % globalSearchItems.length;
-      renderGlobalSearchItems(globalSearchItems);
+      updateGlobalSearchSelection();
       dom.globalSearchResults.querySelector(`[data-search-result-index="${globalSearchSelectedIndex}"]`)?.scrollIntoView({ block: "nearest" });
     } else if (event.key === "Enter") {
       event.preventDefault();
@@ -9904,7 +11569,7 @@ function bindEvents() {
     }
   });
   dom.globalSearchEngine.addEventListener("change", () => {
-    globalSearchSelectedIndex = 0;
+    invalidateGlobalSearch();
     void refreshGlobalSearch();
   });
   document.querySelectorAll(".workspace-search-form").forEach((form) => {
@@ -10115,7 +11780,6 @@ function bindEvents() {
     setGoogleSyncPopoverOpen(true);
   });
   dom.toggleZohoConfig.addEventListener("click", () => toggleZohoConfigForm());
-  dom.translationConfigForm.addEventListener("input", () => dirtySettingsPanels.add("translation"));
   dom.translationShortPronunciation.addEventListener("change", () => {
     dom.translationShortPronunciationMax.disabled = dom.translationShortPronunciation.value === "off";
   });
@@ -10133,7 +11797,7 @@ function bindEvents() {
   });
 
   document.addEventListener("click", (event) => {
-    if (!event.target.closest("#appContextMenu")) closeSiteContextMenu();
+    if (!event.target.closest("#appContextMenu")) closeSiteContextMenu({ restoreFocus: false });
     if (googleSyncPopoverOpen && !event.target.closest("#googleSyncArea")) {
       setGoogleSyncPopoverOpen(false);
     }
@@ -10147,7 +11811,7 @@ function bindEvents() {
     const closeButton = event.target.closest("[data-close-modal]");
     if (closeButton) {
       const modal = document.getElementById(closeButton.dataset.closeModal);
-      if (modal) closeModal(modal);
+      if (modal) void window.QiyeModals.requestClose(modal);
     }
 
     const openUrlButton = event.target.closest("[data-open-url]");
@@ -10166,6 +11830,11 @@ function bindEvents() {
   dom.sidebarToggle.addEventListener("click", () => {
     applySidebarCollapsed(!dom.appShell.classList.contains("is-sidebar-collapsed"));
   });
+  dom.currentSessionList.addEventListener("pointerdown", beginCurrentSessionPointer, true);
+  window.addEventListener("pointerup", finishCurrentSessionPointer, true);
+  window.addEventListener("pointercancel", finishCurrentSessionPointer, true);
+  window.addEventListener("blur", finishCurrentSessionPointer);
+  document.addEventListener("dragstart", finishCurrentSessionPointer, true);
   dom.sessionScopeToggle.addEventListener("click", async () => {
     const next = appState.uiSettings?.sessionVisibility === "workspace" ? "all" : "workspace";
     try {
@@ -10220,7 +11889,8 @@ function bindEvents() {
     }
   });
   dom.saveBrowserMemorySettings.addEventListener("click", async () => {
-    dom.saveBrowserMemorySettings.disabled = true;
+    const feedback = settingsFormActions.get('memory');
+    if (!feedback.begin()) return;
     const browserMemory = {
       mode: dom.browserMemoryMode.value,
       inactiveMinutes: Number(dom.browserMemoryInactiveMinutes.value),
@@ -10228,12 +11898,17 @@ function bindEvents() {
     try {
       const result = await window.siteNest.updateUiSettings({ browserMemory });
       appState = result.state || { ...appState, uiSettings: result.uiSettings };
-      await loadBrowserLifecycle();
+      browserLifecycleState = { ...browserLifecycleState, settings: appState.uiSettings?.browserMemory || browserMemory };
+      renderBrowserMemorySettings(browserLifecycleState, true);
+      feedback.saved();
       showToast("网页内存设置已保存", BROWSER_MEMORY_LABELS[browserMemory.mode] || "标准");
+      void loadBrowserLifecycle();
     } catch (error) {
-      showToast("无法保存网页内存设置", error?.message || "请稍后重试", "error");
-    } finally { dom.saveBrowserMemorySettings.disabled = false; }
+      feedback.failed(error, { fallback: '网页内存设置保存未完成' });
+    }
   });
+  dom.refreshBrowserResources.addEventListener("click", () => void refreshBrowserResources());
+  document.addEventListener("visibilitychange", syncBrowserResourcePolling);
   dom.planAddTaskButton.addEventListener("click", () => {
     if (currentTaskView === "timeline") openTimelineEventModal();
     else if (currentTaskView === "habits") openHabitModal();
@@ -10285,36 +11960,27 @@ function bindEvents() {
   dom.habitTargetType?.addEventListener("change", syncHabitTargetFields);
   dom.habitForm?.addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (dom.habitModal.getAttribute("aria-busy") === "true") return;
     const payload = habitFormPayload();
     if (!payload.name || !payload.startDate) return;
-    const submit = dom.habitForm.querySelector('button[type="submit"]');
-    submit.disabled = true;
-    try {
-      const snapshot = payload.id
-        ? await window.siteNest.updateHabit(payload)
-        : await window.siteNest.addHabit(payload);
-      applyHabitSnapshot(snapshot);
-      closeModal(dom.habitModal);
-      showToast(payload.id ? "长期目标已更新" : "长期目标已创建", payload.name);
-    } catch (error) {
-      showToast("无法保存长期目标", error?.message || "请检查目标内容", "error");
-    } finally {
-      submit.disabled = false;
-    }
+    await runRecordFormOperation(dom.habitModal, dom.habitForm, {
+      label: "长期目标", write: () => payload.id ? window.siteNest.updateHabit(payload) : window.siteNest.addHabit(payload),
+      written: snapshot => { dom.habitId.value = snapshot.habit?.id || payload.id || ""; },
+      apply: applyHabitSnapshot, title: payload.id ? "长期目标已更新" : "长期目标已创建", detail: payload.name,
+    });
   });
   dom.deleteHabitButton?.addEventListener("click", async () => {
+    if (dom.habitModal.getAttribute("aria-busy") === "true") return;
     const habit = habitForId(dom.habitId.value);
     if (!habit || !window.confirm(`删除长期目标“${habit.name}”？历史打卡与坚持星会保留，可通过数据恢复。`)) return;
-    try {
-      applyHabitSnapshot(await window.siteNest.deleteHabit(habit.id));
-      closeModal(dom.habitModal);
-      showToast("长期目标已删除", habit.name);
-    } catch (error) {
-      showToast("无法删除长期目标", error?.message || "请稍后重试", "error");
-    }
+    await runRecordFormOperation(dom.habitModal, dom.habitForm, {
+      label: "长期目标", removing: true, write: () => window.siteNest.deleteHabit(habit.id),
+      apply: applyHabitSnapshot, title: "长期目标已删除", detail: habit.name,
+    });
   });
   dom.habitCheckInForm?.addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (dom.habitCheckInModal.getAttribute("aria-busy") === "true") return;
     const habit = habitForId(dom.habitCheckInHabitId.value);
     if (!habit) return;
     const payload = {
@@ -10324,29 +11990,23 @@ function bindEvents() {
       state: dom.habitCheckInState.value,
       note: dom.habitCheckInNote.value,
     };
-    const submit = dom.habitCheckInForm.querySelector('button[type="submit"]');
-    submit.disabled = true;
-    try {
-      applyHabitSnapshot(await window.siteNest.upsertHabitCheckIn(payload));
-      closeModal(dom.habitCheckInModal);
-      showToast("打卡已保存", `${habit.name} · ${payload.localDate}`);
-    } catch (error) {
-      showToast("无法保存打卡", error?.message || "该日期可能不是计划日", "error");
-    } finally {
-      submit.disabled = false;
-    }
+    ++habitCheckInOpenRequest;
+    await runRecordFormOperation(dom.habitCheckInModal, dom.habitCheckInForm, {
+      label: "打卡", write: () => window.siteNest.upsertHabitCheckIn(payload),
+      written: snapshot => { dom.habitCheckInDate.dataset.checkInId = snapshot.checkIn?.id || payload.id || ""; },
+      apply: applyHabitSnapshot, title: "打卡已保存", detail: `${habit.name} · ${payload.localDate}`,
+    });
   });
   dom.deleteHabitCheckInButton?.addEventListener("click", async () => {
+    if (dom.habitCheckInModal.getAttribute("aria-busy") === "true") return;
     const checkInId = dom.habitCheckInDate.dataset.checkInId;
     const habit = habitForId(dom.habitCheckInHabitId.value);
     if (!checkInId || !habit || !window.confirm(`撤销 ${dom.habitCheckInDate.value} 的打卡？对应坚持星也会撤销。`)) return;
-    try {
-      applyHabitSnapshot(await window.siteNest.deleteHabitCheckIn(checkInId));
-      closeModal(dom.habitCheckInModal);
-      showToast("打卡已撤销", habit.name);
-    } catch (error) {
-      showToast("无法撤销打卡", error?.message || "请稍后重试", "error");
-    }
+    ++habitCheckInOpenRequest;
+    await runRecordFormOperation(dom.habitCheckInModal, dom.habitCheckInForm, {
+      label: "打卡", removing: true, write: () => window.siteNest.deleteHabitCheckIn(checkInId),
+      apply: applyHabitSnapshot, title: "打卡已撤销", detail: habit.name,
+    });
   });
   dom.timelineAddButton.addEventListener("click", () => openTimelineEventModal());
   dom.timelineYearInput.addEventListener("change", () => void setTimelineYear(dom.timelineYearInput.value));
@@ -10392,53 +12052,64 @@ function bindEvents() {
     void setTimelineTrackView({ selectedMonth, scope: "month" });
   });
   dom.timelineMonthNav.addEventListener("click", (event) => {
+    if (timelineMonthNavSuppressClick && event.detail !== 0) {
+      timelineMonthNavSuppressClick = false;
+      return;
+    }
     const button = event.target.closest("[data-timeline-month]");
     if (!button) return;
     void setTimelineTrackView({ selectedMonth: Number(button.dataset.timelineMonth), scope: "month" });
   });
   dom.timelineMonthNav.addEventListener("pointerdown", (event) => {
-    timelineMonthNavDrag = { pointerId: event.pointerId, x: event.clientX, scrollLeft: dom.timelineMonthNav.scrollLeft };
-    dom.timelineMonthNav.classList.add("is-dragging");
-    dom.timelineMonthNav.setPointerCapture?.(event.pointerId);
+    timelineMonthNavSuppressClick = false;
+    if (event.button !== 0 || event.isPrimary === false || event.pointerType === "touch") return;
+    timelineMonthNavDrag = { pointerId: event.pointerId, x: event.clientX, scrollLeft: dom.timelineMonthNav.scrollLeft, dragging: false };
   });
   dom.timelineMonthNav.addEventListener("pointermove", (event) => {
     if (!timelineMonthNavDrag || timelineMonthNavDrag.pointerId !== event.pointerId) return;
-    dom.timelineMonthNav.scrollLeft = timelineMonthNavDrag.scrollLeft - (event.clientX - timelineMonthNavDrag.x);
+    const delta = event.clientX - timelineMonthNavDrag.x;
+    if (!timelineMonthNavDrag.dragging) {
+      if (Math.abs(delta) < 6) return;
+      timelineMonthNavDrag.dragging = true;
+      timelineMonthNavSuppressClick = true;
+      dom.timelineMonthNav.classList.add("is-dragging");
+      // Capturing on pointerdown retargets an ordinary button click to the nav.
+      // Capture only once the gesture is actually a drag.
+      dom.timelineMonthNav.setPointerCapture?.(event.pointerId);
+    }
+    dom.timelineMonthNav.scrollLeft = timelineMonthNavDrag.scrollLeft - delta;
   });
-  const endTimelineMonthDrag = () => {
+  const endTimelineMonthDrag = (event) => {
+    if (!timelineMonthNavDrag || timelineMonthNavDrag.pointerId !== event.pointerId) return;
     timelineMonthNavDrag = null;
     dom.timelineMonthNav.classList.remove("is-dragging");
+    if (dom.timelineMonthNav.hasPointerCapture?.(event.pointerId)) dom.timelineMonthNav.releasePointerCapture(event.pointerId);
   };
-  dom.timelineMonthNav.addEventListener("pointerup", endTimelineMonthDrag);
-  dom.timelineMonthNav.addEventListener("pointercancel", endTimelineMonthDrag);
+  window.addEventListener("pointerup", endTimelineMonthDrag);
+  window.addEventListener("pointercancel", endTimelineMonthDrag);
+  dom.timelineMonthNav.addEventListener("lostpointercapture", endTimelineMonthDrag);
   dom.timelineDatePrecision.addEventListener("change", () => {
     const precision = dom.timelineDatePrecision.value;
     configureTimelineDateInput(dom.timelineStartDate, precision);
     configureTimelineDateInput(dom.timelineEndDate, precision);
+    syncTimelineDateFields();
   });
+  dom.timelineStartDate.addEventListener("input", syncTimelineDateFields);
+  dom.timelineEndDate.addEventListener("input", syncTimelineDateFields);
   dom.timelineOngoing.addEventListener("change", () => {
-    dom.timelineEndDate.disabled = dom.timelineOngoing.checked;
     if (dom.timelineOngoing.checked) dom.timelineEndDate.value = "";
+    syncTimelineDateFields();
   });
   dom.timelineEventForm.addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (dom.timelineEventModal.getAttribute("aria-busy") === "true") return;
     const payload = timelineEventFormPayload();
     if (!payload.title || !payload.startDate) return;
-    const submit = dom.timelineEventForm.querySelector('button[type="submit"]');
-    submit.disabled = true;
-    try {
-      const snapshot = payload.id
-        ? await window.siteNest.updateTimelineEvent(payload)
-        : await window.siteNest.addTimelineEvent(payload);
-      timelineFocusEventId = snapshot.event?.id || payload.id || null;
-      applyTimelineSnapshot(snapshot);
-      closeModal(dom.timelineEventModal);
-      showToast(payload.id ? "时间轴记录已更新" : "时间轴记录已添加", payload.title);
-    } catch (error) {
-      showToast("无法保存时间轴记录", error?.message || "请检查标题和日期", "error");
-    } finally {
-      submit.disabled = false;
-    }
+    await runRecordFormOperation(dom.timelineEventModal, dom.timelineEventForm, {
+      label: "时间轴记录", write: () => payload.id ? window.siteNest.updateTimelineEvent(payload) : window.siteNest.addTimelineEvent(payload),
+      written: snapshot => { timelineFocusEventId = snapshot.event?.id || payload.id || null; dom.timelineEventId.value = timelineFocusEventId || ""; },
+      apply: applyTimelineSnapshot, title: payload.id ? "时间轴记录已更新" : "时间轴记录已添加", detail: payload.title,
+    });
   });
   dom.timelineDetailScrim.addEventListener("click", closeTimelineDetail);
   dom.timelineDetailClose.addEventListener("click", closeTimelineDetail);
@@ -10447,30 +12118,24 @@ function bindEvents() {
     if (current) openTimelineEventModal(current);
   });
   dom.timelineDetailDelete.addEventListener("click", async () => {
+    if (dom.timelineEventModal.getAttribute("aria-busy") === "true") return;
     const current = timelineEventForId(activeTimelineDetailId);
     if (!current || !window.confirm(`删除时间轴记录“${current.title}”？`)) return;
-    try {
-      const snapshot = await window.siteNest.deleteTimelineEvent(current.id);
-      timelineFocusEventId = null;
-      closeTimelineDetail();
-      applyTimelineSnapshot(snapshot);
-      showToast("时间轴记录已删除", current.title);
-    } catch (error) {
-      showToast("无法删除时间轴记录", error?.message || "请稍后重试", "error");
-    }
+    await runRecordFormOperation(dom.timelineEventModal, dom.timelineEventForm, {
+      label: "时间轴记录", removing: true, close: false, write: () => window.siteNest.deleteTimelineEvent(current.id),
+      written: () => { timelineFocusEventId = null; closeTimelineDetail(); },
+      apply: applyTimelineSnapshot, title: "时间轴记录已删除", detail: current.title,
+    });
   });
   dom.deleteTimelineEventButton.addEventListener("click", async () => {
+    if (dom.timelineEventModal.getAttribute("aria-busy") === "true") return;
     const current = timelineEventForId(dom.timelineEventId.value);
     if (!current || !window.confirm(`删除时间轴记录“${current.title}”？`)) return;
-    try {
-      const snapshot = await window.siteNest.deleteTimelineEvent(current.id);
-      timelineFocusEventId = null;
-      applyTimelineSnapshot(snapshot);
-      closeModal(dom.timelineEventModal);
-      showToast("时间轴记录已删除", current.title);
-    } catch (error) {
-      showToast("无法删除时间轴记录", error?.message || "请稍后重试", "error");
-    }
+    await runRecordFormOperation(dom.timelineEventModal, dom.timelineEventForm, {
+      label: "时间轴记录", removing: true, write: () => window.siteNest.deleteTimelineEvent(current.id),
+      written: () => { timelineFocusEventId = null; },
+      apply: applyTimelineSnapshot, title: "时间轴记录已删除", detail: current.title,
+    });
   });
   dom.timelineReviewButton.addEventListener("click", showTimelineReview);
   dom.timelineCopyReview.addEventListener("click", async () => {
@@ -10544,9 +12209,24 @@ function bindEvents() {
     if (task) openTaskModal(task);
   });
   dom.taskDetailDelete.addEventListener("click", () => void deleteTaskWithConfirmation(taskForId(activeTaskDetailId)));
-  dom.taskDetailStatusAction.addEventListener("click", () => {
+  dom.taskDetailStatusAction.addEventListener("click", async () => {
     const task = taskForId(activeTaskDetailId);
-    if (task) void setTaskCompleted(task, task.status !== "done");
+    if (!task) return;
+    if (task.recurrence?.frequency && task.recurrence.frequency !== "none" && !["done", "cancelled"].includes(task.status)) {
+      if (!activeTaskOccurrenceAt) return;
+      dom.taskDetailStatusAction.disabled = true;
+      try {
+        applyTaskSnapshot(await window.siteNest.setTaskOccurrence(task.id, activeTaskOccurrenceAt, !task.completedOccurrences?.[activeTaskOccurrenceAt]));
+        showToast("本次日程已更新", "其他日期与重复提醒不受影响");
+      } catch (error) { showToast("无法更新本次日程", error?.message || "请重试", "error"); }
+      finally { renderTaskDetail(); }
+    } else void setTaskCompleted(task, task.status !== "done");
+  });
+  document.getElementById("taskDetailSeriesAction").addEventListener("click", async () => {
+    const task = taskForId(activeTaskDetailId);
+    if (!task || !window.confirm("结束整个重复系列？后续日期将不再提醒。仅完成今天请使用“完成本次”。")) return;
+    try { applyTaskSnapshot(await window.siteNest.setTaskStatus(task.id, "done")); }
+    catch (error) { showToast("无法结束系列", error?.message || "请重试", "error"); }
   });
   dom.taskDetailTimeline.addEventListener("click", () => {
     const task = taskForId(activeTaskDetailId);
@@ -10557,10 +12237,28 @@ function bindEvents() {
   });
   window.addEventListener("resize", () => {
     positionTaskDetail();
-    positionAnchoredDetail(dom.timelineDetailCard, dom.timelineDetailLayer, activeTimelineDetailAnchor);
+    positionTimelineDetail();
   });
+  let timelineResizeFrame = 0;
+  const timelineResizeObserver = new ResizeObserver(() => {
+    if (currentRoute !== 'plan' || currentTaskView !== 'timeline' || timelineState.settings.viewMode === 'list') return;
+    const expected = Math.round(Math.max(620, dom.timelineCanvas.clientWidth - 2) * (Number(timelineTrackView().zoom) || 1));
+    if (Math.abs(Number(dom.timelineCanvas.querySelector('svg')?.getAttribute('width')) - expected) <= 1) return;
+    cancelAnimationFrame(timelineResizeFrame);
+    timelineResizeFrame = requestAnimationFrame(() => {
+      if (currentRoute !== 'plan' || currentTaskView !== 'timeline' || timelineState.settings.viewMode === 'list') return;
+      const detailId = activeTimelineDetailId;
+      renderTimelineCanvas(filteredTimelineEvents());
+      if (detailId) {
+        const anchor = [...dom.timelineCanvas.querySelectorAll('.timeline-waveform-node')].find(node => node.dataset.timelineEventId === detailId);
+        if (anchor) openTimelineEventDetail(timelineEventForId(detailId), anchor);
+      }
+    });
+  });
+  timelineResizeObserver.observe(dom.timelineCanvas);
   dom.taskForm.addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (dom.taskModal.getAttribute("aria-busy") === "true") return;
     let payload;
     try {
       payload = taskFormPayload();
@@ -10569,27 +12267,19 @@ function bindEvents() {
       showToast("无法保存日程", error?.message || "请检查日程内容", "error");
       return;
     }
-    const submit = dom.taskForm.querySelector('button[type="submit"]');
-    submit.disabled = true;
-    try {
-      const result = payload.id
-        ? await window.siteNest.updateTask(payload)
-        : await window.siteNest.addTask(payload);
-      applyTaskSnapshot(result);
-      closeModal(dom.taskModal);
-      showToast(payload.id ? "日程已更新" : "日程已创建", payload.title);
-    } catch (error) {
-      showToast("无法保存日程", error?.message || "请检查日程内容", "error");
-    } finally {
-      submit.disabled = false;
-    }
+    await runRecordFormOperation(dom.taskModal, dom.taskForm, {
+      label: "日程", write: () => payload.id ? window.siteNest.updateTask(payload) : window.siteNest.addTask(payload),
+      written: result => { dom.taskId.value = result.task?.id || payload.id || ""; },
+      apply: applyTaskSnapshot, title: payload.id ? "日程已更新" : "日程已创建", detail: payload.title,
+    });
   });
   dom.deleteTaskButton.addEventListener("click", async () => {
     const task = taskForId(dom.taskId.value);
     await deleteTaskWithConfirmation(task, { closeModal: true });
   });
   dom.saveCompanionSettings.addEventListener("click", async () => {
-    dom.saveCompanionSettings.disabled = true;
+    const feedback = settingsFormActions.get('companion');
+    if (!feedback.begin()) return;
     const current = appState.uiSettings?.companion || {};
     const companion = {
       ...current,
@@ -10616,17 +12306,21 @@ function bindEvents() {
       const result = await window.siteNest.updateUiSettings({ companion });
       appState = result.state || { ...appState, uiSettings: result.uiSettings };
       companionMemoryView = null;
-      renderCompanionSettings();
+      renderCompanionSettings(true);
       renderCompanionShell();
-      renderCompanionRuntime(await window.siteNest.getCompanionRuntime());
-      companionWeather = await window.siteNest.getCompanionWeather();
-      renderCompanionWeather(companionWeather);
+      feedback.saved();
       showToast("小序设置已保存", companion.enabled ? "小序已启用" : "小序已停用");
+      // These reads refresh indicators only; failure cannot undo a persisted save.
+      void Promise.allSettled([
+        window.siteNest.getCompanionRuntime().then(renderCompanionRuntime),
+        window.siteNest.getCompanionWeather().then(weather => { companionWeather = weather; renderCompanionWeather(weather); }),
+      ]);
     } catch (error) {
-      showToast("无法保存小序设置", error?.message || "请稍后重试", "error");
-    } finally { dom.saveCompanionSettings.disabled = false; }
+      feedback.failed(error, { fallback: '小序设置保存未完成' });
+    }
   });
   dom.clearCompanionMemory.addEventListener("click", async () => {
+    if (!window.confirm("清除全部 AI 对话、未发送草稿与长期记忆？草稿仅从本机清除；开启同步时，对话和长期记忆的删除也会同步到其他电脑。")) return;
     dom.clearCompanionMemory.disabled = true;
     try {
       const result = await window.siteNest.clearCompanionMemory();
@@ -10634,14 +12328,15 @@ function bindEvents() {
       appState = result.state || appState;
       companionMemoryView = result.memory || null;
       renderCompanionSettings();
-      showToast("AI 对话与记忆已清除", "本机记录已删除，云端删除会在下次同步时传播");
+      showToast("AI 对话、草稿与记忆已清除", "本机草稿已清除；对话与长期记忆的云端删除会在下次同步时传播");
     } catch (error) {
       renderCompanionSettings();
       showToast("无法清除对话记忆", error?.message || "请稍后重试", "error");
     }
   });
   dom.saveTaskSettingsButton.addEventListener("click", async () => {
-    dom.saveTaskSettingsButton.disabled = true;
+    const feedback = settingsFormActions.get('notifications');
+    if (!feedback.begin()) return;
     try {
       const result = await window.siteNest.updateTaskSettings({
         remindersEnabled: dom.taskRemindersEnabled.checked,
@@ -10656,17 +12351,17 @@ function bindEvents() {
         },
       });
       applyTaskSnapshot(result);
+      renderTaskSettings(true);
+      feedback.saved();
       showToast("通知设置已保存", result.settings.trayOnClose ? "关闭窗口后将驻留托盘" : "关闭窗口将完全退出");
     } catch (error) {
-      showToast("无法保存通知设置", error?.message || "请稍后重试", "error");
-    } finally {
-      dom.saveTaskSettingsButton.disabled = false;
+      feedback.failed(error, { fallback: '通知设置保存未完成' });
     }
   });
   dom.translationConfigForm.addEventListener("submit", async (event) => {
     event.preventDefault();
-    const submit = event.submitter || dom.translationConfigForm.querySelector('button[type="submit"]');
-    if (submit) submit.disabled = true;
+    const feedback = settingsFormActions.get('translation');
+    if (!feedback.begin()) return;
     try {
       translationStatusCache = await window.siteNest.configureTranslation(translationFormPayload());
       if (translationStatusCache?.settings) {
@@ -10674,15 +12369,15 @@ function bindEvents() {
       }
       dom.translationApiKey.value = "";
       dirtySettingsPanels.delete("translation");
-      renderTranslationSettings();
+      renderTranslationSettings(true);
+      feedback.saved();
       showToast("DeepSeek 配置已安全保存", translationStatusCache.configured ? "翻译与划词查询已可用" : "仍需填写 API Key");
     } catch (error) {
-      showToast("无法保存翻译配置", error?.message || "请检查配置", "error");
-    } finally {
-      if (submit) submit.disabled = false;
+      feedback.failed(error, { fallback: '翻译配置保存未完成', nextStep: '检查地址、模型与密钥后点击“重试保存”。' });
     }
   });
   dom.testTranslationButton.addEventListener("click", async () => {
+    if (settingsFormActions.get('translation')?.isBusy) return;
     dom.testTranslationButton.disabled = true;
     dom.testTranslationButton.textContent = "正在测试…";
     try {
@@ -10696,6 +12391,10 @@ function bindEvents() {
     }
   });
   dom.clearTranslationKeyButton.addEventListener("click", async () => {
+    const feedback = settingsFormActions.get('translation');
+    if (feedback.isBusy) return;
+    if (feedback.isDirty) { showToast('请先保存或取消当前修改', '当前输入会保留；完成后再清除已保存的密钥'); return; }
+    if (!feedback.begin()) return;
     try {
       translationStatusCache = await window.siteNest.configureTranslation({
         ...translationFormPayload(),
@@ -10704,10 +12403,11 @@ function bindEvents() {
       });
       dom.translationApiKey.value = "";
       dirtySettingsPanels.delete("translation");
-      renderTranslationSettings();
+      renderTranslationSettings(true);
+      feedback.saved('密钥已清除');
       showToast("翻译密钥已清除", "安全存储中的 API Key 已删除");
     } catch (error) {
-      showToast("无法清除翻译密钥", error?.message || "请稍后重试", "error");
+      feedback.failed(error, { fallback: '清除密钥未完成', nextStep: '请重新点击“清除密钥”。', retryLabel: false });
     }
   });
   dom.googleSyncCard.addEventListener("click", () => {
@@ -10723,9 +12423,9 @@ function bindEvents() {
     setGoogleSyncPopoverOpen(false, { focusCard: true });
   });
   dom.googleSignInButton.addEventListener("click", () => {
-    if (googleSyncState.configured) void runGoogleSyncAction("sign-in");
-    else void importGoogleOAuthAndSignIn();
+    void runGoogleSyncAction("sign-in");
   });
+  document.getElementById("googleImportClientButton").addEventListener("click", () => void importGoogleOAuthAndSignIn());
   dom.googleSyncNowButton.addEventListener("click", () => void runGoogleSyncAction("sync"));
   dom.googleRestoreButton.addEventListener("click", () => void runGoogleSyncAction("restore"));
   dom.googleTestConnectionButton.addEventListener("click", () => void runGoogleSyncAction("test"));
@@ -10771,13 +12471,11 @@ function bindEvents() {
       showToast("请先选择分类", "选择一个快捷键分类后再恢复该分类默认值");
       return;
     }
-    shortcutSnapshot = await window.siteNest.resetShortcuts({ platform: shortcutSnapshot.platform, category });
-    renderShortcuts();
+    await saveShortcutChange({ kind: 'reset', options: { category } });
   });
   dom.resetAllShortcuts?.addEventListener("click", async () => {
     if (!window.confirm("恢复当前平台的全部默认快捷键？\n\n所有自定义组合和禁用状态都会被清除。")) return;
-    shortcutSnapshot = await window.siteNest.resetShortcuts({ platform: shortcutSnapshot.platform });
-    renderShortcuts();
+    await saveShortcutChange({ kind: 'reset', options: {} });
   });
   dom.workConnectorSettings.addEventListener("click", () => navigateTo("settings?section=connections&panel=zoho"));
   dom.workRefreshTickets.addEventListener("click", () => {
@@ -10802,13 +12500,13 @@ function bindEvents() {
     const groupId = dom.tabGroupId.value;
     const name = dom.tabGroupName.value.trim();
     if (!name) return;
+    const actions = tabGroupFormActions();
+    if (!actions.begin()) return;
+    const input = { name, colorKey: dom.tabGroupColor.value, iconKey: dom.tabGroupIcon.value };
+    let savedResult = null;
     try {
       if (groupId) {
-        commitTabOrganizationResult(await window.siteNest.updateTabGroup(groupId, {
-          name,
-          colorKey: dom.tabGroupColor.value,
-          iconKey: dom.tabGroupIcon.value,
-        }));
+        savedResult = await window.siteNest.updateTabGroup(groupId, input);
       } else {
         let tabIds = [];
         try {
@@ -10816,18 +12514,28 @@ function bindEvents() {
         } catch {
           tabIds = [];
         }
-        commitTabOrganizationResult(await window.siteNest.createTabGroup({
+        savedResult = await window.siteNest.createTabGroup({
           workspaceId: dom.tabGroupWorkspaceId.value || activeWorkspaceId(),
-          name,
-          colorKey: dom.tabGroupColor.value,
-          iconKey: dom.tabGroupIcon.value,
+          ...input,
           tabIds,
-        }));
+        });
       }
+      // A successful write must never be offered as another create operation,
+      // even if applying the returned browser snapshot subsequently fails.
+      dom.tabGroupId.value = savedResult.group?.id || groupId;
+      commitTabOrganizationResult(savedResult);
+      actions.saved("分组已保存");
       closeModal(dom.tabGroupModal);
       showToast(groupId ? "页签组已更新" : "页签组已创建", "网页不会重新加载");
     } catch (error) {
-      showToast("无法保存页签组", error?.message || "请稍后重试", "error");
+      if (savedResult) {
+        actions.saved("页签组已保存 · 显示待刷新");
+        closeModal(dom.tabGroupModal);
+        showToast("页签组已保存", "界面暂未刷新。无需再次保存，可重新打开网页列表查看。", "error");
+      } else {
+        actions.failed(error, { fallback: "页签组保存未完成", retained: "名称、颜色和图标已保留", nextStep: "请点击“重试保存”" });
+        showToast("无法保存页签组", error?.message || "请稍后重试", "error");
+      }
     }
   });
   dom.duplicateTabsForm.addEventListener("submit", async (event) => {
@@ -10860,12 +12568,15 @@ function bindEvents() {
 
   document.querySelectorAll(".modal-backdrop").forEach((modal) => {
     modal.addEventListener("mousedown", (event) => {
-      if (event.target === modal) closeModal(modal);
+      if (event.target === modal) void window.QiyeModals.requestClose(modal);
     });
   });
 
   ["heroAddSiteButton", "pageAddSiteButton"].forEach((id) =>
-    document.getElementById(id).addEventListener("click", openAddSiteModal),
+    document.getElementById(id).addEventListener("click", () => {
+      if (id === "pageAddSiteButton" && window.QiyeChromeBookmarkSites?.create(false)) return;
+      openAddSiteModal();
+    }),
   );
   ["workAddSiteButton", "workQuickAddSite"].forEach((id) =>
     document.getElementById(id).addEventListener("click", () =>
@@ -10902,7 +12613,7 @@ function bindEvents() {
   });
   dom.workGlobalSearch.addEventListener("input", renderWorkSearchResults);
   dom.workGlobalSearch.addEventListener("keydown", (event) => {
-    if (event.key !== "Enter" || !dom.workGlobalSearch.value.trim()) return;
+    if (event.key !== "Enter" || window.QiyeInputGuard.isComposing(event) || !dom.workGlobalSearch.value.trim()) return;
     event.preventDefault();
     openGlobalSearchPalette(dom.workGlobalSearch.value.trim());
   });
@@ -10931,48 +12642,104 @@ function bindEvents() {
     void window.siteNest.openBrowserExtensionsFolder().catch((error) =>
       showToast("无法打开扩展目录", error?.message || "请稍后重试", "error")));
   dom.openCreatedUserScript.addEventListener("click", () => openUserScriptInstall("createdInApp"));
+  userScriptLibrary = window.QiyeUserScriptLibrary?.mount({ getScripts: () => userScriptState.scripts,
+    getTags: () => activeContentTags(), onChange: () => renderUserScripts() });
+  userScriptSettings = window.QiyeUserScriptSettings?.mount({ api: window.siteNest, getCurrentUrl: () => browserSnapshot.url || "",
+    openModal, closeModal, onSnapshot: applyUserScriptSnapshot, onNotice: message => showToast("脚本设置", message),
+    onError: error => showToast("脚本设置未完成", error?.message || "请重试", "error") });
+  userScriptEditor = window.QiyeUserScriptEditor?.mount({ api: window.siteNest, openModal, closeModal,
+    onReview: review => renderUserScriptReview(review, () => userScriptEditor.open(review.updateOf)),
+    onError: error => showToast("脚本编辑未完成", error?.message || "请重试", "error") });
+  userScriptDiagnostics = window.QiyeUserScriptDiagnostics?.mount({ api: window.siteNest, getScripts: () => userScriptState.scripts,
+    onFilterChange: () => { userScriptLogLimit = 30; renderUserScriptExecutions(); }, onSnapshot: applyUserScriptSnapshot,
+    onNotice: message => showToast("脚本状态已更新", message), onError: error => showToast("脚本操作未完成", error?.message || "请重试", "error") });
+  document.getElementById("openUserScriptDiagnostics").addEventListener("click", () => {
+    navigateTo("automations:scripts"); userScriptDiagnostics?.refresh();
+  });
   dom.openPastedUserScript.addEventListener("click", () => openUserScriptInstall("pasted"));
   dom.openRemoteUserScript.addEventListener("click", () => openUserScriptInstall("remoteUrl"));
   dom.importUserScriptFile.addEventListener("click", async () => {
     dom.importUserScriptFile.disabled = true;
     try {
       const review = await window.siteNest.reviewLocalUserScriptFile();
-      if (review) renderUserScriptReview(review);
+      if (review) renderUserScriptReview(review, () => dom.importUserScriptFile.click());
     } catch (error) { showToast("无法读取本地脚本", error?.message || "请检查文件", "error"); }
     finally { dom.importUserScriptFile.disabled = false; }
   });
   dom.userScriptInstallForm.addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (userScriptInstallRequest || !dom.userScriptInstallModal.classList.contains("is-open")) return;
     const submit = event.submitter || dom.userScriptInstallForm.querySelector('button[type="submit"]');
+    const request = { submit, type: dom.userScriptInstallType.value, source: dom.userScriptSourceCode.value, url: dom.userScriptRemoteUrl.value.trim() };
+    userScriptInstallRequest = request;
     submit.disabled = true;
     try {
-      const type = dom.userScriptInstallType.value;
-      const review = type === "remoteUrl"
-        ? await window.siteNest.reviewRemoteUserScript(dom.userScriptRemoteUrl.value.trim())
-        : type === "createdInApp"
-          ? await window.siteNest.reviewCreatedUserScript(dom.userScriptSourceCode.value)
-          : await window.siteNest.reviewPastedUserScript(dom.userScriptSourceCode.value);
-      closeModal(dom.userScriptInstallModal);
-      renderUserScriptReview(review);
-    } catch (error) { showToast("脚本检查失败", error?.message || "请检查 metadata 和来源", "error"); }
-    finally { submit.disabled = false; }
+      const review = await requestUserScriptSource(requestId => request.type === "remoteUrl"
+        ? window.siteNest.reviewRemoteUserScript(request.url, { requestId })
+        : request.type === "createdInApp"
+          ? window.siteNest.reviewCreatedUserScript(request.source)
+          : window.siteNest.reviewPastedUserScript(request.source), true, request.type === "remoteUrl");
+      if (userScriptInstallRequest !== request || !dom.userScriptInstallModal.classList.contains("is-open")) return;
+      if (request.type !== dom.userScriptInstallType.value || (request.type === "remoteUrl"
+        ? request.url !== dom.userScriptRemoteUrl.value.trim() : request.source !== dom.userScriptSourceCode.value)) {
+        showToast("输入已变化", "当前输入已保留，请重新检查后再安装");
+        return;
+      }
+      if (review) {
+        closeModal(dom.userScriptInstallModal, false);
+        renderUserScriptReview(review, () => {
+          openUserScriptInstall(request.type);
+          dom.userScriptSourceCode.value = request.source; dom.userScriptRemoteUrl.value = request.url;
+        });
+      }
+    } catch (error) { if (userScriptInstallRequest === request) showToast("脚本检查失败", error?.message || "请检查 metadata 和来源", "error"); }
+    finally { if (userScriptInstallRequest === request) { userScriptInstallRequest = null; submit.disabled = false; } }
+  });
+  dom.userScriptInstallForm.addEventListener("input", () => {
+    if (!userScriptInstallRequest) return;
+    invalidateUserScriptInstallRequest();
+    showToast("输入已变化", "已取消上次检查，当前输入已保留");
   });
   dom.confirmUserScriptPermissions.addEventListener("change", () => {
+    if (userScriptReviewConfirmBusy) return;
     const compatible = pendingUserScriptReview?.compatibility?.compatible === true;
     const needsChange = !pendingUserScriptReview?.updateOf || pendingUserScriptReview?.changed !== false;
-    dom.confirmUserScriptInstall.disabled = !dom.confirmUserScriptPermissions.checked || !compatible || !needsChange;
+    dom.confirmUserScriptInstall.disabled = userScriptReviewNeedsCheck || !pendingUserScriptReview?.reviewToken || !dom.confirmUserScriptPermissions.checked || !compatible || !needsChange;
   });
   dom.confirmUserScriptInstall.addEventListener("click", async () => {
-    if (!pendingUserScriptReview?.reviewToken || !dom.confirmUserScriptPermissions.checked) return;
-    dom.confirmUserScriptInstall.disabled = true;
+    if (userScriptReviewConfirmBusy || userScriptReviewNeedsCheck || !pendingUserScriptReview?.reviewToken || !dom.confirmUserScriptPermissions.checked
+      || !dom.userScriptReviewModal.classList.contains("is-open") || pendingUserScriptReview.compatibility?.compatible !== true) return;
+    const actions = userScriptReviewActions(); if (!actions.begin()) return;
+    userScriptReviewConfirmBusy = true;
+    const review = pendingUserScriptReview;
+    let savedResult = null;
     try {
-      const result = await window.siteNest.confirmUserScriptInstall(pendingUserScriptReview.reviewToken);
-      applyUserScriptSnapshot(result);
-      closeModal(dom.userScriptReviewModal);
-      showToast(pendingUserScriptReview.updateOf ? "脚本已更新" : "脚本已安装并保持停用", result.installed?.name || "用户脚本");
-      pendingUserScriptReview = null;
-    } catch (error) { showToast("无法安装脚本", error?.message || "请重新检查", "error"); }
-    finally { dom.confirmUserScriptInstall.disabled = false; }
+      savedResult = await window.siteNest.confirmUserScriptInstall(review.reviewToken);
+      applyUserScriptSnapshot(savedResult);
+      await userScriptEditor?.reviewCommitted(review, savedResult);
+      actions.saved(review.updateOf ? "脚本已更新" : "脚本已安装并保持停用");
+      showToast(review.updateOf ? "脚本已更新" : "脚本已安装并保持停用", savedResult.warning || (review.updateOf ? "刷新匹配网页后使用新版本" : savedResult.installed?.name || "用户脚本"));
+    } catch (error) {
+      if (savedResult) {
+        actions.saved("脚本已保存 · 显示待刷新");
+        showToast("脚本已保存", "界面暂未刷新，无需重复安装。请重新打开脚本列表查看。", "error");
+      } else {
+        // The main process consumes review tokens before writing. An error is
+        // not permission to reuse the token or skip a fresh explicit review.
+        userScriptReviewNeedsCheck = true;
+        dom.confirmUserScriptPermissions.checked = false;
+        actions.failed(error, { fallback: "安装未完成", retained: "本次审核内容已保留", nextStep: pendingUserScriptReviewRetry ? "请点击“重新检查”，核对后重新勾选确认。" : "请关闭此窗口，从原入口重新检查后再确认。", retryLabel: false });
+        document.getElementById("retryUserScriptReview").hidden = !pendingUserScriptReviewRetry;
+        dom.confirmUserScriptPermissions.disabled = true;
+      }
+    } finally {
+      userScriptReviewConfirmBusy = false;
+      dom.confirmUserScriptInstall.disabled = true;
+      if (savedResult) {
+        pendingUserScriptReview = null; pendingUserScriptReviewRetry = null; userScriptReviewNeedsCheck = false;
+        closeModal(dom.userScriptReviewModal);
+      }
+    }
   });
   dom.runRestoreCopyScript.addEventListener("click", () => void runRestoreCopyScript());
   dom.scanPageResources.addEventListener("click", async () => {
@@ -10993,6 +12760,7 @@ function bindEvents() {
     finally { dom.detectNetworkResources.disabled = false; }
   });
   dom.refreshExecutionLogs.addEventListener("click", () => void loadExecutionLogs());
+  dom.deleteExecutionLogRange.addEventListener("click", () => void deleteExecutionLogRange());
   dom.executionLogStartDate.addEventListener("change", () => {
     executionLogStartDate = dom.executionLogStartDate.value;
     executionLogPage = 1;
@@ -11044,11 +12812,23 @@ function bindEvents() {
 
   dom.addSiteForm.addEventListener("submit", async (event) => {
     event.preventDefault();
-    const submit = dom.addSiteForm.querySelector('button[type="submit"]');
-    const formData = new FormData(dom.addSiteForm);
+    if (dom.addSiteModal.getAttribute("aria-busy") === "true") return;
+    const onlySave = event.submitter?.id === "siteSaveOnlyButton" ||
+      (siteFormRetryOnlySave && dom.siteFormSubmitText.textContent === "重试保存");
+    const actions = siteFormActions();
+    if (!actions.begin()) return;
+    const buttons = [...dom.addSiteForm.querySelectorAll('button[type="submit"]')];
     const editing = editingSiteId;
-    submit.disabled = true;
+    buttons.forEach(button => { button.disabled = true; });
+    dom.addSiteForm.inert = true;
+    dom.addSiteModal.setAttribute("aria-busy", "true");
+    document.getElementById("siteFormError").textContent = "";
+    let savedResult = null;
     try {
+      const draft = window.QiyeFormDrafts?.session(dom.addSiteModal);
+      await draft?.ready;
+      if (draft?.conflict || draft?.failed) throw new Error("请先处理表单上方的草稿提示，再保存站点");
+      const formData = new FormData(dom.addSiteForm);
       const input = {
         name: formData.get("name"),
         url: formData.get("url"),
@@ -11064,9 +12844,12 @@ function bindEvents() {
       const result = editing
         ? await window.siteNest.updateSite({ id: editing, ...input })
         : await window.siteNest.addSite(input);
+      savedResult = result;
       appState = result.state;
+      const draftCleared = await finishSavedFormDraft(dom.addSiteModal, "站点");
+      actions.saved(draftCleared ? "已保存" : "站点已保存 · 旧草稿待清理");
       renderAll();
-      closeModal(dom.addSiteModal, false);
+      closeModal(dom.addSiteModal, editing || onlySave);
       editingSiteId = null;
       if (editing) {
         showToast("站点已更新", result.site.name);
@@ -11075,12 +12858,30 @@ function bindEvents() {
           result.existed ? "这个网站已经在列表中" : "网站已添加",
           result.site.name,
         );
-        await openSite(result.site);
+        if (!onlySave) {
+          try { await openSite(result.site); }
+          catch (error) {
+            showToast("站点已保存，暂时无法打开", error, "error", {
+              retained: "站点已保存在我的站点中", nextStep: "请点击“重试打开”",
+              actionLabel: "重试打开", actionCallback: () => openSite(result.site),
+            });
+          }
+        }
       }
     } catch (error) {
-      showToast(editing ? "无法保存站点" : "无法添加网站", error?.message || "请检查网址格式", "error");
+      if (savedResult) {
+        actions.saved("站点已保存 · 显示未更新");
+        showToast("站点已保存", "页面未能刷新。请关闭当前表单后重新打开我的站点，无需再次保存。", "error");
+      } else {
+        siteFormRetryOnlySave = onlySave;
+        const details = { fallback: editing ? "站点保存未完成" : "站点添加未完成", retained: "当前输入已保留", nextStep: "请核对后点击“重试保存”" };
+        actions.failed(error, details);
+        document.getElementById("siteFormError").textContent = window.QiyeErrorFeedback.describe(error, details);
+      }
     } finally {
-      submit.disabled = false;
+      buttons.forEach(button => { button.disabled = false; });
+      dom.addSiteForm.inert = false;
+      dom.addSiteModal.removeAttribute("aria-busy");
     }
   });
 
@@ -11097,6 +12898,7 @@ function bindEvents() {
         ? urlInput.value
         : `https://${urlInput.value}`;
       nameInput.value = hostFromUrl(value);
+      nameInput.dispatchEvent(new Event("input", { bubbles: true }));
     } catch {
       // Let the main process return the precise validation message on submit.
     }
@@ -11146,25 +12948,83 @@ function bindEvents() {
     bookmarkRenderLimit += 100;
     renderBookmarks();
   });
-  dom.siteSearch.addEventListener("input", renderSiteLibrary);
-  document.getElementById("createSiteLibraryGroup").addEventListener("click", () => openSiteLibraryGroupEditor());
+  dom.siteSearch.addEventListener("input", changeSiteLibraryFilters);
+  document.querySelector("#sitesPage .page-scroll").addEventListener("scroll", () => siteLibraryContext?.capture(), { passive: true });
+  window.addEventListener("beforeunload", () => { void siteLibraryContext?.flush(); });
+  document.getElementById("recentlyClosedButton").addEventListener("click", openRecentlyClosedList);
+  siteLibrarySelectionController = window.QiyeSiteLibrarySelection?.mount({
+    root: document.querySelector('[data-page="sites"]'),
+    getContext: () => ({
+      workspaceId: activeWorkspaceId(),
+      allWorkspaces: dom.siteWorkspaceFilter.value === "all",
+      filterKey: JSON.stringify([activeWorkspaceId(), dom.siteSearch.value, dom.siteFilter.value, selectedSiteLibraryGroup]),
+      sites: filteredSites(), groups: siteLibrarySettings().groups,
+      chromeSelected: Boolean(window.QiyeChromeBookmarkSites?.isChromeGroup(selectedSiteLibraryGroup)),
+      chromeAvailable: Boolean(window.QiyeChromeBookmarkSites?.total()),
+    }),
+    onBatch: async (input) => applySiteLibraryEditResult(await window.siteNest.batchEditSites(input)),
+    onUndo: async () => {
+      if (!siteLibraryUndoRecord?.undoId) throw new Error("这次撤销已不可用，请刷新站点列表。");
+      return applySiteLibraryEditResult(await window.siteNest.undoSiteEdit(siteLibraryUndoRecord.undoId));
+    },
+    onConfirmDelete: ({ sites }) => confirmSiteLibraryDelete(sites),
+    onError: (error) => showToast("站点整理未完成", error?.message || "请稍后重试", "error"),
+  });
+  if (typeof window.siteNest.getSiteEditUndo === "function") {
+    void window.siteNest.getSiteEditUndo().then(({ undo }) => {
+      if (!siteLibraryUndoRecord) {
+        siteLibraryUndoRecord = undo;
+        siteLibrarySelectionController?.setUndo(undo);
+      }
+    }).catch(() => undefined);
+  }
+  window.QiyeSiteLibraryInteractions?.init({
+    root: document.querySelector(".site-library-layout"),
+    getSnapshot: () => appState,
+    onMove: async (input, focusAction) => {
+      const result = await window.siteNest.moveSite(input);
+      applySiteLibraryEditResult(result, focusAction?.current() ? { focusSnapshot: focusAction.saved, revealSiteId: input.siteId } : {});
+    },
+    onError: (error) => showToast("无法移动站点", error?.message || "请稍后重试", "error"),
+    onHandleClick: (siteId, handle) => {
+      const site = appState.sites.find((item) => item.id === siteId);
+      if (!site) return;
+      const rect = handle.getBoundingClientRect();
+      openSiteContextMenu(site, { clientX: rect.left, clientY: rect.bottom, element: handle });
+    },
+  });
+  document.getElementById("createSiteLibraryGroup").addEventListener("click", () => {
+    if (window.QiyeChromeBookmarkSites?.create(true)) return;
+    openSiteLibraryGroupEditor();
+  });
   document.getElementById("siteLibraryGroupForm").addEventListener("submit", async (event) => {
     event.preventDefault();
-    const button = event.target.querySelector('[type="submit"]');
-    button.disabled = true;
+    const actions = siteLibraryGroupFormActions();
+    if (!actions.begin()) return;
+    const generation = siteLibraryGroupEditorGeneration;
+    const input = { action: editingSiteLibraryGroup ? "rename" : "create", groupId: editingSiteLibraryGroup,
+      name: document.getElementById("siteLibraryGroupName").value };
     try {
-      await organizeSiteLibrary({ action: editingSiteLibraryGroup ? "rename" : "create", groupId: editingSiteLibraryGroup, name: document.getElementById("siteLibraryGroupName").value });
+      await organizeSiteLibrary(input);
+      if (generation !== siteLibraryGroupEditorGeneration) return;
+      actions.saved("分组已保存");
       closeModal(document.getElementById("siteLibraryGroupModal"));
       showToast("分组已保存");
-    } catch (error) { showToast("无法保存分组", error.message, "error"); }
-    finally { button.disabled = false; }
+    } catch (error) {
+      if (generation !== siteLibraryGroupEditorGeneration) return;
+      actions.failed(error, { fallback: "无法保存分组" });
+      showToast("无法保存分组", error.message, "error");
+    }
   });
   document.querySelectorAll("[data-site-library-view]").forEach((button) => button.addEventListener("click", async () => {
     try { await organizeSiteLibrary({ action: "view", view: button.dataset.siteLibraryView }); }
     catch (error) { showToast("无法保存布局", error.message, "error"); }
   }));
-  dom.siteFilter.addEventListener("change", renderSiteLibrary);
-  dom.siteWorkspaceFilter.addEventListener("change", renderSiteLibrary);
+  dom.siteFilter.addEventListener("change", changeSiteLibraryFilters);
+  dom.siteWorkspaceFilter.addEventListener("change", () => {
+    changeSiteLibraryFilters();
+    void refreshSiteRecentHistory();
+  });
 
   dom.browserBack.addEventListener("click", () => void window.siteNest.browserAction("back"));
   dom.browserForward.addEventListener("click", () =>
@@ -11281,7 +13141,7 @@ function bindEvents() {
     }
   });
   dom.addressInput.addEventListener("keydown", async (event) => {
-    if (event.key !== "Enter") return;
+    if (event.key !== "Enter" || window.QiyeInputGuard.isComposing(event)) return;
     event.preventDefault();
     try {
       await window.siteNest.browserAction("navigate", dom.addressInput.value);
@@ -11299,6 +13159,12 @@ function bindEvents() {
     const button = event.target.closest("[data-checkin-run]");
     if (!button || button.disabled) return;
     const id = button.dataset.checkinRun;
+    if (button.dataset.checkinBusy === "true") {
+      button.disabled = true;
+      try { await window.siteNest.cancelCheckin(id); }
+      catch (error) { showToast("无法停止检查", error?.message || "请稍后重试", "error"); button.disabled = false; }
+      return;
+    }
     button.disabled = true;
     try {
       const result = await window.siteNest.runCheckin(id);
@@ -11311,7 +13177,7 @@ function bindEvents() {
     } catch (error) {
       showToast("自动签到失败", error?.message || "请打开签到页检查登录状态", "error");
     } finally {
-      button.disabled = appState.automations?.[id]?.status === "running";
+      button.disabled = false;
     }
   });
   document.querySelector(".automation-list").addEventListener("change", async (event) => {
@@ -11342,8 +13208,21 @@ function bindEvents() {
     }
   });
 
+  dom.appContextMenu.addEventListener("keydown", (event) => {
+    if (window.QiyeInputGuard.isComposing(event)) return;
+    const items = [...dom.appContextMenu.querySelectorAll('[role="menuitem"]')].filter(item => !item.disabled && item.checkVisibility());
+    if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key) && items.length) {
+      event.preventDefault();
+      const index = items.indexOf(document.activeElement);
+      const next = event.key === "Home" ? 0 : event.key === "End" ? items.length - 1 : (index + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+      items[next].focus();
+    } else if (event.key === "Escape") {
+      event.preventDefault(); event.stopPropagation(); closeSiteContextMenu();
+    } else if (event.key === "Tab") closeSiteContextMenu();
+  });
   window.addEventListener("keydown", (event) => {
-    if (dispatchConfiguredShortcut(event)) return;
+    if (event.defaultPrevented || window.QiyeInputGuard.isComposing(event) || globalSearchComposing) return;
+    if (!window.QiyeModals?.top() && dispatchConfiguredShortcut(event)) return;
     if (event.key === "Escape") {
       if (globalSearchOpen) {
         event.preventDefault();
@@ -11358,9 +13237,10 @@ function bindEvents() {
         setGoogleSyncPopoverOpen(false, { focusCard: true });
         return;
       }
-      const modal = document.querySelector(".modal-backdrop.is-open");
+      const modal = window.QiyeModals?.top();
       if (modal) {
-        closeModal(modal);
+        event.preventDefault();
+        void window.QiyeModals.requestClose(modal);
         return;
       } else if (dom.timelineDetailLayer?.classList.contains("is-open")) {
         closeTimelineDetail();
@@ -11386,12 +13266,14 @@ function bindEvents() {
 
   document.addEventListener("contextmenu", (event) => {
     if (!event.target.closest("[data-site-id], .site-library-card, .quick-card, .work-app-card, .research-site-card")) {
-      closeSiteContextMenu();
+      closeSiteContextMenu({ restoreFocus: false });
     }
   });
-  window.addEventListener("blur", closeSiteContextMenu);
-  window.addEventListener("resize", closeSiteContextMenu);
-  document.addEventListener("scroll", closeSiteContextMenu, true);
+  window.addEventListener("blur", () => closeSiteContextMenu({ restoreFocus: false }));
+  window.addEventListener("resize", () => closeSiteContextMenu({ restoreFocus: false }));
+  document.addEventListener("scroll", (event) => {
+    if (!dom.appContextMenu.contains(event.target)) closeSiteContextMenu({ restoreFocus: false });
+  }, true);
 
   const recordMeaningfulUsage = () => {
     const now = Date.now();
@@ -11408,16 +13290,25 @@ function bindEvents() {
   });
 
   new ResizeObserver(syncBrowserBounds).observe(dom.webviewFrame);
-  window.siteNest?.onBrowserState(handleBrowserState);
+  window.addEventListener("focus", resyncBrowserBoundsAfterRestore);
+  document.addEventListener("visibilitychange", resyncBrowserBoundsAfterRestore);
+  window.siteNest?.onBrowserState((snapshot) => {
+    handleBrowserState(snapshot);
+    if (currentRoute === "automations" && currentAutomationTab === "scripts") userScriptDiagnostics?.refresh();
+  });
   window.siteNest?.onBrowserExtensionActionsUpdated?.(() => void refreshBrowserExtensionActions());
+  window.siteNest?.onCompanionDraft?.(openCompanionDraft);
+  dom.companionMemorySearch?.addEventListener("input", renderCompanionMemoryFacts);
   window.siteNest?.onCompanionRuntime?.(renderCompanionRuntime);
   window.siteNest?.onCompanionWeather?.(renderCompanionWeather);
   window.siteNest?.onCompanionMemoryUpdated?.((memory) => {
     companionMemoryView = memory || null;
-    renderCompanionSettings();
+    if (!dom.companionMemoryFacts.querySelector("textarea")) renderCompanionMemoryFacts();
   });
   window.siteNest?.onCompanionWeatherAlert?.((event) => {
     const message = event?.message || "天气发生变化";
+    companionHeaderReminder = message;
+    renderCompanionHeader();
     showToast("天气提醒", message);
   });
   window.siteNest?.onDataStatusUpdated?.((snapshot) => {
@@ -11426,7 +13317,7 @@ function bindEvents() {
   });
   window.siteNest?.onDataStatusAction?.((action) => {
     if (action === "conflicts") {
-      navigateTo("settings?section=accounts&panel=google");
+      if (!navigateTo("settings?section=accounts&panel=google")) return;
       setGoogleSyncPopoverOpen(true);
     } else if (action === "settings") {
       navigateTo("settings?section=accounts&panel=google");
@@ -11439,9 +13330,16 @@ function bindEvents() {
       notice?.tone === "error" ? "error" : "info",
     );
   });
+  window.siteNest?.onSitesChanged?.((value) => {
+    if (!Array.isArray(value?.sites)) return;
+    appState = { ...appState, sites: value.sites };
+    renderAll();
+    window.QiyeCustomerShortcuts?.refresh?.();
+  });
   window.siteNest?.onBrowserLifecycle?.((snapshot) => {
     browserLifecycleState = snapshot;
     renderBrowserMemorySettings();
+    void refreshBrowserResources();
   });
   window.siteNest?.onPageResourcesChanged?.((snapshot) => renderPageResources(snapshot));
   window.siteNest?.onOpenPageActions?.(() => {
@@ -11454,8 +13352,9 @@ function bindEvents() {
   window.siteNest?.onHabitsChanged?.((snapshot) => applyHabitSnapshot(snapshot));
   window.siteNest?.onTimelineChanged?.((snapshot) => applyTimelineSnapshot(snapshot));
   window.siteNest?.onOpenTask?.(({ taskId, view }) => {
+    if (!navigateTo("plan")) return;
     currentTaskView = view || "week";
-    navigateTo("plan");
+    renderPlan();
     if (taskId === "new") openTaskModal();
     else if (taskId) {
       const task = taskForId(taskId);
@@ -11463,13 +13362,15 @@ function bindEvents() {
     }
   });
   window.siteNest?.onOpenHabit?.(({ habitId, localDate }) => {
+    if (!navigateTo("plan")) return;
     currentTaskView = "habits";
-    navigateTo("plan");
+    renderPlan();
     const habit = habitForId(habitId);
     if (habit) void openHabitCheckInModal(habit, localDate || habitState.today);
   });
   window.siteNest?.onUserScriptCommandsChanged?.(() => {
     if (pageActionPanelOpen) void refreshPageUserScriptCommands();
+    if (currentRoute === "automations" && currentAutomationTab === "scripts") userScriptDiagnostics?.refresh();
   });
   window.siteNest?.onUserScriptsChanged?.((snapshot) => applyUserScriptSnapshot(snapshot));
   window.siteNest?.onUserScriptAutoDisabled?.((notice) => {
@@ -11491,13 +13392,43 @@ function bindEvents() {
 
 async function initialize() {
   mountIcons();
+  readSidebarToolsPreference();
+  renderSidebarTools();
   initializeSettingsArchitecture();
   renderBrowserTabs(browserSnapshot);
   renderGoogleSync();
   applySidebarCollapsed(readSidebarCollapsedPreference(), { persist: false });
+  sidebarResizeController = window.createSidebarResize({
+    shell: dom.appShell,
+    sidebar: document.getElementById("appSidebar"),
+    handle: document.getElementById("sidebarResizeHandle"),
+    onChange: syncBrowserBounds,
+    onDragStart: () => {
+      window.siteNest?.setBrowserResizing?.(true);
+    },
+    onDragEnd: () => {
+      window.siteNest?.setBrowserResizing?.(false);
+      syncBrowserBounds();
+    },
+  });
   bindEvents();
   try {
     appState = await window.siteNest.getState();
+    window.QiyeChromeBookmarkSites?.init({
+      context: () => ({ groupId: selectedSiteLibraryGroup, query: dom.siteSearch.value, filter: dom.siteFilter.value }),
+      select: (groupId) => { selectedSiteLibraryGroup = groupId; dom.siteFilter.value = "all"; changeSiteLibraryFilters(); },
+      render: () => renderSiteLibrary(), navigate: navigateTo, open: openGeneralInput, icon: createIconElement,
+      searchChanged: () => {
+        if (!globalSearchOpen || globalSearchComposing || !dom.globalSearchInput.value.trim()) return;
+        invalidateGlobalSearch();
+        globalSearchDebounceTimer = window.setTimeout(() => void refreshGlobalSearch(), 120);
+      },
+      error: (error) => showToast("Chrome 书签操作未完成", error?.message || "请稍后重试", "error"),
+    });
+    await siteLibraryContext?.load();
+    recentPageHistory = Array.isArray(appState.browsingHistory) ? appState.browsingHistory : [];
+    void refreshSidebarMediaStatus();
+    void refreshSiteRecentHistory();
     renderCompanionRuntime(await window.siteNest?.getCompanionRuntime?.());
     companionWeather = await window.siteNest?.getCompanionWeather?.() || companionWeather;
     renderCompanionWeather(companionWeather);

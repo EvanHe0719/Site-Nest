@@ -25,24 +25,36 @@ function stableId(prefix, parts) {
 function normalizeConversationMemory(value, options = {}) {
   const maxTurns = clampTurns(options.maxTurns);
   const entries = Array.isArray(value) ? value : [];
-  return entries.flatMap((candidate, index) => {
+  const normalizedEntries = entries.flatMap((candidate, index) => {
     if (!candidate || typeof candidate !== "object") return [];
     const role = candidate.role === "assistant" ? "assistant" : candidate.role === "user" ? "user" : "";
-    const content = String(candidate.content || "").trim().slice(0, 3_000);
-    if (!role || !content) return [];
+    const content = String(candidate.content || "").trim().slice(0, 64_000);
+    const status = ["complete", "cancelled", "error", "interrupted"].includes(candidate.status) ? candidate.status : "complete";
+    if (!role || (!content && status === "complete")) return [];
     const createdAt = isoOrNull(candidate.createdAt);
     const updatedAt = isoOrNull(candidate.updatedAt) || createdAt;
     const id = String(candidate.id || "").trim().slice(0, 120)
       || stableId("conversation", [role, content, createdAt || "", String(index)]);
     return [{
       id,
-      workspaceId: "personal",
+      workspaceId: candidate.conversationId && ["personal", "work", "research"].includes(candidate.workspaceId) ? candidate.workspaceId : "personal",
+      conversationId: /^[a-zA-Z0-9_-]{1,120}$/.test(String(candidate.conversationId || "")) ? candidate.conversationId : "legacy-personal",
+      turnId: String(candidate.turnId || "").slice(0, 120),
+      status,
+      action: candidate.action === "summarize" ? "summarize" : "ask",
+      errorCode: String(candidate.errorCode || "").slice(0, 80),
       role,
       content,
       createdAt,
       updatedAt,
     }];
-  }).slice(-(maxTurns * 2));
+  });
+  const counts = new Map();
+  return normalizedEntries.reverse().filter(entry => {
+    const count = (counts.get(entry.conversationId) || 0) + 1;
+    counts.set(entry.conversationId, count);
+    return count <= maxTurns * 2;
+  }).reverse();
 }
 
 function normalizeMemoryFacts(value) {
@@ -84,6 +96,29 @@ function extractExplicitMemory(value) {
   if (!text) return "";
   const match = text.match(/^(?:小序[，,:：\s]*)?(?:(?:请|麻烦|帮)(?:你|我)?\s*)?(?:记住|记得|记忆|记一下|记下来|记牢)(?:这件事|这个|一下)?[，,:：\s]*(.+)$/su);
   return String(match?.[1] || "").trim().slice(0, 1_000);
+}
+
+function editMemoryFact(value, input = {}, options = {}) {
+  const fail = (code, message) => { throw Object.assign(new Error(message), { code }); };
+  const facts = normalizeMemoryFacts(value);
+  const id = String(input.id || "").trim().slice(0, 120);
+  const original = facts.find((fact) => fact.id === id);
+  if (!original) fail("MEMORY_NOT_FOUND", "这条记忆已删除，请刷新后重试");
+  if (input.confirmReplace !== true) fail("MEMORY_CONFIRM_REQUIRED", "请确认用新内容替换这条旧记忆");
+  if (input.expectedUpdatedAt !== original.updatedAt || input.expectedContent !== original.content) {
+    fail("MEMORY_CONFLICT", "这条记忆已被更新，请刷新后重新编辑，避免覆盖其他电脑的修改");
+  }
+  const content = String(input.content || "").trim();
+  if (!content || content.length > 1_000) fail("INVALID_INPUT", "记忆内容需要 1 至 1000 个字符");
+  const key = content.replace(/\s+/g, " ").toLocaleLowerCase("zh-CN");
+  if (facts.some((fact) => fact.id !== id && fact.content.replace(/\s+/g, " ").toLocaleLowerCase("zh-CN") === key)) {
+    fail("MEMORY_DUPLICATE", "相同内容的记忆已存在；请保留一条后再编辑");
+  }
+  const requestedTime = Date.parse(options.now || new Date().toISOString());
+  const updatedAt = new Date(Math.max(Number.isFinite(requestedTime) ? requestedTime : Date.now(), (Date.parse(original.updatedAt) || 0) + 1)).toISOString();
+  return normalizeMemoryFacts(facts.map((fact) => fact.id === id ? {
+    ...fact, content, source: "explicit", sensitive: isSensitiveMemoryText(content), updatedAt,
+  } : fact));
 }
 
 function isSensitiveMemoryText(value) {
@@ -154,6 +189,7 @@ module.exports = {
   boundedConversationContext,
   clampTurns,
   extractExplicitMemory,
+  editMemoryFact,
   isPotentialAutoMemory,
   isSensitiveMemoryText,
   normalizeConversationMemory,

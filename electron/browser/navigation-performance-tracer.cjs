@@ -3,6 +3,7 @@ const { randomUUID } = require("node:crypto");
 const TRACE_MARKS = Object.freeze([
   "clickAt",
   "sessionResolvedAt",
+  "sessionReadyAt",
   "viewCreatedAt",
   "viewAttachedAt",
   "loadUrlCalledAt",
@@ -14,6 +15,7 @@ const TRACE_MARKS = Object.freeze([
 ]);
 
 function finite(value) {
+  if (value === null || value === undefined || value === "") return null;
   return Number.isFinite(Number(value)) ? Number(value) : null;
 }
 
@@ -50,6 +52,7 @@ function publicTrace(trace) {
   result.metrics = {
     clickToSessionResolvedMs: duration(trace.sessionResolvedAt, trace.clickAt),
     clickToLoadUrlMs: duration(trace.loadUrlCalledAt, trace.clickAt),
+    sessionWaitMs: duration(trace.sessionReadyAt, trace.viewCreatedAt),
     viewCreationMs: duration(trace.viewCreatedAt, trace.sessionResolvedAt),
     loadUrlToDomReadyMs: duration(trace.domReadyAt, trace.loadUrlCalledAt),
     domReadyToVisibleMs: duration(trace.overlayHiddenAt, trace.domReadyAt),
@@ -144,6 +147,7 @@ class NavigationPerformanceTracer {
     const metricNames = [
       "clickToSessionResolvedMs",
       "clickToLoadUrlMs",
+      "sessionWaitMs",
       "viewCreationMs",
       "loadUrlToDomReadyMs",
       "domReadyToVisibleMs",

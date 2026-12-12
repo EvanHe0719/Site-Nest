@@ -123,3 +123,76 @@ test("lifecycle manager destroys overflow views, preserves protected tabs and re
   assert.deepEqual(result.protectedTabs, [{ tabId: "protected", reason: "download" }]);
   manager.stop();
 });
+
+test("slow protection does not suspend a tab that became active during the check", async () => {
+  const tab = { tabId: "switching", view: {} };
+  let active = [];
+  let finish;
+  const checked = new Promise(resolve => { finish = resolve; });
+  const suspended = [];
+  const manager = new WebViewLifecycleManager({
+    getTabs: () => [tab], getActiveTabIds: () => active,
+    isProtected: () => checked, suspend: item => suspended.push(item.tabId), settings: { mode: "saver" },
+  });
+  const running = manager.enforce();
+  active = [tab.tabId];
+  finish({ protected: false });
+  const result = await running;
+  assert.deepEqual(suspended, []);
+  assert.equal(result.counts.active, 1);
+});
+
+test("an unresponsive protection check is bounded and reused while other tabs can sleep", async () => {
+  const tabs = [{ tabId: "stuck", view: {} }, { tabId: "free", view: {} }];
+  let stuckCalls = 0;
+  const manager = new WebViewLifecycleManager({
+    getTabs: () => tabs, getActiveTabIds: () => [],
+    isProtected: tab => tab.tabId === "stuck" ? (stuckCalls++, new Promise(() => {})) : { protected: false },
+    suspend: tab => { tab.view = null; return true; },
+    settings: { mode: "saver" }, protectionTimeoutMs: 20,
+  });
+  const result = await manager.enforce();
+  assert.deepEqual(result.suspended, ["free"]);
+  assert.equal(result.protectedTabs[0].tabId, "stuck");
+  for (let i = 0; i < 10; i++) await manager.enforce();
+  assert.equal(stuckCalls, 1, "do not queue more page scripts behind the same hung check");
+});
+
+test("failed protection and replaced views are preserved instead of falsely reported suspended", async () => {
+  const tab = { tabId: "replaced", view: {} };
+  const manager = new WebViewLifecycleManager({
+    getTabs: () => [tab], getActiveTabIds: () => [],
+    isProtected: async () => { tab.view = {}; return { protected: false }; },
+    suspend: () => { throw Error("must not destroy a replacement view"); }, settings: { mode: "saver" },
+  });
+  assert.deepEqual((await manager.enforce()).suspended, []);
+  manager.isProtected = async () => { throw Error("private page failure"); };
+  assert.deepEqual((await manager.enforce()).suspended, []);
+});
+
+test("zero idle timeout follows the warm count instead of expiring every page", () => {
+  const tabs = Array.from({ length: 5 }, (_, i) => ({ tabId: String(i), view: {}, lastActiveAt: "2020-01-01" }));
+  for (const [mode, count] of [["saver", 0], ["standard", 1], ["performance", 3]]) {
+    const plan = new WebViewPool({ mode, inactiveMinutes: 0 }).plan(tabs);
+    assert.equal(plan.warm.length, count);
+    assert.equal(plan.suspend.length, 5 - count);
+  }
+});
+
+test("a settled timed-out check can be retried, and a refused suspension is not reported as success", async () => {
+  const tab = { tabId: "late", view: {} };
+  let finish;
+  const pending = new Promise(resolve => { finish = resolve; });
+  const manager = new WebViewLifecycleManager({
+    getTabs: () => [tab], getActiveTabIds: () => [], isProtected: () => pending,
+    suspend: () => false, settings: { mode: "saver" }, protectionTimeoutMs: 10,
+  });
+  assert.equal((await manager.enforce()).protectedTabs.length, 1);
+  finish({ protected: false });
+  await pending;
+  await new Promise(resolve => setImmediate(resolve));
+  const result = await manager.enforce();
+  assert.deepEqual(result.suspended, []);
+  assert.equal(result.protectedTabs.length, 0);
+  assert.equal(result.counts.suspended, 0);
+});

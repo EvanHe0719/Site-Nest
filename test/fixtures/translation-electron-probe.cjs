@@ -8,6 +8,8 @@ const {
 } = require("../../electron/translation/selection-action-service.cjs");
 const { pronunciationForSelection } = require("../../electron/translation/pronunciation-service.cjs");
 
+if (!process.env.QIYE_TEST_USER_DATA) throw new Error("An isolated user-data directory is required");
+app.setPath("userData", process.env.QIYE_TEST_USER_DATA);
 app.enableSandbox();
 
 app.whenReady().then(async () => {

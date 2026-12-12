@@ -28,9 +28,11 @@ function isDue(config, now) {
 
 // All approved check-in adapters share persistence, scheduling, deduplication and logs.
 class DailyCheckinScheduler {
-  constructor({ definitions = CHECKIN_DEFINITIONS, runners, getState, save, publish, now = () => new Date(), onActive = () => {} }) {
+  constructor({ definitions = CHECKIN_DEFINITIONS, runners, getState, save, publish, now = () => new Date(), onActive = () => {}, timeoutMs = 45_000 }) {
     Object.assign(this, { definitions, runners, getState, save, publish, now, onActive });
     this.active = new Map();
+    this.controllers = new Map();
+    this.timeoutMs = timeoutMs;
     this.stopped = false;
   }
 
@@ -68,8 +70,11 @@ class DailyCheckinScheduler {
     this.definition(id);
     if (this.active.has(id)) return this.active.get(id);
     if (this.stopped) return Promise.reject(new Error("签到调度已停止"));
-    const promise = this.perform(id, manual).finally(() => {
+    const controller = new AbortController();
+    this.controllers.set(id, controller);
+    const promise = this.perform(id, manual, controller).finally(() => {
       this.active.delete(id);
+      this.controllers.delete(id);
       this.onActive(this.active.size > 0);
     });
     this.active.set(id, promise);
@@ -77,7 +82,15 @@ class DailyCheckinScheduler {
     return promise;
   }
 
-  async perform(id, manual) {
+  cancel(id) {
+    this.definition(id);
+    const controller = this.controllers.get(id);
+    if (!controller) return false;
+    controller.abort(Object.assign(new Error("已停止本次检查；已发出的签到请求无法撤回，请到站点核对结果"), { code: "CHECKIN_CANCELLED" }));
+    return true;
+  }
+
+  async perform(id, manual, controller) {
     const state = await this.getState();
     const config = state.automations[id];
     const now = this.now();
@@ -85,15 +98,26 @@ class DailyCheckinScheduler {
     if (config.lastSuccessDate === today) return config;
     if (!manual && !isDue(config, now)) return config;
     const startedAt = now.toISOString();
-    await this.patch(id, { status: "running", message: "正在检查今日签到", lastRunAt: startedAt, lastAttemptDate: today });
+    await this.patch(id, { status: "running", message: "正在检查今日签到", errorCode: "", lastRunAt: startedAt, lastAttemptDate: today });
     let result;
+    let timeout;
+    let abort;
     try {
-      result = await this.runners[id]({ manual: true, source: manual ? "manual" : "scheduled" });
+      controller.signal.throwIfAborted();
+      const cancelled = new Promise((_, reject) => {
+        abort = () => reject(controller.signal.reason);
+        controller.signal.addEventListener("abort", abort, { once: true });
+      });
+      timeout = setTimeout(() => controller.abort(Object.assign(new Error("签到检查超时，已停止；请打开页面核对结果"), { code: "CHECKIN_TIMEOUT" })), this.timeoutMs);
+      result = await Promise.race([this.runners[id]({ manual: true, source: manual ? "manual" : "scheduled", signal: controller.signal }), cancelled]);
       if (!["success", "needs-login", "needs-action", "error"].includes(result?.status)) {
         result = { status: "error", message: "脚本没有返回可确认的签到结果" };
       }
     } catch (error) {
-      result = { status: "error", message: String(error?.message || "签到失败").slice(0, 300) };
+      result = { status: error?.code === "CHECKIN_CANCELLED" ? "needs-action" : "error", code: error?.code || "CHECKIN_FAILED", message: String(error?.message || "签到失败").slice(0, 300) };
+    } finally {
+      clearTimeout(timeout);
+      if (abort) controller.signal.removeEventListener("abort", abort);
     }
     const finished = this.now();
     const latest = (await this.getState()).automations[id];
@@ -101,7 +125,8 @@ class DailyCheckinScheduler {
       status: result.status,
       lastRunAt: startedAt,
       message: String(result.message || "").slice(0, 300),
-      runs: [...(latest.runs || []), { automationId: id, assistantName: this.definition(id).name || id, actionName: manual ? "手动签到" : "定时签到", source: "checkin", timestamp: startedAt, status: result.status, message: String(result.message || "").slice(0, 300) }].slice(-30),
+      errorCode: result.code || "",
+      runs: [...(latest.runs || []), { automationId: id, assistantName: this.definition(id).name || id, actionName: manual ? "手动签到" : "定时签到", source: "checkin", timestamp: startedAt, status: result.status, errorCode: result.code || "", message: String(result.message || "").slice(0, 300) }].slice(-30),
     };
     if (result.status === "success") {
       patch.lastSuccessAt = finished.toISOString();
@@ -134,6 +159,7 @@ class DailyCheckinScheduler {
     clearTimeout(this.startup);
     clearInterval(this.timer);
     this.timer = undefined;
+    for (const id of this.controllers.keys()) this.cancel(id);
   }
 }
 

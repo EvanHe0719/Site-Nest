@@ -61,7 +61,7 @@ class DesktopNotificationService {
     if (!this.Notification?.isSupported?.()) return { supported: false };
     const notification = new this.Notification({
       title: task.title,
-      body: task.startAt || task.dueAt ? `日程提醒 · ${new Date(task.startAt || task.dueAt).toLocaleString()}` : "栖页本地日程提醒",
+      body: reminder.occurrenceAt || task.startAt || task.dueAt ? `日程提醒 · ${new Date(reminder.occurrenceAt || task.startAt || task.dueAt).toLocaleString()}` : "栖页本地日程提醒",
       icon: this.icon,
       silent: options.sound === false,
       urgency: ["urgent", "high"].includes(task.priority) ? "critical" : "normal",
@@ -75,7 +75,7 @@ class DesktopNotificationService {
     });
     notification.on("click", () => this.onOpenTask?.(task.id));
     notification.on("action", (_event, index) => {
-      if (index === 0) this.onComplete?.(task.id);
+      if (index === 0) this.onComplete?.(task.id, reminder.occurrenceAt);
       if (index === 1) this.onSnooze?.(reminder.id, 5);
       if (index === 2) this.onSnooze?.(reminder.id, 10);
       if (index === 3) this.onSnooze?.(reminder.id, 30);

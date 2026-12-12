@@ -86,6 +86,16 @@ function assertEmptyWorkspace(snapshot, workspaceId) {
   assert.match(snapshot.browserEmptyText, new RegExp(`${workspaceId === "work" ? "工作" : "研究"}空间打开任意网页`));
 }
 
+test("navigation reaches the browser before animation frames even when the shell cannot paint", async () => {
+  const result = await runHarness("navigation-without-paint");
+  assert.equal(result.siteOpened, true, "Site navigation must not wait for animation frames");
+  assert.equal(result.searchOpened, true, "Address and search navigation must not wait for animation frames");
+  assert.equal(result.trace.showBrowser.length, 1);
+  assert.ok(result.trace.showBrowser[0].bounds.width > 0);
+  assert.ok(result.trace.showBrowser[0].bounds.height > 0);
+  assert.ok(result.bounds.width > 0);
+});
+
 test("workspace browser state is isolated; unopened workspace is truly empty and a prior workspace restores only its own page", async () => {
   const result = await runHarness("isolation");
   const [workEmpty, personalRestored, researchEmpty] = result.snapshots;
@@ -277,6 +287,7 @@ test("top and sidebar session menus share duplicate behavior and target inactive
     "将相同站点页签分组",
     "整理重复页签",
     "恢复最近关闭的页签",
+    "最近关闭列表…",
     "关闭页签",
   ]);
   assert.equal(result.afterLeftCopy.browserSnapshot.tabs.length, 4);
@@ -376,7 +387,7 @@ test("tab groups stay consistent across top and sidebar UI while drag, collapse,
   );
 });
 
-test("current sessions stay cross-workspace, own the released sidebar height and keep the footer visible", async () => {
+test("opened pages stay cross-workspace below tools without duplicate site navigation and keep the footer visible", async () => {
   const result = await runHarness("sessions-sidebar");
 
   assert.equal(result.allInWork.activeWorkspaceId, "work");
@@ -400,7 +411,7 @@ test("current sessions stay cross-workspace, own the released sidebar height and
 
   assert.equal(result.afterClose.persistedTabCounts.personal, 0);
   assert.equal(result.afterClose.persistedTabCounts.work, 1);
-  assert.ok(result.afterClose.siteIds.includes("personal-site"), "closing a session must not delete its fixed site");
+  assert.ok(result.afterClose.siteIds.includes("personal-site"), "closing a session must not delete its saved site");
   assert.equal(result.allAfterClose.visibility, "all");
   assert.deepEqual(result.allAfterClose.sessions.map((item) => item.workspace), ["工作"]);
   assert.equal(result.state.uiSettings.sessionVisibility, "all");
@@ -420,7 +431,7 @@ test("0.5.5 universal search opens temporary pages without saving sites and keep
   assert.ok(result.localGroups.includes("当前会话"));
   assert.ok(result.localGroups.includes("互联网搜索"));
   assert.ok(result.sourceGroups.includes("我的站点"));
-  assert.ok(result.sourceGroups.includes("Chrome 书签"));
+  assert.ok(result.sourceGroups.includes("历史导入书签"), "Legacy imports must remain searchable and be distinguished from live Chrome sync");
   assert.ok(result.sourceGroups.includes("日程"));
   assert.ok(result.sourceGroups.includes("互联网搜索"));
   assert.deepEqual(result.noLocal.map((item) => item.group), ["互联网搜索"]);
@@ -454,7 +465,7 @@ test("0.5.5 settings mounts one category, lazy-loads Zoho, searches the registry
 
   assert.equal(result.initial.route, "settings");
   assert.equal(result.initial.section, "general");
-  assert.deepEqual(result.initial.mountedSections, ["general"]);
+  assert.deepEqual(result.initial.mountedSections, ["general", "general"]); // Appearance and session cards.
   assert.deepEqual(result.initial.navigation, [
     "常规", "搜索与新标签页", "快捷键", "浏览与性能", "翻译与 DeepSeek", "日程与小序", "连接与集成", "账号与同步", "数据与备份", "开发与诊断", "关于",
   ]);
@@ -515,12 +526,13 @@ test("Google sync card exposes the full account flow and rerenders cloud-restore
 
   assert.equal(result.initial.configured, true);
   assert.equal(result.initial.signedIn, true);
-  assert.equal(result.initial.cardTitle, "evanhe0719@gmail.com · Beta");
+  assert.equal(result.initial.cardTitle, "同步需要处理");
   assert.match(result.initial.cardSubtitle, /Drive 未授权/);
   assert.equal(result.initial.popoverHidden, true);
 
   assert.equal(result.open.popoverHidden, false);
   assert.equal(result.open.cardExpanded, "true");
+  assert.equal(result.open.account, "evanhe0719@gmail.com", "The compact footer preserves account identity in its details");
   assert.equal(result.open.buttons.signInVisible, true);
   assert.equal(result.open.buttons.signInDisabled, false);
   assert.equal(result.open.buttons.syncVisible, false);
@@ -529,7 +541,7 @@ test("Google sync card exposes the full account flow and rerenders cloud-restore
   assert.match(result.open.notice, /不会接管 Chrome 官方同步/);
 
   assert.equal(result.connected.signedIn, true);
-  assert.equal(result.connected.cardTitle, "evan@example.com · Beta");
+  assert.equal(result.connected.cardTitle, "Google 同步");
   assert.equal(result.connected.account, "evan@example.com");
   assert.equal(result.connected.identityStatus, "已登录");
   assert.equal(result.connected.driveStatus, "已就绪");
@@ -548,7 +560,9 @@ test("Google sync card exposes the full account flow and rerenders cloud-restore
   assert.ok(result.state.sites.some((site) => site.id === "cloud-restored-site"));
 
   assert.equal(result.signedOut.signedIn, false);
-  assert.equal(result.signedOut.cardTitle, "连接 Google · Beta");
+  assert.equal(result.signedOut.cardTitle, "本地使用");
+  assert.match(result.signedOut.cardSubtitle, /连接云端/);
+  assert.equal(result.signedOut.account, "尚未连接 Google");
   assert.equal(result.signedOut.popoverHidden, true);
   assert.equal(result.signedOut.cardExpanded, "false");
   assert.match(result.signedOut.toasts.join(" "), /已退出 Google/);
@@ -561,7 +575,7 @@ test("Google sync renders record conflicts without offering unsafe whole-dataset
   assert.match(result.conflict.toasts.join(" "), /发现记录冲突/);
   assert.equal(result.details.status, "conflict");
   assert.match(result.details.text, /task-work-report/);
-  assert.match(result.details.text, /title/);
+  assert.match(result.details.text, /标题/);
   assert.equal(result.details.hasUnsafeOverwriteButtons, false);
   assert.deepEqual(result.trace.googleActions, ["sign-in", "sync", "conflict:details"]);
 });

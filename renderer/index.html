@@ -4,22 +4,41 @@
     <meta charset="UTF-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: crx:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: crx: qiye-media:; media-src 'self' qiye-media:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'"
     />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>栖页</title>
     <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./toast-feedback.css" />
+    <link rel="stylesheet" href="./form-actions.css" />
+    <link rel="stylesheet" href="./modal-form-actions.css" />
+    <link rel="stylesheet" href="./settings-layout.css" />
+    <link rel="stylesheet" href="./customer-shortcuts.css" />
+    <link rel="stylesheet" href="./customer-return.css" />
+    <link rel="stylesheet" href="./browser-split.css" />
+    <link rel="stylesheet" href="./page-action-groups.css" />
+    <link rel="stylesheet" href="./conversation-library.css" />
+    <link rel="stylesheet" href="./english-learning.css" />
+    <link rel="stylesheet" href="./conversation-markdown.css" />
+    <link rel="stylesheet" href="./media-library.css" />
+    <link rel="stylesheet" href="./site-library-interactions.css" />
+    <link rel="stylesheet" href="./site-session-status.css" />
+    <link rel="stylesheet" href="./release-cleanup.css" />
+    <link rel="stylesheet" href="./site-library-selection.css" />
+    <link rel="stylesheet" href="./recently-closed.css" />
+    <link rel="stylesheet" href="./userscript-diagnostics.css" />
+    <link rel="stylesheet" href="./userscript-editor.css" />
+    <link rel="stylesheet" href="./userscript-library.css" />
+    <link rel="stylesheet" href="./userscript-settings.css" />
+    <link rel="stylesheet" href="./chrome-bookmarks-sync.css" />
+    <link rel="stylesheet" href="./chrome-bookmarks-sites.css" />
   </head>
   <body>
     <div class="app-shell">
       <header class="titlebar" id="browserChromeHeader">
         <div class="brand-lockup">
           <div class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 36 36" role="img">
-              <path d="M8 10.5 18 5l10 5.5v11L18 27 8 21.5z" />
-              <path d="M12 13.2 18 10l6 3.2v6.5L18 23l-6-3.3z" />
-              <circle cx="18" cy="16.5" r="2.25" />
-            </svg>
+            <img src="../assets/app-icon.png" width="24" height="24" alt="" draggable="false" />
           </div>
           <span class="brand-name">栖页</span>
           <span class="brand-version" id="brandVersion">0.5.10 DEV</span>
@@ -34,12 +53,16 @@
           <button class="browser-tabbar-tool" id="newBrowserTabButton" type="button" title="新建页签" aria-label="新建页签"><span data-icon="plus"></span></button>
         </div>
         <div class="titlebar-center">
+          <button class="titlebar-search-trigger" id="mailCodeButton" type="button" title="验证码助手（Ctrl+Alt+M）" aria-label="打开多邮箱验证码助手"><span aria-hidden="true">✉</span><span>验证码</span></button>
+          <button class="titlebar-search-trigger" id="downloadProgressButton" type="button" title="查看下载进度与最近文件" aria-label="查看下载进度"><span aria-hidden="true">↓</span><span id="downloadProgressLabel">下载</span></button>
           <button class="titlebar-search-trigger" id="globalSearchTrigger" type="button" title="搜索（Ctrl+K）" aria-label="搜索（Ctrl+K）" aria-haspopup="dialog" aria-controls="globalSearchPalette" data-action-id="search.open">
             <span data-icon="search"></span>
             <span>搜索</span>
           </button>
-          <button class="titlebar-companion-trigger" id="globalCompanionTrigger" type="button" title="小序（交互内容待确认）" aria-label="小序占位图标，当前不可操作" aria-disabled="true">
+          <button class="titlebar-companion-trigger" id="globalCompanionTrigger" type="button" title="小序：点击展开/收起" aria-label="展开或收起小序">
             <span class="companion-orb companion-orb--titlebar" aria-hidden="true"><i></i></span>
+            <span class="companion-header-badge" aria-hidden="true" hidden></span>
+            <span class="companion-header-pause" aria-hidden="true" hidden>☾</span>
           </button>
           <button class="titlebar-data-status" id="dataStatusButton" type="button" title="本地数据正常" aria-label="查看数据与同步状态" aria-haspopup="dialog" aria-expanded="false">
             <span class="privacy-dot"></span>
@@ -84,32 +107,59 @@
             </section>
 
             <nav class="primary-nav" aria-label="主导航">
-              <button class="nav-item is-active" type="button" data-route="home" title="聚合主页">
-                <span class="nav-icon" data-icon="home"></span>
-                <span>聚合主页</span>
-              </button>
-              <button class="nav-item" type="button" data-route="sites" title="我的站点">
-                <span class="nav-icon" data-icon="grid"></span>
+              <button class="nav-item is-active" type="button" data-route="sites" title="我的站点">
+                <span class="nav-icon" data-icon="nav-sites"></span>
                 <span>我的站点</span>
                 <span class="nav-count" id="sidebarSiteCount">0</span>
               </button>
-              <button class="nav-item" type="button" data-route="plan" title="日程">
-                <span class="nav-icon" data-icon="calendar"></span>
-                <span>日程</span>
-                <span class="nav-count" id="sidebarTaskCount">0</span>
-              </button>
-              <button class="nav-item" type="button" data-route="automations" title="自动化中心">
-                <span class="nav-icon" data-icon="spark"></span>
-                <span>自动化中心</span>
-                <span class="nav-beta">预览</span>
+              <button class="nav-item" type="button" data-route="english" data-action-id="english.open" title="英语学习">
+                <span class="nav-icon" data-icon="nav-english"></span>
+                <span>英语学习</span>
               </button>
             </nav>
+
+            <section class="sidebar-tools" aria-label="工具">
+              <div class="sidebar-pinned-tools" id="sidebarPinnedTools"></div>
+              <button class="sidebar-tools-toggle" id="sidebarToolsToggle" type="button" aria-expanded="false" aria-controls="sidebarToolsList" title="展开工具">
+                <span class="sidebar-tools-icon" data-icon="grid" aria-hidden="true"></span>
+                <span class="sidebar-tools-label">工具</span>
+                <span class="sidebar-tools-status" id="sidebarToolsStatus" aria-live="polite"></span>
+                <span class="sidebar-tools-chevron" data-icon="chevron-down" aria-hidden="true"></span>
+              </button>
+              <div class="sidebar-tools-list" id="sidebarToolsList" role="group" aria-label="更多工具" hidden>
+                <div class="sidebar-tool-row" data-tool-route="conversations">
+                  <button class="nav-item" type="button" data-route="conversations" title="小序对话"><span class="nav-icon" data-icon="nav-chat"></span><span>小序对话</span></button>
+                  <button class="sidebar-tool-pin" type="button" data-pin-tool="conversations" title="固定小序对话" aria-label="固定小序对话" aria-pressed="false"><span data-icon="pin" aria-hidden="true"></span></button>
+                </div>
+                <div class="sidebar-tool-row" data-tool-route="media">
+                  <button class="nav-item" type="button" data-route="media" data-action-id="media.open" title="下载与资料"><span class="nav-icon" data-icon="nav-downloads"></span><span>下载与资料</span></button>
+                  <button class="sidebar-tool-pin" type="button" data-pin-tool="media" title="固定下载与资料" aria-label="固定下载与资料" aria-pressed="false"><span data-icon="pin" aria-hidden="true"></span></button>
+                </div>
+                <div class="sidebar-tool-row" data-tool-route="plan">
+                  <button class="nav-item" type="button" data-route="plan" title="日程"><span class="nav-icon" data-icon="nav-calendar"></span><span>日程</span><span class="nav-count" id="sidebarTaskCount">0</span></button>
+                  <button class="sidebar-tool-pin" type="button" data-pin-tool="plan" title="固定日程" aria-label="固定日程" aria-pressed="false"><span data-icon="pin" aria-hidden="true"></span></button>
+                </div>
+                <div class="sidebar-tool-row" data-tool-route="history">
+                  <button class="nav-item" type="button" data-route="history" title="浏览历史"><span class="nav-icon" data-icon="nav-history"></span><span>浏览历史</span></button>
+                  <button class="sidebar-tool-pin" type="button" data-pin-tool="history" title="固定浏览历史" aria-label="固定浏览历史" aria-pressed="false"><span data-icon="pin" aria-hidden="true"></span></button>
+                </div>
+                <div class="sidebar-tool-row" data-tool-route="automations">
+                  <button class="nav-item" type="button" data-route="automations" title="自动化中心"><span class="nav-icon" data-icon="nav-automation"></span><span>自动化中心</span><span class="nav-beta">预览</span></button>
+                  <button class="sidebar-tool-pin" type="button" data-pin-tool="automations" title="固定自动化中心" aria-label="固定自动化中心" aria-pressed="false"><span data-icon="pin" aria-hidden="true"></span></button>
+                </div>
+                <div class="sidebar-tool-row" data-tool-route="home">
+                  <button class="nav-item" type="button" data-route="home" title="概览"><span class="nav-icon" data-icon="nav-overview"></span><span>概览</span></button>
+                  <button class="sidebar-tool-pin" type="button" data-pin-tool="home" title="固定概览" aria-label="固定概览" aria-pressed="false"><span data-icon="pin" aria-hidden="true"></span></button>
+                </div>
+              </div>
+            </section>
 
             <section class="session-section" aria-labelledby="currentSessionsHeading">
               <div class="sidebar-heading-row sidebar-heading-row--sessions">
                 <button class="sidebar-heading sidebar-heading--button" id="currentSessionsHeading" type="button">
-                  当前会话 <span id="currentSessionCount">0</span>
+                  已打开网页 <span id="currentSessionCount">0</span>
                 </button>
+                <button class="recently-closed-entry" id="recentlyClosedButton" type="button" title="最近关闭的网页" aria-label="查看最近关闭的网页"><span data-icon="nav-history" aria-hidden="true"></span></button>
                 <button
                   class="session-scope-toggle"
                   id="sessionScopeToggle"
@@ -120,11 +170,10 @@
               </div>
               <div class="current-session-list" id="currentSessionList"></div>
             </section>
-
           </div>
 
           <div class="sidebar-footer">
-            <div class="sidebar-footer-heading">连接与同步</div>
+            <div class="sidebar-footer-heading visually-hidden">连接与同步</div>
             <div class="google-sync-area" id="googleSyncArea">
               <button
                 class="google-sync-card"
@@ -183,7 +232,7 @@
                 <div class="google-sync-actions">
                   <button class="primary-button google-sync-action google-sync-action--wide" id="googleSignInButton" type="button" data-action-id="google.sign-in">
                     <span data-icon="cloud"></span>
-                    <span id="googleSignInButtonLabel">授权云同步</span>
+                    <span id="googleSignInButtonLabel">登录 Google 并同步</span>
                   </button>
                   <button class="secondary-button google-sync-action" id="googleSyncNowButton" type="button" data-action-id="google.sync">
                     <span data-icon="reload"></span>
@@ -198,6 +247,11 @@
                     测试连接
                   </button>
                   <button class="google-sync-signout" id="googleSignOutButton" type="button">退出 Google</button>
+                  <details class="google-sync-advanced">
+                    <summary>高级：自定义 OAuth 客户端</summary>
+                    <p>普通使用无需配置。仅自建 Google 项目时导入；更换客户端需要重新授权。</p>
+                    <button class="secondary-button" id="googleImportClientButton" type="button">导入自定义客户端</button>
+                  </details>
                 </div>
                 <div class="google-sync-conflict is-hidden" id="googleSyncConflict">
                   <strong>存在需要逐条确认的记录冲突。</strong>
@@ -210,49 +264,95 @@
               </section>
             </div>
             <button class="settings-link" type="button" data-route="settings" title="设置与数据">
-              <span data-icon="settings"></span>
+              <span data-icon="nav-settings"></span>
               <span>设置与数据</span>
             </button>
           </div>
+          <div class="sidebar-resize-handle" id="sidebarResizeHandle" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="appSidebar" aria-label="调整侧栏宽度" title="拖动调整宽度，双击恢复默认；方向键可微调"></div>
         </aside>
 
         <main class="main-stage">
-          <section class="local-page is-visible" id="homePage" data-page="home">
+          <section class="local-page media-page" id="mediaPage" data-page="media" aria-label="下载与资料">
+            <header class="media-heading"><div><span class="section-kicker">YOUR LOCAL COLLECTION</span><h1>下载与资料</h1><p>把值得留下的视频和网页，放在随时能找到的地方。</p></div><button id="mediaRefresh" class="secondary-button" type="button">刷新列表</button></header>
+            <div class="media-tabs" role="tablist" aria-label="资料类型"><button id="mediaDownloadTab" type="button" role="tab" aria-selected="true" aria-controls="mediaListPanel" data-media-kind="download">下载中心</button><button id="mediaVideoTab" type="button" role="tab" aria-selected="false" aria-controls="mediaListPanel" data-media-kind="video" tabindex="-1">视频库</button><button id="mediaOfflineTab" type="button" role="tab" aria-selected="false" aria-controls="mediaListPanel" data-media-kind="offline" tabindex="-1">离线网页</button></div>
+            <section id="mediaCapture" class="media-capture" aria-label="新增下载">
+              <div id="mediaDownloadGuide" class="media-download-guide"><h2>下载一个视频</h2><ol class="media-download-steps" aria-label="视频下载步骤"><li id="mediaStepLink" aria-current="step"><span>1</span>粘贴分享链接</li><li id="mediaStepPreview"><span>2</span>确认视频</li><li id="mediaStepSave"><span>3</span>选择位置并下载</li></ol></div>
+              <form id="mediaResolveForm" data-action-id="media.resolve" class="media-share-form"><label for="mediaShareInput">抖音分享链接或整段分享文字</label><div class="media-input-row"><input id="mediaShareInput" type="text" maxlength="8000" placeholder="直接粘贴从抖音复制的内容，无需手动提取链接" aria-describedby="mediaShareHint" required /><button id="mediaResolveButton" class="primary-button" type="submit">预览视频</button></div><p id="mediaShareHint" class="media-inline-hint">先预览确认，再选择保存位置。也可以在网页播放视频后，点击网页工具栏的“下载视频”。</p></form>
+              <div id="mediaOfflineHint" class="media-inline-hint" hidden>打开想保存的网页，点击工具栏的“离线保存”，即可保存 PDF 或可搜索的阅读快照。</div>
+              <section id="mediaPreview" class="media-preview" aria-label="视频下载预览" hidden><div id="mediaPreviewCover" class="media-preview-cover" aria-hidden="true">视频</div><div class="media-preview-copy"><strong id="mediaPreviewTitle"></strong><span id="mediaPreviewAuthor"></span><details id="mediaQualityOptions" class="media-quality-options"><summary id="mediaQualitySummary">画质选项</summary><label class="media-field">可用清晰度<select id="mediaFormat"></select></label></details><p id="mediaDuplicateNotice" class="media-notice" hidden>这个视频已在下载记录中。确认后将另存一份。</p><div class="media-button-row"><button id="mediaDownload" data-action-id="media.download" class="primary-button" type="button">选择位置并下载</button><button id="mediaDownloadDuplicate" class="secondary-button" type="button" hidden>仍然下载一份</button><button id="mediaDismissPreview" class="text-button" type="button">取消预览</button></div></div></section>
+              <section id="mediaOfflineCapture" class="media-offline-capture" aria-label="选择离线保存方式" hidden><strong>保存刚才打开的网页</strong><p>阅读快照保存正文，支持离线阅读与搜索；PDF 保留页面排版。</p><div class="media-button-row"><button id="mediaSaveSnapshot" data-action-id="media.offline-save" class="primary-button" type="button">保存阅读快照</button><button id="mediaSavePDF" class="secondary-button" type="button">保存 PDF</button><button id="mediaDismissOffline" class="text-button" type="button">取消</button></div></section>
+            </section>
+            <p id="mediaStatus" class="media-status" role="status" aria-live="polite"></p>
+            <form id="mediaFilters" class="media-filters" aria-label="筛选资料"><div class="media-filter-main"><label class="media-field media-query">搜索资料<input id="mediaQuery" type="search" maxlength="200" placeholder="标题、作者、笔记或正文" /></label><label class="media-field" id="mediaStatusFilterLabel">状态<select id="mediaStatusFilter"><option value="">全部状态</option><option value="downloading">下载中</option><option value="queued">排队中</option><option value="paused">已暂停</option><option value="completed">已完成</option><option value="failed">失败</option><option value="cancelled">已取消</option></select></label><button id="mediaResetFilters" class="text-button" type="button" hidden>清除筛选</button></div><details id="mediaAdvancedFilters" class="media-advanced-filters"><summary id="mediaAdvancedSummary">更多筛选</summary><div class="media-filter-fields"><label class="media-field">作者 / 网站<input id="mediaAuthor" type="search" maxlength="100" placeholder="全部" /></label><label class="media-field">标签<input id="mediaTagFilter" type="search" maxlength="100" placeholder="逗号分隔" /></label><label class="media-field">开始日期<input id="mediaDateFrom" type="date" /></label><label class="media-field">结束日期<input id="mediaDateTo" type="date" /></label><button class="secondary-button" type="submit">应用筛选</button></div></details></form>
+            <div class="media-list-feedback"><p id="mediaFilterHint" class="media-inline-hint"></p><p id="mediaListStatus" class="media-inline-hint" role="status" aria-live="polite"></p><button id="mediaRetryList" data-action-id="media.list-retry" class="secondary-button compact-button" type="button" hidden>重试读取</button></div>
+            <div id="mediaLayout" class="media-layout">
+              <section id="mediaListPanel" class="media-list-panel" role="tabpanel" aria-labelledby="mediaDownloadTab"><div id="mediaList" class="media-list" aria-busy="false"></div><nav class="media-pagination" aria-label="资料分页"><button id="mediaPrevious" class="secondary-button compact-button" type="button" disabled>上一页</button><span id="mediaPageInfo">暂无记录</span><button id="mediaNext" class="secondary-button compact-button" type="button" disabled>下一页</button></nav></section>
+              <section id="mediaDetail" class="media-detail" aria-label="资料详情" hidden>
+                <header class="media-detail-heading"><div><small id="mediaDetailKind"></small><h2 id="mediaDetailTitle"></h2><p id="mediaDetailMeta"></p></div><button id="mediaCloseDetail" class="text-button" type="button" aria-label="关闭资料详情">关闭</button></header>
+                <div class="media-detail-body"><video id="mediaPlayer" controls preload="metadata" aria-label="本地视频播放器" hidden></video><p id="mediaPlayerHint" class="media-inline-hint" hidden></p><div class="media-button-row"><button id="mediaOpenFile" class="secondary-button compact-button" type="button">系统播放器 / 打开文件</button><button id="mediaRevealFile" class="secondary-button compact-button" type="button">打开文件夹</button><button id="mediaOpenSource" class="secondary-button compact-button" type="button">打开原网页</button></div><form id="mediaTagsForm" data-action-id="media.tags" class="media-inline-form"><label class="media-field">资料标签<input id="mediaTags" maxlength="500" placeholder="例如：学习，旅行，待整理" /></label><button class="secondary-button compact-button" type="submit">保存标签</button></form><article id="mediaOfflineText" class="media-offline-text" aria-label="离线正文" hidden></article>
+                  <section id="mediaNotesSection" class="media-detail-section"><h3>时间点笔记</h3><form id="mediaNoteForm" data-action-id="media.note-save"><div class="media-note-time"><label class="media-field">时间（秒）<input id="mediaNoteSeconds" type="number" min="0" max="604800" step="1" value="0" required /></label><button id="mediaCaptureTime" class="secondary-button compact-button" type="button">取当前播放位置</button></div><label class="media-field">笔记内容<textarea id="mediaNoteText" rows="3" maxlength="4000" placeholder="记录这一刻的想法…" required></textarea></label><div class="media-button-row"><button id="mediaSaveNote" class="primary-button compact-button" type="submit">保存笔记</button><button id="mediaCancelNoteEdit" class="text-button" type="button" hidden>取消编辑</button></div></form><p id="mediaNoteStatus" class="media-inline-hint" role="status"></p><div id="mediaNotes" class="media-notes"></div></section>
+                  <section id="mediaTranscriptSection" class="media-detail-section"><div class="media-section-heading"><h3>字幕与 AI 总结</h3><button id="mediaImportSubtitle" data-action-id="media.subtitle-import" class="secondary-button compact-button" type="button">导入 SRT / VTT</button></div><p class="media-inline-hint">总结依据下方字幕文字生成。没有字幕时，可粘贴逐字稿或笔记；仅有视频文件时不会猜测内容。</p><form id="mediaTranscriptForm" data-action-id="media.transcript-save"><label class="media-field">字幕 / 逐字稿<textarea id="mediaTranscript" rows="5" maxlength="200000" placeholder="导入字幕，或在这里粘贴视频逐字稿"></textarea></label><div class="media-button-row"><button id="mediaSaveTranscript" class="secondary-button compact-button" type="submit">保存文字</button><button id="mediaSummarize" data-action-id="media.summarize" class="primary-button compact-button" type="button">保存并生成总结</button><button id="mediaStopSummary" data-action-id="media.summary-cancel" class="secondary-button compact-button" type="button" hidden>停止生成</button></div></form><p id="mediaSummaryStatus" class="media-inline-hint" role="status"></p><div id="mediaSummary" class="media-summary" aria-label="AI 总结" aria-live="polite"></div></section>
+                </div>
+              </section>
+            </div>
+          </section>
+
+          <section class="local-page library-page" id="conversationPage" data-page="conversations" aria-label="小序对话管理">
+            <header class="library-heading"><div><span class="section-kicker">CONVERSATIONS</span><h1>小序对话</h1><p>按主题继续交流，让工作和个人各有一处。</p></div><button id="newConversation" data-action-id="conversation.create" class="primary-button" type="button">新建对话</button></header>
+            <div class="library-chat-layout">
+              <aside id="conversationThreads" class="library-threads" aria-label="对话列表">
+                <label class="library-field">所属空间<select id="conversationWorkspace"><option value="personal">个人</option><option value="work">工作</option><option value="research">研究</option></select></label>
+                <label class="library-field">搜索对话<input id="conversationSearch" type="search" placeholder="标题或消息内容" maxlength="200" /></label>
+                <label class="library-archive-filter"><input id="conversationArchived" type="checkbox" /> 查看已归档</label>
+                <label class="library-archive-filter"><input id="conversationTrash" type="checkbox" /> 查看回收站</label>
+                <small id="conversationListStatus" class="library-list-status" role="status"></small>
+                <button id="retryConversationList" data-action-id="conversation.list-retry" class="secondary-button compact-button" type="button" hidden>重试读取</button>
+                <button id="restoreNewConversationDraft" class="secondary-button compact-button" type="button" hidden>恢复新建草稿</button>
+                <div id="conversationList" class="library-thread-list"></div>
+                <button id="moreConversations" data-action-id="conversation.load-more" class="secondary-button" type="button" hidden>加载更多</button>
+              </aside>
+              <div class="library-chat">
+                <header class="library-chat-heading"><div><h2 id="conversationTitle">开始一段新对话</h2><small id="conversationMeta"></small></div><div class="library-actions" id="conversationActions"><button id="pinConversation" title="请先选择对话" data-action-id="conversation.pin" class="secondary-button compact-button" type="button" aria-pressed="false" disabled>置顶</button><button id="restoreConversation" data-action-id="conversation.restore" class="secondary-button compact-button" type="button" hidden>恢复对话</button><button id="conversationMoreActions" class="secondary-button compact-button" type="button" aria-haspopup="menu" aria-controls="conversationActionMenu" aria-expanded="false" disabled>更多</button><div id="conversationActionMenu" class="library-action-menu" role="menu" aria-label="当前对话操作" hidden><button id="renameConversation" role="menuitem" type="button" disabled>重命名</button><button id="archiveConversation" data-action-id="conversation.archive" role="menuitem" title="请先选择对话" type="button" disabled>归档</button><button id="exportConversationMarkdown" title="请先选择对话" data-action-id="conversation.export-markdown" role="menuitem" type="button" disabled>导出 Markdown</button><button id="exportConversationText" title="请先选择对话" data-action-id="conversation.export-text" role="menuitem" type="button" disabled>导出纯文本 TXT</button><button id="deleteConversation" title="请先选择对话" data-action-id="conversation.delete" class="library-menu-danger" role="menuitem" type="button" disabled>移至回收站</button></div></div></header>
+                <div class="library-reading-toolbar" role="group" aria-label="阅读设置">
+                  <button id="toggleConversationThreads" class="library-reading-button" type="button" aria-controls="conversationThreads" aria-expanded="true">收起列表</button>
+                  <button id="toggleConversationFocus" class="library-reading-button" type="button" aria-pressed="false" title="专注阅读；Esc 退出">专注阅读</button>
+                  <button id="toggleConversationFind" class="library-reading-button" type="button" aria-controls="conversationFindForm" aria-expanded="false" title="查找当前对话（Ctrl+F）">查找</button>
+                  <label class="library-reading-size">字号<select id="conversationFontSize" aria-label="对话字号"><option value="14">标准</option><option value="16">大</option><option value="18">特大</option></select></label>
+                </div>
+                <form id="conversationFindForm" class="library-find" role="search" hidden>
+                  <label class="visually-hidden" for="conversationFindInput">查找当前对话</label><input id="conversationFindInput" type="search" maxlength="200" placeholder="查找当前对话" autocomplete="off" />
+                  <span id="conversationFindCount" class="library-find-count" role="status" aria-live="polite"></span>
+                  <button id="conversationFindPrevious" class="library-reading-button" type="button" aria-label="上一个匹配" title="上一个（Shift+Enter）">↑</button><button id="conversationFindNext" class="library-reading-button" type="submit" aria-label="下一个匹配" title="下一个（Enter）">↓</button><button id="closeConversationFind" class="library-reading-button" type="button" aria-label="关闭查找" title="关闭查找（Esc）">关闭</button>
+                </form>
+                <form id="conversationRenameForm" data-action-id="conversation.rename" class="library-rename" hidden><label>对话名称<input id="conversationRenameInput" maxlength="80" required /></label><button class="primary-button compact-button" type="submit">保存名称</button><button id="cancelConversationRename" class="secondary-button compact-button" type="button">取消</button></form>
+                <div class="library-messages-wrap"><div id="conversationMessages" class="library-messages" role="log" aria-label="对话消息" aria-live="polite" tabindex="-1"></div><button id="conversationJumpLatest" class="library-jump-latest" type="button" aria-controls="conversationMessages" hidden>回到最新 ↓</button></div>
+                <p id="conversationStatus" class="library-status" role="status"></p>
+                <form id="conversationForm" data-action-id="conversation.send" class="library-composer"><label class="visually-hidden" for="conversationInput">输入问题</label><textarea id="conversationInput" maxlength="4000" rows="3" placeholder="输入问题，Enter 发送，Shift＋Enter 换行"></textarea><div class="library-composer-footer"><div class="library-composer-hints"><small>按主题接着聊；网页总结请使用网页里的小序面板。</small><div class="library-draft-feedback"><small id="conversationDraftStatus" role="status" aria-live="polite">草稿仅保存在本机</small><button id="retryConversationDraft" class="library-draft-retry" type="button" hidden>重试保存</button></div></div><button id="stopConversation" data-action-id="conversation.stop" class="secondary-button" type="button" hidden>停止生成</button><button id="sendConversation" class="primary-button" type="submit">发送</button></div></form>
+              </div>
+            </div>
+          </section>
+          <section class="local-page library-page" id="historyPage" data-page="history" aria-label="浏览历史">
+            <header class="library-heading"><div><span class="section-kicker">BROWSING HISTORY</span><h1>浏览历史</h1><p>回到看过的网页。按最近访问日期显示，同一天的重复访问合并计数。</p></div></header>
+            <form id="historyFilters" data-action-id="history.query" class="library-history-filters"><label class="library-field">搜索<input id="historyQuery" type="search" maxlength="200" placeholder="网页标题或网址" /></label><label class="library-field">网站<input id="historyWebsite" type="search" maxlength="253" placeholder="例如 example.com" /></label><label class="library-field">空间<select id="historyWorkspace"><option value="">全部空间</option><option value="personal">个人</option><option value="work">工作</option><option value="research">研究</option></select></label><label class="library-field">开始日期<input id="historyFrom" type="date" /></label><label class="library-field">结束日期<input id="historyTo" type="date" /></label><button class="primary-button" type="submit">筛选</button><button id="resetHistory" class="secondary-button" type="button">重置</button></form>
+            <div class="library-history-feedback"><p id="historyStatus" class="library-status" role="status"></p><button id="retryHistory" data-action-id="history.retry" class="secondary-button" type="button" hidden>重试查询</button><p id="historyAppliedFilters" class="library-history-applied"></p><p id="historyFilterHint" class="library-history-hint" role="status"></p></div><div id="historyList" class="library-history-list" aria-label="浏览历史结果"></div>
+            <div class="library-pagination"><button id="previousHistory" class="secondary-button" type="button">上一页</button><span id="historyPagination"></span><button id="nextHistory" class="secondary-button" type="button">下一页</button></div>
+          </section>
+          <section class="local-page" id="homePage" data-page="home">
             <div class="page-scroll home-scroll">
-              <div class="hero">
-                <div class="hero-copy">
-                  <div class="eyebrow">
-                    <span class="live-dot"></span>
-                    <span>你的阅读空间已准备好</span>
-                  </div>
-                  <h1>常去的网站，<br /><span>在一个窗口里读完。</span></h1>
-                  <p>
-                    登录会话会保存在栖页自己的安全空间。切换站点，不再切换一排浏览器标签。
-                  </p>
-                  <div class="hero-actions">
-                    <button class="primary-button" id="openFirstSiteButton" type="button">
-                      <span data-icon="compass"></span>
-                      开始浏览
-                    </button>
-                    <button class="secondary-button" id="heroAddSiteButton" type="button">
-                      <span data-icon="plus"></span>
-                      添加网站
-                    </button>
-                  </div>
+              <header class="overview-header">
+                <div>
+                  <span class="section-kicker">YOUR SPACE</span>
+                  <h1>个人概览</h1>
+                  <p>查看日程、使用轨迹和空间工具。</p>
                 </div>
-                <div class="hero-visual" aria-hidden="true">
-                  <div class="orbit orbit--outer"></div>
-                  <div class="orbit orbit--inner"></div>
-                  <div class="floating-site floating-site--one">NS</div>
-                  <div class="floating-site floating-site--two">LD</div>
-                  <div class="floating-site floating-site--three">奶</div>
-                  <div class="hero-center-mark">
-                    <svg viewBox="0 0 36 36">
-                      <path d="M8 10.5 18 5l10 5.5v11L18 27 8 21.5z" />
-                      <path d="M12 13.2 18 10l6 3.2v6.5L18 23l-6-3.3z" />
-                    </svg>
-                  </div>
+                <div class="overview-header-actions">
+                  <button class="secondary-button" id="openFirstSiteButton" type="button"><span data-icon="compass"></span>继续浏览</button>
+                  <button class="primary-button" id="heroAddSiteButton" type="button"><span data-icon="plus"></span>添加网站</button>
                 </div>
+              </header>
+              <div class="home-introduction" id="homeIntroduction" hidden>
+                <img src="../assets/app-icon.png" width="40" height="40" alt="" draggable="false" />
+                <div><strong>从第一个常用网站开始</strong><p>添加常用网站，按空间和分组整理，随时继续浏览。</p></div>
               </div>
 
               <form class="workspace-search-form workspace-search-form--hero" data-workspace-search="personal">
@@ -264,7 +364,7 @@
               <div class="section-title-row">
                 <div>
                   <span class="section-kicker">QUICK ACCESS</span>
-                  <h2>继续阅读</h2>
+                  <h2>最近站点</h2>
                 </div>
                 <span class="section-hint">站点登录状态会自动保留</span>
               </div>
@@ -524,21 +624,23 @@
                       <option value="all">全部类型</option><option value="achievement">成就</option><option value="turningPoint">重大转折</option><option value="responsibility">职责变化</option><option value="projectMilestone">项目里程碑</option><option value="decision">重要决定</option><option value="growth">成长经历</option><option value="personalEvent">个人事件</option><option value="other">其他</option>
                     </select>
                     <label class="timeline-search"><span data-icon="search"></span><input id="timelineSearchInput" type="search" maxlength="200" placeholder="搜索时间轴" /></label>
+                    <button class="primary-button compact-button" id="timelineAddButton" type="button"><span data-icon="plus"></span>添加记录</button>
                   </div>
                   <div class="timeline-action-control">
-                    <div class="timeline-view-switch" id="timelineViewSwitch" role="group" aria-label="时间轴视图"><button class="is-active" type="button" data-timeline-view="timeline">波形</button><button type="button" data-timeline-view="list">列表</button></div>
+                    <div class="timeline-view-switch" id="timelineViewSwitch" role="group" aria-label="时间轴视图"><button class="is-active" type="button" data-timeline-view="timeline">事件趋势</button><button type="button" data-timeline-view="list">列表</button></div>
+                    <div class="timeline-month-nav" id="timelineMonthNav" aria-label="月份导航">
+                      <button type="button" data-timeline-month="1">1 月</button><button type="button" data-timeline-month="2">2 月</button><button type="button" data-timeline-month="3">3 月</button><button type="button" data-timeline-month="4">4 月</button><button type="button" data-timeline-month="5">5 月</button><button type="button" data-timeline-month="6">6 月</button><button type="button" data-timeline-month="7">7 月</button><button type="button" data-timeline-month="8">8 月</button><button type="button" data-timeline-month="9">9 月</button><button type="button" data-timeline-month="10">10 月</button><button type="button" data-timeline-month="11">11 月</button><button type="button" data-timeline-month="12">12 月</button>
+                    </div>
+                    <button class="secondary-button compact-button" type="button" data-open-content-tags><span data-icon="tag"></span>标签</button>
+                    <details class="timeline-more-menu"><summary>更多</summary><div class="timeline-more-actions">
                     <div class="timeline-scale-switch" id="timelineScaleSwitch" role="group" aria-label="时间刻度"><button class="is-active" type="button" data-timeline-scale="month">月</button><button type="button" data-timeline-scale="day">日</button></div>
                     <span class="timeline-zoom-hint" id="timelineZoomHint">图表内滚轮向上可放大到日</span>
-                    <button class="secondary-button compact-button" type="button" data-open-content-tags><span data-icon="tag"></span>内容标签</button>
                     <button class="secondary-button compact-button" id="timelineReviewButton" type="button">年度回顾</button>
                     <button class="secondary-button compact-button" id="timelineExportMarkdown" type="button">导出 MD</button>
                     <button class="secondary-button compact-button" id="timelineExportJson" type="button">导出 JSON</button>
                     <button class="secondary-button compact-button" id="timelineExportSvg" type="button">导出 SVG</button>
-                    <button class="primary-button compact-button" id="timelineAddButton" type="button"><span data-icon="plus"></span>添加记录</button>
+                    </div></details>
                   </div>
-                </div>
-                <div class="timeline-month-nav" id="timelineMonthNav" aria-label="月份导航">
-                  <button type="button" data-timeline-month="1">1 月</button><button type="button" data-timeline-month="2">2 月</button><button type="button" data-timeline-month="3">3 月</button><button type="button" data-timeline-month="4">4 月</button><button type="button" data-timeline-month="5">5 月</button><button type="button" data-timeline-month="6">6 月</button><button type="button" data-timeline-month="7">7 月</button><button type="button" data-timeline-month="8">8 月</button><button type="button" data-timeline-month="9">9 月</button><button type="button" data-timeline-month="10">10 月</button><button type="button" data-timeline-month="11">11 月</button><button type="button" data-timeline-month="12">12 月</button>
                 </div>
                 <div class="timeline-status-row"><span id="timelineResultSummary">尚未加载时间轴</span><span>工作与个人独立计算，仅保存在本机</span></div>
                 <div class="timeline-canvas" id="timelineCanvas" aria-live="polite"></div>
@@ -547,22 +649,29 @@
             </div>
           </section>
 
-          <section class="local-page" id="sitesPage" data-page="sites">
+          <section class="local-page is-visible" id="sitesPage" data-page="sites">
             <div class="page-scroll content-scroll">
               <header class="content-header sites-header">
                 <div>
                   <span class="section-kicker">MY WEBSITES</span>
                   <h1>我的站点</h1>
-                  <p>集中管理常去的网站。置顶站点会显示在侧栏，登录会话继续保存在栖页中。</p>
+                  <p>网站按分组统一管理，随手可达。</p>
                 </div>
                 <div class="site-library-header-actions">
-                <button class="secondary-button" id="createSiteLibraryGroup" type="button"><span data-icon="folder"></span>新建分组</button>
-                <button class="primary-button" id="pageAddSiteButton" type="button">
-                  <span data-icon="plus"></span>
-                  添加网站
-                </button>
+                  <button class="secondary-button" id="createSiteLibraryGroup" type="button"><span data-icon="folder"></span>新建分组</button>
+                  <button class="primary-button" id="pageAddSiteButton" type="button">
+                    <span data-icon="plus"></span>
+                    添加网站
+                  </button>
                 </div>
               </header>
+
+              <button class="site-today-tasks" id="siteTodayTasks" type="button" data-route="plan" hidden></button>
+
+              <section class="site-recent-section" id="siteRecentSection" aria-labelledby="siteRecentHeading" hidden>
+                <div class="site-recent-heading"><h2 id="siteRecentHeading">继续浏览</h2><button class="text-button" type="button" data-route="history" title="查看全部浏览历史">浏览历史 <span data-icon="arrow-right"></span></button></div>
+                <div class="site-recent-pages" id="siteRecentPages"></div>
+              </section>
 
               <div class="sites-toolbar">
                 <label class="search-field sites-search-field">
@@ -574,33 +683,39 @@
                     autocomplete="off"
                   />
                 </label>
-                <label class="select-field sites-filter-field">
-                  <span data-icon="pin"></span>
-                  <select id="siteFilter" aria-label="筛选站点">
-                    <option value="all">全部站点</option>
-                    <option value="pinned">仅看置顶</option>
-                    <option value="custom">自定义添加</option>
-                  </select>
-                  <span data-icon="chevron-down"></span>
-                </label>
                 <label class="select-field sites-workspace-filter-field">
                   <span data-icon="grid"></span>
                   <select id="siteWorkspaceFilter" aria-label="筛选所属空间">
-                    <option value="all">全部空间</option>
                     <option value="current">当前空间</option>
+                    <option value="all">全部空间</option>
                   </select>
                   <span data-icon="chevron-down"></span>
                 </label>
                 <div class="site-library-total" id="siteLibraryTotal">0 个站点</div>
               </div>
 
+              <div id="chromeBookmarkSitesActions"></div>
               <div class="site-library-layout">
                 <aside class="site-library-sidebar" aria-label="站点分组">
                   <div class="site-library-sidebar-heading">分组 <span id="siteLibraryGroupCount"></span></div>
                   <nav id="siteLibraryGroups" aria-label="筛选站点分组"></nav>
                 </aside>
                 <div class="site-library-content">
-                  <div class="site-library-section-toolbar"><span id="siteLibrarySelection">全部站点</span><div class="site-library-view-switch" role="group" aria-label="站点布局"><button type="button" data-site-library-view="grid">卡片</button><button type="button" data-site-library-view="list">列表</button></div></div>
+                  <div class="site-library-section-toolbar">
+                    <span id="siteLibrarySelection">全部站点</span>
+                    <div class="site-library-view-controls">
+                      <label class="select-field sites-filter-field">
+                        <select id="siteFilter" aria-label="筛选站点类型">
+                          <option value="all">全部类型</option>
+                          <option value="pinned">仅看置顶</option>
+                          <option value="custom">自定义添加</option>
+                        </select>
+                        <span data-icon="chevron-down"></span>
+                      </label>
+                      <div class="site-library-view-switch" role="group" aria-label="站点布局"><button type="button" data-site-library-view="grid">卡片</button><button type="button" data-site-library-view="list">列表</button></div>
+                    </div>
+                  </div>
+                  <p class="site-library-interaction-hint" id="siteLibraryInteractionStatus" role="status" aria-live="polite">拖动站点右下角的手柄可排序，或移入左侧分组。</p>
                   <div class="site-library-grid" id="siteLibraryGrid"></div>
                 </div>
               </div>
@@ -871,6 +986,7 @@
                     <input id="executionLogEndDate" type="date" aria-label="执行记录结束日期">
                   </label>
                   <button class="secondary-button compact-button" id="clearExecutionLogDateFilter" type="button">清除筛选</button>
+                  <button class="secondary-button compact-button" id="deleteExecutionLogRange" type="button">删除范围内记录</button>
                   <span class="execution-log-result-count" id="executionLogResultCount" aria-live="polite"></span>
                   <div class="execution-log-pagination" aria-label="执行记录分页">
                     <button class="secondary-button compact-button" id="executionLogPreviousPage" type="button">上一页</button>
@@ -878,6 +994,7 @@
                     <button class="secondary-button compact-button" id="executionLogNextPage" type="button">下一页</button>
                   </div>
                 </div>
+                <p class="settings-inline-note">删除范围包含开始与结束两天全天，不限当前页。执行中记录和签到状态保留；删除不可撤销，已有备份不会清理。数据库空间可复用，文件未必立即缩小。</p>
                 <div class="execution-log-list" id="executionLogList">
                   <div class="automation-empty-state">
                     <span data-icon="clock"></span>
@@ -977,7 +1094,7 @@
                       </section>
                       <div class="connector-placeholder-grid">
                         <span><strong>Emma</strong><small>接口尚未配置 · 查看说明</small></span>
-                        <span><strong>Customer Ops</strong><small>接口尚未配置 · 查看说明</small></span>
+                        <button type="button" id="manageCustomerShortcuts" data-action-id="customer-shortcuts.manage"><strong>Customer 客户资料</strong><small>管理客户快捷入口</small></button>
                         <span><strong>Gitee</strong><small>只读关联 · 未配置</small></span>
                         <span><strong>B1 运维台</strong><small>尚未配置 · 查看说明</small></span>
                       </div>
@@ -1022,6 +1139,19 @@
                   </div>
                 </article>
 
+                <article class="settings-card" data-settings-section="general" data-settings-panel="appearance">
+                  <div class="settings-card-icon" data-icon="settings"></div>
+                  <div class="settings-card-copy">
+                    <div class="settings-title-row"><h3>界面背景色</h3></div>
+                    <p>调整栖页主背景、侧栏和顶栏，不影响网站。深色会自动柔化，以保持文字清晰。</p>
+                    <div class="background-color-controls">
+                      <label>预设颜色 <select id="backgroundPreset"><option value="">默认暖白</option><option value="#e7edf6">雾蓝</option><option value="#e7f1eb">浅绿</option><option value="#f3ebdf">米杏</option><option value="#eee9f4">淡紫</option><option value="#ffffff">纯白</option><option value="custom">自定义</option></select></label>
+                      <label>自定义颜色 <input type="color" id="backgroundColor" value="#f3f2ee" /></label>
+                      <button type="button" class="secondary-button" id="resetBackground">恢复默认</button>
+                    </div>
+                    <p id="backgroundColorStatus" role="status">选择后自动保存。</p>
+                  </div>
+                </article>
                 <article class="settings-card" data-settings-section="general" data-settings-panel="sessions">
                   <div class="settings-card-icon" data-icon="grid"></div>
                   <div class="settings-card-copy">
@@ -1048,6 +1178,7 @@
                         <label class="settings-switch-row"><span><strong>跨电脑同步</strong><small>通过你的 Google Drive 应用数据同步</small></span><input id="companionMemorySyncEnabled" type="checkbox" checked /></label>
                         <label class="settings-switch-row"><span><strong>自动提取长期记忆</strong><small>仅稳定偏好、目标与持续背景；不会自动记录密码</small></span><input id="companionMemoryAutoCapture" type="checkbox" checked /></label>
                         <div class="settings-switch-row companion-memory-summary"><span><strong id="companionMemoryStatus">尚未保存对话或长期记忆</strong><small>明确说“记住……”时会保存；敏感内容仅接受明确指令</small></span><button class="text-button text-button--quiet" id="clearCompanionMemory" type="button">全部清除</button></div>
+                        <label class="companion-memory-search"><span>搜索长期记忆</span><input id="companionMemorySearch" type="search" maxlength="100" placeholder="搜索内容关键词，例如：城市、偏好、项目" /></label>
                         <div class="companion-memory-facts" id="companionMemoryFacts" aria-live="polite"></div>
                         <small class="settings-inline-note companion-memory-risk">个人记忆不是密码保险箱。若你明确要求记住密码，它会保存在栖页个人数据、随 Google Drive 同步，并在相关提问时发送给已配置的 DeepSeek；请只在接受此风险时使用。</small>
                       </div></section>
@@ -1141,7 +1272,13 @@
                       <label><span>后台自动休眠</span><select id="browserMemoryInactiveMinutes"><option value="5">5 分钟</option><option value="15">15 分钟</option><option value="30">30 分钟</option><option value="60">60 分钟</option><option value="0">只按预热数量治理</option></select></label>
                     </div>
                     <div class="browser-memory-runtime" id="browserMemoryRuntime">活动 0 · 预热 0 · 已休眠 0</div>
-                    <div class="translation-form-actions"><button class="primary-button compact-button" id="saveBrowserMemorySettings" type="button" data-action-id="settings.browser-memory.save">保存内存设置</button><span class="settings-inline-note">播放、下载、上传、登录弹窗、未发送 Zoho 回复和“保持运行”页面不会自动休眠。</span></div>
+                    <section class="browser-resource-panel" aria-label="资源面板">
+                      <div class="settings-title-row"><strong id="browserResourceTotal" role="status">应用内存待采样</strong><button class="secondary-button compact-button" id="refreshBrowserResources" type="button" data-action-id="settings.browser-memory.refresh">刷新资源</button></div>
+                      <p class="settings-inline-note">展开此面板时每 5 秒刷新。私有内存是应用各进程合计；多个标签可能共享进程，不能直接按标签相加。</p>
+                      <div id="browserResourceTabs" class="browser-resource-tabs"></div>
+                      <details><summary>进程明细（包含主进程、网页与其他进程）</summary><div id="browserResourceProcesses"></div></details>
+                    </section>
+                    <div class="translation-form-actions"><button class="primary-button compact-button" id="saveBrowserMemorySettings" type="button" data-action-id="settings.browser-memory.save">保存内存设置</button><span class="settings-inline-note">输入过内容、播放、下载、上传、登录流程、Zoho 编辑器及“保持运行”页面受保护。无法检查的嵌入页面保守保留；提交未跳转时继续保护，不采集输入内容。</span></div>
                   </div>
                 </article>
 
@@ -1241,10 +1378,11 @@
                         <span class="section-kicker">CHROME BOOKMARKS</span>
                         <h3>Chrome 书签</h3>
                       </div>
-                      <span class="status-pill" id="chromeBookmarkStatus">未配置</span>
                     </div>
+                    <div id="chromeBookmarkSyncRoot"></div>
+                    <h4 class="chrome-bookmark-import-title">历史书签导入 <span class="status-pill" id="chromeBookmarkStatus">未配置</span></h4>
                     <p>
-                      栖页可读取本机 Chrome 的书签文件。Google 没有向普通桌面应用开放 Chrome Sync 书签读写接口，所以“添加后自动回写 Google”需要配套 Chrome 扩展。
+                      下面的旧导入功能读取本机 Chrome 书签副本，不会回写 Chrome。连接配套扩展后，可直接在“我的站点”中新增、改名、移动或删除 Chrome 书签。
                     </p>
                     <div class="chrome-bookmark-summary" aria-label="Chrome 书签读取状态">
                       <span><small>Chrome Profile</small><strong id="chromeBookmarkProfile">尚未选择</strong></span>
@@ -1273,7 +1411,7 @@
                     <p class="chrome-bookmark-error is-hidden" id="chromeBookmarkError" role="status"></p>
                     <p class="chrome-bookmark-local-note">
                       <span data-icon="shield"></span>
-                      书签名称、网址、文件夹和读取记录仅保存在栖页本地数据中；不会修改 Chrome 或 Google 云端书签。
+                      历史导入受 Google Drive 的“站点”同步开关控制；不会修改 Chrome 书签。“我的站点”中的 Chrome 书签通过配套扩展写入 Chrome，再由 Chrome 自己同步到 Google。
                     </p>
 
                     <div class="bookmark-toolbar settings-bookmark-toolbar">
@@ -1330,9 +1468,9 @@
                   <div class="settings-card-copy">
                     <div class="settings-title-row">
                       <h3>本地数据</h3>
-                      <span class="status-pill">JSON</span>
+                      <span class="status-pill">SQLite · 本机</span>
                     </div>
-                    <p>站点列表与导入的书签保存在你的 Windows 用户目录。</p>
+                    <p>应用记录保存在你的 Windows 用户目录，以 SQLite 为主库，并保留 JSON 兼容镜像。</p>
                     <code class="path-display" id="dataPathDisplay">正在读取…</code>
                     <button class="text-button" id="openDataFolderButton" type="button">
                       打开数据目录
@@ -1368,6 +1506,24 @@
                       <small id="uiActionAuditScope">外部网页扫描：否</small>
                     </div>
                     <div class="ui-action-audit-findings" id="uiActionAuditFindings"></div>
+                  </div>
+                </article>
+
+                <article class="settings-card settings-card--wide" data-settings-section="about" data-settings-panel="runtime-location">
+                  <div class="settings-card-icon" data-icon="folder"></div>
+                  <div class="settings-card-copy">
+                    <div class="settings-title-row">
+                      <h3>当前运行版本</h3>
+                      <span class="status-pill" id="runtimeVersionDisplay">正在读取…</span>
+                    </div>
+                    <p>这里显示实际运行的程序目录，方便确认是否已经打开新版。</p>
+                    <code class="path-display" id="runtimeExecutableDirectory">正在读取…</code>
+                    <button class="text-button" id="openRuntimeDirectoryButton" type="button" disabled>
+                      打开程序目录
+                      <span data-icon="external"></span>
+                    </button>
+                    <p id="runtimeLocationStatus" role="status" aria-live="polite"></p>
+                    <div id="releaseCleanupPanel"></div>
                   </div>
                 </article>
 
@@ -1418,6 +1574,8 @@
           <section class="browser-page" id="browserPage" aria-label="网站阅读区">
             <div class="browser-toolbar">
               <div class="browser-nav-buttons">
+                <button id="customerReturnButton" class="customer-return-button" type="button" data-action-id="customer-shortcuts.return" hidden>返回原工单</button>
+                <button id="browserCustomerSplit" class="customer-return-button" type="button" data-action-id="browser.split-customer" hidden>并排查看</button>
                 <button class="toolbar-button" id="browserBack" type="button" title="后退" disabled>
                   <span data-icon="arrow-left"></span>
                 </button>
@@ -1440,7 +1598,10 @@
               </div>
 
               <div class="browser-tools">
+                <button class="toolbar-button" id="browserSplitButton" type="button" title="与另一个网页分屏" aria-label="与另一个网页分屏" data-action-id="browser.split"><span aria-hidden="true">◫</span></button>
                 <div class="browser-extension-actions" id="browserExtensionActions" aria-label="浏览器扩展" hidden></div>
+                <button class="toolbar-button toolbar-button--labeled media-browser-action" id="browserDownloadVideo" type="button" title="识别当前网页视频并下载" aria-label="下载当前视频"><span data-icon="download"></span><span>下载视频</span></button>
+                <button class="toolbar-button media-browser-action" id="browserSaveOffline" type="button" title="离线保存当前网页" aria-label="离线保存当前网页"><span data-icon="folder"></span></button>
                 <button class="toolbar-button" id="translatePageButton" type="button" title="翻译本页">
                   <span data-icon="language"></span>
                 </button>
@@ -1523,50 +1684,30 @@
                     <small id="pageActionHost">请稍候…</small>
                   </div>
                 </div>
-                <section class="page-action-section">
-                  <div class="page-action-section-heading">
-                    <span>匹配的站点助手</span>
-                    <span class="status-pill" id="pageAssistantStatus">正在识别</span>
-                  </div>
-                  <div class="page-assistant-summary" id="pageAssistantSummary">
-                    当前页面加载完成后，栖页会在本地匹配可用助手。
-                  </div>
-                </section>
-                <section class="page-action-section">
-                  <div class="page-action-section-heading">
-                    <span>可执行动作</span>
-                  </div>
-                  <div class="page-action-list" id="pageActionList"></div>
-                </section>
-                <section class="page-action-section page-userscript-actions">
-                  <div class="page-action-section-heading"><span>网页脚本</span><span class="status-pill" id="pageUserScriptStatus">隔离运行</span></div>
-                  <button class="page-action-item" id="runRestoreCopyScript" type="button"><span data-icon="copy"></span><span><strong>临时恢复复制与选择</strong><small>仅当前页面；不读取输入框、不访问网络</small></span><span data-icon="chevron-right"></span></button>
-                  <div class="page-action-list" id="pageUserScriptCommands"></div>
-                </section>
-                <section class="page-action-section page-resource-actions">
-                  <div class="page-action-section-heading"><span>页面资源</span><span class="status-pill" id="pageResourceStatus">尚未扫描</span></div>
-                  <div class="page-resource-controls"><button class="secondary-button compact-button" id="scanPageResources" type="button" data-action-id="resources.scan"><span data-icon="search"></span>扫描页面</button><button class="secondary-button compact-button" id="detectNetworkResources" type="button" data-action-id="resources.detect-network"><span data-icon="reload"></span>开始网络检测</button></div>
-                  <p class="page-resource-note">只识别当前页面可直接访问的文件、图片、音视频；不读取 Header、Cookie、响应正文，不处理 DRM 或加密流。</p>
-                  <div class="page-resource-list" id="pageResourceList"></div>
-                </section>
                 <div class="zoho-context-assistant is-hidden" id="zohoContextAssistant">
-                  <section class="page-action-section zoho-ticket-context-section">
-                    <div class="page-action-section-heading"><span>当前工单</span><span class="status-pill" id="zohoContextStatus">正在读取</span></div>
+                  <details class="page-action-section page-action-group zoho-ticket-context-section" data-page-action-group="ticket" open>
+                    <summary><span>当前工单</span><span class="status-pill" id="zohoContextStatus">正在读取</span></summary>
+                    <div class="page-action-group-body">
                     <div class="zoho-ticket-context" id="zohoTicketContext"></div>
                     <div class="context-inline-actions">
                       <button type="button" id="copyZohoTicketNumber">复制工单号</button>
                       <button type="button" id="copyZohoTicketLink">复制链接</button>
                       <button type="button" id="openZohoTicketExternal">在 Zoho 中打开</button>
                     </div>
+                    </div>
+                  </details>
+                  <section class="page-action-section context-connector-card" id="pageCustomerContext">
+                    <div class="page-action-section-heading"><span>Customer 客户资料</span><span class="status-pill">快捷跳转</span></div>
+                    <p>选中客户名称后右键，可打开已保存的客户账号资料。沿用 Customer 登录，不需要 Zoho API 授权。</p>
+                    <button type="button" class="secondary-button compact-button" id="pageCustomerShortcuts">选择或添加客户入口</button>
                   </section>
-                  <section class="page-action-section context-connector-card">
-                    <div class="page-action-section-heading"><span>Customer Ops</span><span class="status-pill">未配置</span></div>
-                    <p>Customer Ops 尚未配置接口。账套启用状态与数据库连接状态将分别展示。</p>
-                  </section>
-                  <section class="page-action-section context-connector-card">
-                    <div class="page-action-section-heading"><span>开发关联</span><span class="status-pill">只读</span></div>
-                    <div id="giteeAssociationState">尚未获取到 Gitee 关联信息</div>
-                  </section>
+                  <details class="page-action-section page-action-group context-connector-card" data-page-action-group="development">
+                    <summary><span>开发关联</span><span class="status-pill">只读</span></summary>
+                    <div class="page-action-group-body" id="giteeAssociationState">尚未获取到 Gitee 关联信息</div>
+                  </details>
+                  <details class="page-action-section page-action-group" data-page-action-group="connectors">
+                    <summary><span>更多连接器</span><span class="status-pill">3 项未配置</span></summary>
+                    <div class="page-action-group-body">
                   <section class="page-action-section context-connector-card">
                     <div class="page-action-section-heading"><span>Emma 知识库</span><span class="status-pill">未配置</span></div>
                     <p>Emma 知识库连接器尚未配置。</p>
@@ -1581,13 +1722,51 @@
                     <button class="secondary-button compact-button" type="button" disabled>生成回复草稿</button>
                     <p>未来仅生成可编辑草稿；最终发送仍由你在 Zoho 中手动完成。</p>
                   </section>
+                    </div>
+                  </details>
                 </div>
-                <section class="page-action-section page-action-permissions">
-                  <div class="page-action-section-heading">
-                    <span>权限说明</span>
+                <details class="page-action-section page-action-group" data-page-action-group="assistants">
+                  <summary>
+                    <span>匹配的站点助手</span>
+                    <span class="status-pill" id="pageAssistantStatus">正在识别</span>
+                  </summary>
+                  <div class="page-action-group-body">
+                  <div class="page-assistant-summary" id="pageAssistantSummary">
+                    当前页面加载完成后，栖页会在本地匹配可用助手。
                   </div>
-                  <p id="pageActionPermissions">只读取当前页面的网址和标题；具体动作执行前会再次检查权限。</p>
+                  </div>
+                </details>
+                <section class="page-action-section">
+                  <div class="page-action-section-heading">
+                    <span>可执行动作</span>
+                  </div>
+                  <div class="page-action-list" id="pageActionList"></div>
                 </section>
+                <details class="page-action-section page-action-group page-userscript-actions" data-page-action-group="scripts">
+                  <summary><span>网页脚本</span><span class="status-pill" id="pageUserScriptStatus">隔离运行</span></summary>
+                  <div class="page-action-group-body">
+                  <button class="page-action-item" id="openUserScriptDiagnostics" type="button"><span data-icon="code"></span><span><strong>脚本状态与恢复</strong><small>查看未生效原因、停止脚本或停用后刷新</small></span></button>
+                  <button class="page-action-item" id="runRestoreCopyScript" type="button"><span data-icon="copy"></span><span><strong>临时恢复复制与选择</strong><small>仅当前页面；不读取输入框、不访问网络</small></span><span data-icon="chevron-right"></span></button>
+                  <div class="page-action-list" id="pageUserScriptCommands"></div>
+                  </div>
+                </details>
+                <details class="page-action-section page-action-group page-resource-actions" data-page-action-group="resources">
+                  <summary><span>页面资源</span><span class="status-pill" id="pageResourceStatus">尚未扫描</span></summary>
+                  <div class="page-action-group-body">
+                  <div class="page-resource-controls"><button class="secondary-button compact-button" id="scanPageResources" type="button" data-action-id="resources.scan"><span data-icon="search"></span>扫描页面</button><button class="secondary-button compact-button" id="detectNetworkResources" type="button" data-action-id="resources.detect-network"><span data-icon="reload"></span>开始网络检测</button></div>
+                  <p class="page-resource-note">只识别当前页面可直接访问的文件、图片、音视频；不读取 Header、Cookie、响应正文，不处理 DRM 或加密流。</p>
+                  <div class="page-resource-list" id="pageResourceList"></div>
+                  </div>
+                </details>
+                <details class="page-action-section page-action-group page-action-permissions" data-page-action-group="permissions">
+                  <summary>
+                    <span>权限说明</span>
+                  </summary>
+                  <div class="page-action-group-body">
+                  <p id="pageActionPermissions">只读取当前页面的网址和标题；具体动作执行前会再次检查权限。</p>
+                  </div>
+                </details>
+                <p class="page-action-group-status" id="pageActionGroupStatus" role="status" hidden></p>
                 <div class="page-action-last-result" id="pageActionLastResult" aria-live="polite">
                   尚未执行页面动作
                 </div>
@@ -1602,7 +1781,7 @@
       <section class="global-search-card">
         <header class="global-search-header">
           <span data-icon="search"></span>
-          <input id="globalSearchInput" type="search" placeholder="搜索网页、站点、书签、日程，或输入网址" autocomplete="off" aria-label="全局搜索" />
+          <input id="globalSearchInput" type="search" placeholder="搜索站点、日程、浏览历史、AI 对话，或输入网址" autocomplete="off" aria-label="全局搜索" role="combobox" aria-autocomplete="list" aria-controls="globalSearchResults" aria-expanded="false" data-modal-autofocus />
           <select id="globalSearchEngine" aria-label="本次搜索引擎"></select>
           <button class="icon-button icon-button--small" id="closeGlobalSearch" type="button" aria-label="关闭全局搜索"><span data-icon="close"></span></button>
         </header>
@@ -1708,7 +1887,7 @@
       <aside class="task-detail-card" id="taskDetailCard" role="dialog" aria-modal="false" aria-labelledby="taskDetailTitle">
         <header><div class="task-detail-toolbar"><small>日程详情</small><div class="task-detail-actions"><button id="taskDetailEdit" type="button" aria-label="修改日程" title="修改日程"><span data-icon="edit"></span></button><button id="taskDetailDelete" type="button" aria-label="删除日程" title="删除日程"><span data-icon="trash"></span></button><button id="taskDetailClose" type="button" aria-label="关闭" title="关闭"><span data-icon="close"></span></button></div></div><div class="task-detail-heading"><span id="taskDetailColor"></span><div><h2 id="taskDetailTitle"></h2><p id="taskDetailWhen"></p></div></div></header>
         <div class="task-detail-content" id="taskDetailContent"></div>
-        <footer><button class="secondary-button" id="taskDetailTimeline" type="button">记录到时间轴</button><button class="primary-button" id="taskDetailStatusAction" type="button">标记完成</button></footer>
+        <footer><button class="secondary-button" id="taskDetailTimeline" type="button">记录到时间轴</button><button class="secondary-button" id="taskDetailSeriesAction" type="button" hidden>结束整个系列</button><button class="primary-button" id="taskDetailStatusAction" type="button">标记完成</button></footer>
       </aside>
     </div>
 
@@ -1739,15 +1918,17 @@
           </div>
           <div class="form-field-row timeline-date-fields">
             <label class="form-field"><span>时间精度</span><select id="timelineDatePrecision"><option value="day">日</option><option value="month">月</option><option value="year">年</option></select></label>
-            <label class="form-field"><span>开始</span><input id="timelineStartDate" type="date" required /></label>
-            <label class="form-field"><span>结束</span><input id="timelineEndDate" type="date" /></label>
-            <label class="form-field"><span>重要程度</span><select id="timelineImportance"><option value="normal">普通</option><option value="important">重要</option><option value="major">重大</option></select></label>
+            <label class="form-field"><span>发生／开始日期</span><input id="timelineStartDate" type="date" required /></label>
+            <label class="form-field"><span>结束日期（可选）</span><input id="timelineEndDate" type="date" aria-describedby="timelineDateHelp" /></label>
+            <label class="form-field"><span>重要程度</span><select id="timelineImportance"><option value="normal">普通</option><option value="important">重要</option><option value="major">重大</option></select><small>用于突出显示，不决定曲线高度</small></label>
           </div>
+          <p class="timeline-form-help" id="timelineDateHelp">单日事件只填发生日期，结束留空；持续一段时间的事情才填结束日期。只记得月份或年份时，可调整时间精度。</p>
           <div class="form-field-row timeline-impact-fields">
-            <label class="form-field"><span>方向</span><select id="timelineImpactDirection"><option value="positive">正向</option><option value="neutral">平稳</option><option value="negative">负向</option></select></label>
-            <label class="form-field"><span>影响程度</span><select id="timelineImpactLevel"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></label>
+            <label class="form-field"><span>事件性质</span><select id="timelineImpactDirection" aria-describedby="timelineImpactHelp"><option value="positive">正向 · 收获／进展</option><option value="neutral">中性记录 · 不评价好坏</option><option value="negative">负向 · 困难／损失</option></select></label>
+            <label class="form-field"><span>记录强度（图上高度）</span><select id="timelineImpactLevel" aria-describedby="timelineImpactHelp"><option value="1">1 · 轻微</option><option value="2">2 · 较小</option><option value="3">3 · 中等</option><option value="4">4 · 较大</option><option value="5">5 · 强烈</option></select></label>
           </div>
-          <label class="settings-switch-row timeline-ongoing-row"><span><strong>持续至今</strong><small>适合职责、项目或成长阶段</small></span><input id="timelineOngoing" type="checkbox" /></label>
+          <p class="timeline-form-help" id="timelineImpactHelp">正向和中性记录向上，负向向下；1 最接近中线，5 离中线最远。这是你对事件的主观记录，不是心情或平稳度评分。</p>
+          <label class="settings-switch-row timeline-ongoing-row"><span><strong>持续至今（尚未结束）</strong><small>适合职责、项目或成长阶段；勾选后无需填写结束日期</small></span><input id="timelineOngoing" type="checkbox" /></label>
           <label class="form-field"><span>摘要</span><textarea id="timelineSummary" rows="2" maxlength="5000" placeholder="一两句话说明这件事"></textarea></label>
           <div class="timeline-detail-grid">
             <label class="form-field"><span>背景</span><textarea id="timelineBackground" rows="3" maxlength="5000"></textarea></label>
@@ -1922,17 +2103,17 @@
             <span data-icon="close"></span>
           </button>
         </div>
-        <form id="addSiteForm">
-          <label class="form-field">
+          <form id="addSiteForm">
+            <div class="modal-form-scroll">
+            <label class="form-field">
+            <span>网址</span>
+            <input id="siteUrlInput" data-modal-autofocus name="url" type="text" placeholder="https://example.com" required />
+          </label>
+<label class="form-field">
             <span>网站名称</span>
             <input id="siteNameInput" name="name" type="text" placeholder="例如：我的技术社区" maxlength="80" required />
           </label>
           <label class="form-field">
-            <span>网址</span>
-            <input id="siteUrlInput" name="url" type="text" placeholder="https://example.com" required />
-          </label>
-          <div class="form-field-row">
-            <label class="form-field">
               <span>所属空间</span>
               <select id="siteWorkspaceInput" name="workspaceId" required>
                 <option value="personal">个人</option>
@@ -1940,6 +2121,10 @@
                 <option value="research">研究</option>
               </select>
             </label>
+            <details id="siteAdvancedSettings" class="site-advanced-settings">
+              <summary>更多设置</summary>
+              <div class="site-advanced-body">
+            <div class="form-field-row">
             <label class="form-field">
               <span>站点类型</span>
               <select id="siteKindInput" name="siteKind" required>
@@ -1958,8 +2143,8 @@
             </label>
             <label class="form-toggle-field">
               <span>
-                <strong>固定到侧栏</strong>
-                <small>仅显示在所属空间</small>
+                <strong>组内置顶</strong>
+                <small>在所在分组优先显示</small>
               </span>
               <span class="toggle-control toggle-control--standalone">
                 <input id="sitePinnedInput" name="pinned" type="checkbox" value="true" checked />
@@ -1993,8 +2178,13 @@
             <span data-icon="info"></span>
             <span>当前会保存到栖页本机站点列表，不会自动写回 Google 书签。</span>
           </div>
-          <div class="modal-actions">
+              </div>
+            </details>
+            </div>
+            <p id="siteFormError" role="alert" class="form-inline-error"></p>
+            <div class="modal-actions">
             <button class="secondary-button" type="button" data-close-modal="addSiteModal">取消</button>
+            <button class="secondary-button" id="siteSaveOnlyButton" type="submit" data-action-id="site.save-only">仅保存</button>
             <button class="primary-button" id="siteFormSubmitButton" type="submit" data-action-id="site.save">
               <span data-icon="plus"></span>
               <span id="siteFormSubmitText">添加并打开</span>
@@ -2051,9 +2241,83 @@
       </div>
     </div>
 
+    <div class="modal-backdrop" id="customerShortcutsModal" role="dialog" aria-modal="true" aria-labelledby="customerShortcutsTitle">
+      <div class="modal-card customer-shortcuts-modal">
+        <div class="modal-header"><div><span class="section-kicker">CUSTOMER</span><h2 id="customerShortcutsTitle">客户快捷入口</h2></div><button type="button" class="icon-button" aria-label="关闭客户快捷入口" data-close-modal="customerShortcutsModal"><span data-icon="close"></span></button></div>
+        <div class="customer-shortcut-scroll">
+        <p class="form-hint">选中客户名称后右键 → Customer 客户资料。入口保存在“我的站点”，密码仍由 Customer 系统按原有权限展示。</p>
+        <label class="form-field"><span>查找已保存客户</span><input type="search" id="customerShortcutSearch" data-modal-autofocus maxlength="120" placeholder="输入名称或别名，方向键选择，Enter 打开" aria-controls="customerShortcutList" /></label>
+        <div class="customer-shortcut-filters" role="group" aria-label="客户入口筛选"><button type="button" data-customer-filter="all" aria-pressed="true">全部</button><button type="button" data-customer-filter="pinned" aria-pressed="false">已置顶</button><button type="button" data-customer-filter="recent" aria-pressed="false">最近使用</button></div>
+        <div id="customerShortcutList" class="customer-shortcut-list" aria-live="polite"></div>
+        <details id="customerShortcutAddDetails"><summary>添加客户入口</summary>
+          <form id="customerShortcutForm">
+            <label class="form-field"><span>客户名称</span><input id="customerShortcutName" required maxlength="80" placeholder="与工单中的客户名称一致，方便查找" /></label>
+            <label class="form-field"><span>Customer 账号资料页链接</span><input id="customerShortcutUrl" type="url" required placeholder="http://127.0.0.1:4174/?appPage=credentials&amp;customerId=167" autocomplete="off" /></label>
+            <label class="form-field"><span>保存空间</span><select id="customerShortcutWorkspace"><option value="personal">个人</option><option value="work">工作</option><option value="research">研究</option></select></label>
+            <p class="form-hint">在 Customer 中进入目标客户的账号资料页后复制地址。链接需包含 appPage=credentials 和 customerId。</p>
+          </form>
+        </details>
+        </div>
+        <div id="customerShortcutActions" class="customer-shortcut-form-actions" hidden>
+          <button type="button" class="secondary-button" data-close-modal="customerShortcutsModal">取消</button>
+          <button type="submit" form="customerShortcutForm" class="primary-button" id="saveCustomerShortcut" data-action-id="customer-shortcuts.save">保存客户入口</button>
+        </div>
+        <p id="customerShortcutStatus" role="status" class="form-hint"></p>
+      </div>
+    </div>
     <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
+    <script src="./error-feedback.js"></script>
+    <script src="./input-guard.js"></script>
     <script src="./task-calendar.js"></script>
+    <script src="./companion-header.js"></script>
+    <script src="./background-palette.js"></script>
+    <script src="./timeline-trend.js"></script>
+    <script src="./sidebar-resize.js"></script>
+    <script src="./browser-load-feedback.js"></script>
+    <script src="./runtime-location.js"></script>
+    <script src="./release-cleanup.js"></script>
+    <script src="./site-session-status.js"></script>
+    <script src="./site-library-interactions.js"></script>
+    <script src="./site-library-context.js"></script>
+    <script src="./site-library-selection.js"></script>
+    <script src="./userscript-diagnostics.js"></script>
+    <script src="./userscript-editor.js"></script>
+    <script src="./userscript-library.js"></script>
+    <script src="./userscript-settings.js"></script>
+    <script src="./recently-closed.js"></script>
+    <div class="modal-backdrop" id="customerAliasesModal" role="dialog" aria-modal="true" aria-labelledby="customerAliasesTitle">
+      <div class="modal-card customer-aliases-modal">
+        <div class="modal-header"><h2 id="customerAliasesTitle">客户别名</h2><button type="button" class="icon-button" aria-label="关闭客户别名" data-close-modal="customerAliasesModal"><span data-icon="close"></span></button></div>
+        <p id="customerAliasesTarget" class="form-hint"></p>
+        <form id="customerAliasesForm">
+          <label class="form-field"><span>客户简称或其他名称</span><textarea id="customerAliasesInput" rows="5" maxlength="810" data-modal-autofocus aria-describedby="customerAliasesHint" placeholder="每行一个，例如：&#10;赢胜&#10;YS"></textarea></label>
+          <p id="customerAliasesHint" class="form-hint">最多 10 个，每个最多 80 字。名称或别名精确匹配时优先显示。别名仅保存在本机，清空后保存即可移除。</p>
+          <p id="customerAliasesStatus" class="form-hint" role="status" aria-live="polite"></p>
+          <div class="customer-aliases-actions"><button type="button" class="secondary-button" data-close-modal="customerAliasesModal">取消</button><button type="submit" id="saveCustomerAliases" class="primary-button" data-action-id="customer-shortcuts.aliases">保存别名</button></div>
+        </form>
+      </div>
+    </div>
+    <script src="./modal-interactions.js"></script>
+    <script src="./form-drafts.js"></script>
+    <script src="./form-actions.js"></script>
+    <script src="./toast-feedback.js"></script>
+    <script src="./page-action-groups.js"></script>
+    <script src="./chrome-bookmarks-sync.js"></script>
+    <script src="./chrome-bookmarks-sites.js"></script>
     <script src="./app.js"></script>
+    <script src="./customer-shortcuts.js"></script>
+    <link rel="stylesheet" href="./customer-context.css" />
+    <script src="./customer-context.js"></script>
+    <script src="./customer-return.js"></script>
+    <script src="./browser-split.js"></script>
+    <script src="../node_modules/marked/lib/marked.umd.js"></script>
+    <script src="./conversation-markdown.js"></script>
+    <script src="./conversation-library.js"></script>
+    <script src="./english-learning.js"></script>
+    <script src="./media-drafts.js"></script>
+    <script src="./media-library.js"></script>
+    <script src="./data-safety.js"></script>
+    <script src="./quick-tools-entry.js"></script>
   </body>
 </html>

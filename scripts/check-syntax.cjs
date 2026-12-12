@@ -3,7 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const projectRoot = path.resolve(__dirname, "..");
-const roots = ["electron", "renderer", "scripts"];
+const roots = ["electron", "renderer", "scripts", "assets/chrome-bookmark-bridge"];
 const ignored = new Set([path.resolve(__filename)]);
 
 function collectJavaScriptFiles(directory, output) {

@@ -3,7 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const projectRoot = path.resolve(__dirname, "..");
-const roots = ["electron", "renderer", "scripts", "test"];
+const roots = ["electron", "renderer", "scripts", "test", "assets/chrome-bookmark-bridge"];
 const sourceFiles = [];
 
 function collect(directory) {

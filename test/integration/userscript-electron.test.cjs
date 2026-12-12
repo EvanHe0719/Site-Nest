@@ -26,10 +26,10 @@ async function startFixtureServer() {
   };
 }
 
-function runElectron({ userData, baseUrl, route = "userscript-probe" }) {
+function runElectron({ userData, baseUrl, route = "userscript-probe", entry = projectRoot, timeoutMs = 60000 }) {
   const capturePath = path.join(userData, `${route}.png`);
   return new Promise((resolve, reject) => {
-    const child = spawn(electronPath, [projectRoot], {
+    const child = spawn(electronPath, [entry], {
       cwd: projectRoot,
       windowsHide: true,
       env: {
@@ -49,7 +49,7 @@ function runElectron({ userData, baseUrl, route = "userscript-probe" }) {
     const timer = setTimeout(() => {
       child.kill();
       reject(new Error(`UserScript Electron 回归超时\n${stdout}\n${stderr}`));
-    }, 60000);
+    }, timeoutMs);
     child.stdout.on("data", (chunk) => { stdout += chunk.toString(); });
     child.stderr.on("data", (chunk) => { stderr += chunk.toString(); });
     child.once("error", (error) => { clearTimeout(timer); reject(error); });
@@ -91,7 +91,7 @@ test("real Electron installs only after review and runs the script in an isolate
   assert.ok((await fsp.stat(result.capturePath)).size > 1000);
 
   const state = JSON.parse(await fsp.readFile(path.join(userData, "site-nest-data.json"), "utf8"));
-  assert.equal(state.version, 19);
+  assert.equal(state.version, 20);
   const installed = state.userScripts.find((script) => script.name === "Electron userscript fixture");
   assert.ok(installed);
   assert.equal(installed.enabled, false);
@@ -101,4 +101,23 @@ test("real Electron installs only after review and runs the script in an isolate
 
   const reviewUi = await runElectron({ userData, baseUrl: fixture.baseUrl, route: "userscript-review-ui" });
   assert.ok((await fsp.stat(reviewUi.capturePath)).size > 1000);
+});
+
+test("real isolated renderer releases managed resources, rejects late continuations and bounds menu commands", { timeout: 30000 }, async (t) => {
+  const fixture = await startFixtureServer();
+  const userData = await fsp.mkdtemp(path.join(os.tmpdir(), "qiye-userscript-lifecycle-"));
+  t.after(async () => {
+    await fixture.close();
+    const target = path.resolve(userData);
+    assert.equal(path.dirname(target), path.resolve(os.tmpdir()));
+    assert.ok(path.basename(target).startsWith("qiye-userscript-lifecycle-"));
+    await fsp.rm(target, { recursive: true, force: true });
+  });
+  const result = await runElectron({ userData, baseUrl: fixture.baseUrl,
+    entry: path.join(projectRoot, "test/fixtures/userscript-lifecycle-probe.cjs"), timeoutMs: 20000 });
+  const line = result.stdout.split(/\r?\n/).find((value) => value.includes('"lifecycleProbe"'));
+  assert.ok(line, `缺少生命周期回归输出：${result.stdout}\n${result.stderr}`);
+  const probe = JSON.parse(line).lifecycleProbe;
+  for (const key of ["stoppedResources", "isolatedOtherScript", "preservedCommandResult", "commandTimedOut", "blockedLateResources", "sameUrlDocumentChanged"]) assert.equal(probe[key], true, key);
+  assert.ok(probe.executionRecords >= 5);
 });

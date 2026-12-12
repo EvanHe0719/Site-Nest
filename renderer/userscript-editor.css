@@ -1,0 +1,40 @@
+.userscript-editor-backdrop { padding: 24px; }
+.modal-card.userscript-editor-card { width: min(1180px, calc(100vw - 48px)); height: min(840px, calc(100vh - 48px)); max-height: calc(100vh - 48px); padding: 22px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
+.userscript-editor-card .modal-header { align-items: flex-start; margin: 0; gap: 16px; }
+.userscript-editor-card .modal-header > div { min-width: 0; }
+.userscript-editor-card .modal-header h2 { font-size: 20px; overflow-wrap: anywhere; }
+.userscript-editor-card .modal-header > button { flex: none; }
+.userscript-editor-meta { margin: 7px 0 0; color: #7a877e; font-size: 11px; }
+.userscript-editor-explanation { margin: 0; color: #64756a; font-size: 12px; line-height: 1.65; }
+.userscript-editor-tools { display: flex; gap: 8px; flex-wrap: wrap; }
+.userscript-editor-tools [hidden], .userscript-editor-diagnostic[hidden], .userscript-editor-diagnostic button[hidden] { display: none; }
+.userscript-editor-tools button { padding: 6px 11px; font-size: 11px; }
+.userscript-editor-code { display: flex; flex: 1; min-height: 160px; min-width: 0; overflow: hidden; border: 1px solid #cfd9d1; border-radius: 10px; background: #fffefb; }
+.userscript-editor-code:focus-within { border-color: #448f73; box-shadow: 0 0 0 2px #448f7315; }
+.userscript-editor-gutter { width: 44px; flex: none; position: relative; overflow: hidden; border-right: 1px solid #e3e7de; background: #f1f3ed; color: #8b978c; user-select: none; }
+.userscript-editor-gutter-lines { position: absolute; top: 0; right: 11px; margin: 0; padding: 0; text-align: right; font: 13px/22px Consolas, "Cascadia Code", monospace; }
+.userscript-editor-source { display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; margin: 0; padding: 14px 16px; border: 0; border-radius: 0; outline: 0; resize: none; overflow: auto; background: #fffefb; color: #294438; font: 13px/22px Consolas, "Cascadia Code", monospace; tab-size: 2; white-space: pre; }
+.userscript-editor-source:focus { outline: 0; box-shadow: none; }
+.userscript-editor-source:disabled { background: #f2f4ee; }
+.userscript-editor-code-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 5px 16px; color: #79867c; font-size: 11px; line-height: 1.5; }
+.userscript-editor-diagnostic { display: flex; flex: none; align-items: center; gap: 12px; padding: 9px 12px; border: 1px solid #e4c7b9; border-radius: 9px; color: #915c42; background: #fcf0e8; font-size: 12px; line-height: 1.5; max-height: 84px; overflow: auto; }
+.userscript-editor-diagnostic > span { flex: 1; min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.userscript-editor-diagnostic > button { flex: none; padding: 5px 9px; font-size: 11px; }
+.userscript-editor-footer { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 16px; }
+.userscript-editor-footer > button { flex: none; }
+.userscript-editor-status { margin: 0; color: #347c61; font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.userscript-editor-status[data-state="pending"] { color: #8c764a; }
+.userscript-editor-status[data-state="error"] { color: #a16445; }
+.userscript-editor-card button:focus-visible { outline: 2px solid #287d62; outline-offset: 2px; }
+@media (max-width: 1060px) {
+  .userscript-editor-backdrop { padding: 16px; }
+  .modal-card.userscript-editor-card { width: calc(100vw - 32px); height: calc(100vh - 32px); max-height: calc(100vh - 32px); padding: 17px; gap: 10px; }
+  .userscript-editor-card .modal-header h2 { font-size: 18px; }
+  .userscript-editor-source { padding: 12px; }
+  .userscript-editor-explanation { font-size: 11px; }
+}
+@media (max-height: 620px) {
+  .userscript-editor-explanation { display: none; }
+  .modal-card.userscript-editor-card { padding: 12px 16px; gap: 8px; }
+  .userscript-editor-code { min-height: 90px; }
+}

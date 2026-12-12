@@ -120,6 +120,7 @@ test("safe snapshot is an allowlist and excludes sessions, OAuth material, cooki
     "browserProfiles",
     "browsingHistory",
     "companionConversationEntries",
+    "companionConversations",
     "companionMemoryFacts",
     "plans",
     "searchHistory",

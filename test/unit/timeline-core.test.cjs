@@ -43,7 +43,7 @@ function event(overrides = {}) {
 
 test("current schema preserves work and personal timeline tracks exactly once", () => {
   const initial = state();
-  assert.equal(CURRENT_SCHEMA_VERSION, 19);
+  assert.equal(CURRENT_SCHEMA_VERSION, 20);
   assert.deepEqual(initial.timelineTracks.map((track) => track.id), ["work", "personal"]);
   assert.deepEqual(initial.timelineEvents, []);
   assert.equal(initial.timelineUiSettings.selectedYear, 2026);
@@ -218,7 +218,7 @@ test("timeline-export-v1 is stable and strips executable presentation content", 
   });
   assert.equal(exported.exportVersion, "timeline-export-v1");
   assert.equal(exported.appVersion, "0.5.5");
-  assert.equal(exported.schemaVersion, 19);
+  assert.equal(exported.schemaVersion, 20);
   assert.equal(exported.events[0].eventType, "achievement");
   assert.equal(exported.events[0].impactDirection, "neutral");
   assert.equal(exported.events[0].impactLevel, 1);
@@ -257,10 +257,10 @@ test("work and personal waveforms are independent and use deterministic directio
   assert.deepEqual(personal.clusters.flatMap((cluster) => cluster.events.map((item) => item.id)), ["personal-flat"]);
   assert.ok(Math.max(...work.samples.map((sample) => sample.value)) >= 4.9);
   assert.ok(Math.min(...work.samples.map((sample) => sample.value)) <= -3.9);
-  assert.equal(Math.max(...personal.samples.map((sample) => Math.abs(sample.value))), 0);
+  assert.equal(Math.max(...personal.samples.map((sample) => Math.abs(sample.value))), 5, "neutral records also express intensity");
 });
 
-test("single events return to baseline while ongoing events form a platform", () => {
+test("trend connects recorded events without inventing baseline returns or daily duration scores", () => {
   let current = state();
   current = addTimelineEventToState(current, event({
     id: "single",
@@ -276,9 +276,26 @@ test("single events return to baseline while ongoing events form a platform", ()
     impactLevel: 2,
   }), { now: NOW }).state;
   const waveform = buildTimelineWaveform(current.timelineEvents, { trackId: "work", year: 2026 });
-  assert.equal(waveform.samples[0].value, 0);
+  assert.equal(waveform.samples[0].value, 3);
   assert.equal(waveform.samples.at(-1).value, -2);
-  assert.ok(waveform.samples.some((sample) => sample.value === 3));
+  assert.equal(waveform.samples.length, 2);
+  assert.ok(waveform.samples[0].position < waveform.samples[1].position);
+  assert.ok(waveform.samples.at(-1).position < 1, "ongoing does not fabricate a year-end observation");
+});
+
+test("same-day trend clustering keeps the strongest event and different days remain separate in annual view", () => {
+  const events = [
+    event({ id: "a", startDate: "2026-09-01", impactDirection: "neutral", impactLevel: 1 }),
+    event({ id: "b", startDate: "2026-09-02", impactDirection: "positive", impactLevel: 5 }),
+    event({ id: "c", startDate: "2026-09-02", impactDirection: "negative", impactLevel: 3 }),
+    event({ id: "d", startDate: "2026-09-03", impactDirection: "negative", impactLevel: 4 }),
+  ];
+  const trend = buildTimelineWaveform(events, { trackId: "work", year: 2026 });
+  assert.equal(trend.clusters.length, 3);
+  assert.deepEqual(trend.samples.map(({ value }) => value), [1, 5, -4]);
+  assert.equal(trend.clusters[1].events.length, 2);
+  assert.equal(trend.clusters[0].direction, "neutral");
+  assert.deepEqual(buildTimelineWaveform(events.slice().reverse(), { trackId: "work", year: 2026 }).samples, trend.samples);
 });
 
 test("monthly waveform uses real day positions and SVG export is inert", () => {

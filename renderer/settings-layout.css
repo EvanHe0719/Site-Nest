@@ -1,0 +1,51 @@
+/* Keep the settings heading and category navigation outside the form scroller. */
+#settingsPage .settings-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px clamp(20px, 3vw, 44px) 16px;
+  overflow: hidden;
+}
+#settingsPage .settings-scroll > .content-header {
+  flex: none;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+#settingsPage .settings-search-shell,
+#settingsPage .settings-mobile-section {
+  flex: none;
+  width: 100%;
+  margin: 0 auto;
+}
+#settingsPage .settings-layout {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  height: auto;
+  max-height: none;
+  grid-template-rows: minmax(0, 1fr);
+}
+#settingsPage .settings-layout.has-inline-notifications {
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+#settingsPage .settings-navigation {
+  position: static;
+  max-height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+#settingsPage .settings-content-panel {
+  min-height: 0;
+  height: 100%;
+  max-height: none;
+  padding-bottom: 0;
+  overscroll-behavior: contain;
+}
+#settingsPage .settings-search-results { max-height: min(320px, 50vh); overflow: auto; }
+@media (max-height: 650px) {
+  #settingsPage .settings-scroll { padding-block: 12px; gap: 8px; }
+  #settingsPage .content-header h1 { font-size: 24px; }
+  #settingsPage .content-header .section-kicker,
+  #settingsPage .content-header p { display: none; }
+}

@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>栖页书签同步</title><link rel="stylesheet" href="popup.css"></head>
+<body>
+  <header><span class="mark" aria-hidden="true">栖</span><div><h1>书签同步</h1><p>Chrome ↔ 栖页</p></div></header>
+  <div id="status" role="status" aria-live="polite">正在读取连接状态…</div>
+  <p id="detail" class="detail"></p>
+  <form id="pairForm">
+    <label for="label">这个 Chrome 的名称</label><input id="label" maxlength="80" value="我的 Chrome" autocomplete="off">
+    <label for="code">栖页配对码</label><input id="code" maxlength="128" placeholder="在栖页的书签同步设置中生成" autocomplete="off" spellcheck="false" required>
+    <button id="pair" type="submit" class="primary">连接栖页</button>
+  </form>
+  <div id="connectedActions" hidden><button id="sync" class="primary">立即同步</button><button id="disconnect">断开此 Chrome</button></div>
+  <p id="error" role="alert"></p>
+  <footer>请同时打开栖页与 Chrome。关闭任意一方后，恢复连接会继续同步。Google 云端同步由 Chrome 管理。</footer>
+  <script src="popup.js"></script>
+</body></html>

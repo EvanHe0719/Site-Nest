@@ -10,8 +10,8 @@ const TYPE_LABELS = Object.freeze({
   other: "其他",
 });
 const IMPORTANCE_LABELS = Object.freeze({ normal: "普通", important: "重要", major: "重大" });
-const DIRECTION_LABELS = Object.freeze({ positive: "正向", neutral: "平稳", negative: "负向" });
-const { buildTimelineWaveform } = require("./timeline-waveform.cjs");
+const DIRECTION_LABELS = Object.freeze({ positive: "正向", neutral: "中性记录", negative: "负向" });
+const { buildTimelineWaveform, trendPath, dateAxis } = require("./timeline-waveform.cjs");
 
 function cleanText(value) {
   return String(value || "")
@@ -148,8 +148,8 @@ function buildTimelineMarkdown(options = {}) {
       `- 日期：${timelineDateLabel(event)}`,
       `- 轨道：${cleanText(track?.name || event.trackId)}`,
       `- 类型：${TYPE_LABELS[event.type] || "其他"}`,
-      `- 方向：${DIRECTION_LABELS[event.impactDirection] || "平稳"}`,
-      `- 影响程度：${event.impactLevel || 1}`,
+      `- 事件性质：${DIRECTION_LABELS[event.impactDirection] || "中性记录"}`,
+      `- 记录强度：${event.impactLevel || 1}`,
       `- 重要程度：${IMPORTANCE_LABELS[event.importance] || "普通"}`,
     );
     if (event.tags?.length) lines.push(`- 标签：${event.tags.map(cleanText).join("、")}`);
@@ -193,18 +193,27 @@ function buildTimelineSvgExport(options = {}) {
   });
   const x = (position) => left + position * (width - left - right);
   const y = (value) => baseline - value * amplitude;
-  const path = waveform.samples.map((sample, index) =>
-    `${index ? "L" : "M"}${x(sample.position).toFixed(2)},${y(sample.value).toFixed(2)}`,
-  ).join(" ");
-  const labels = waveform.scope === "month"
-    ? Array.from({ length: new Date(Date.UTC(waveform.year, waveform.month, 0)).getUTCDate() }, (_item, index) => ({ label: String(index + 1), position: index / Math.max(1, new Date(Date.UTC(waveform.year, waveform.month, 0)).getUTCDate() - 1) }))
-    : Array.from({ length: 12 }, (_item, index) => ({ label: `${index + 1} 月`, position: (index + 0.5) / 12 }));
+  const path = trendPath(waveform.samples, x, y);
+  const labels = dateAxis(waveform);
+  const color = trackId === "work" ? "#25806b" : "#873cff";
   const nodes = waveform.clusters.map((cluster) => {
     const radius = cluster.events.some((event) => event.importance === "major") ? 10 : 7;
     const title = cluster.events.map((event) => `${event.startDate} ${event.title}`).join("；");
-    return `<g><title>${escapeXml(title)}</title><circle cx="${x(cluster.position).toFixed(2)}" cy="${y(cluster.value).toFixed(2)}" r="${radius}" fill="#1f7a67" stroke="#fff" stroke-width="3" />${cluster.events.length > 1 ? `<text x="${x(cluster.position).toFixed(2)}" y="${(y(cluster.value) + 4).toFixed(2)}" text-anchor="middle" fill="#fff" font-size="10">${cluster.events.length}</text>` : ""}</g>`;
+    const fill = color;
+    return `<g><title>${escapeXml(title)}</title><circle cx="${x(cluster.position).toFixed(2)}" cy="${y(cluster.value).toFixed(2)}" r="${radius}" fill="${fill}" stroke="#fff" stroke-width="3" />${cluster.events.length > 1 ? `<text x="${x(cluster.position).toFixed(2)}" y="${(y(cluster.value) + 4).toFixed(2)}" text-anchor="middle" fill="#fff" font-size="10">${cluster.events.length}</text>` : ""}</g>`;
   }).join("");
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-labelledby="title desc"><title id="title">${escapeXml(`${options.year} ${track?.name || trackId}时间轴`)}</title><desc id="desc">由用户记录的方向和影响程度绘制，不包含可执行内容。</desc><rect width="100%" height="100%" rx="24" fill="#fbfaf6"/><text x="${left}" y="42" fill="#173f36" font-size="24" font-weight="700">${escapeXml(`${options.year} ${track?.name || trackId}`)}</text><line x1="${left}" x2="${width - right}" y1="${baseline}" y2="${baseline}" stroke="#a7b7b1" stroke-dasharray="5 7"/>${labels.map((item) => `<text x="${x(item.position).toFixed(2)}" y="${height - 36}" text-anchor="middle" fill="#66736f" font-size="12">${item.label}</text>`).join("")}<path d="${path}" fill="none" stroke="#1f7a67" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>${nodes}</svg>\n`;
+  const axis = labels.map(item => {
+    const px = x(item.position), recorded = item.events.length > 0;
+    return `${recorded ? `<rect x="${px - 18}" y="${height - 51}" width="36" height="22" rx="7" fill="${color}"/>` : ''}<text x="${px.toFixed(2)}" y="${height - 36}" text-anchor="middle" fill="${recorded ? '#fff' : '#919b98'}" font-size="11">${escapeXml(item.label)}</text>`;
+  }).join('');
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-labelledby="title desc">
+<title id="title">${escapeXml(`${options.year} ${track?.name || trackId}时间轴`)}</title>
+<desc id="desc">按记录日期连接事件；正向与中性向上，负向向下，高度为强度1至5。连线不代表未记录日期的数据。</desc>
+<rect width="100%" height="100%" rx="16" fill="#fff"/>
+<text x="${left}" y="42" fill="#173f36" font-size="24" font-weight="700">${escapeXml(`${options.year} ${track?.name || trackId}`)}</text>
+<line x1="${left}" x2="${width - right}" y1="${baseline}" y2="${baseline}" stroke="#dfe5e2" stroke-dasharray="3 5"/>
+${axis}<path d="${path}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>${nodes}</svg>\n`;
 }
 
 module.exports = {

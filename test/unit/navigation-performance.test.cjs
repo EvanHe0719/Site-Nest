@@ -3,6 +3,7 @@ const test = require("node:test");
 
 const {
   NavigationPerformanceTracer,
+  duration,
   median,
 } = require("../../electron/browser/navigation-performance-tracer.cjs");
 const {
@@ -21,6 +22,7 @@ test("navigation tracer records attach before load and computes overlay delay", 
   tracer.mark(id, "viewAttachedAt");
   tracer.mark(id, "overlayHiddenAt");
   now = 108;
+  tracer.mark(id, "sessionReadyAt");
   tracer.mark(id, "loadUrlCalledAt");
   now = 140;
   tracer.mark(id, "domReadyAt");
@@ -29,6 +31,7 @@ test("navigation tracer records attach before load and computes overlay delay", 
   const trace = tracer.finish(id, null);
 
   assert.equal(trace.metrics.clickToLoadUrlMs, 8);
+  assert.equal(trace.metrics.sessionWaitMs, 4);
   assert.equal(trace.metrics.domReadyToVisibleMs, 0);
   assert.equal(trace.metrics.overlayDelayMs, 0);
   assert.equal(trace.metrics.fullLoadMs, 70);
@@ -48,6 +51,20 @@ test("navigation tracer summarizes medians and counts redirects", () => {
   assert.equal(median([30, 10, 20]), 20);
   assert.equal(tracer.snapshot().completed.every((trace) => trace.redirectCount === 1), true);
   assert.equal(tracer.summary().fullLoadMs, 20);
+});
+
+test("navigation timing does not turn missing milestones into zero-duration success", () => {
+  assert.equal(duration(null, 5), null);
+  assert.equal(duration(10, undefined), null);
+  assert.equal(duration(10, 0), 10);
+  const tracer = new NavigationPerformanceTracer({ now: () => 15 });
+  const id = tracer.start({ clickAt: null });
+  tracer.mark(id, "didStopLoadingAt", null);
+  const result = tracer.finish(id, null);
+  assert.equal(result.clickAt, 15);
+  assert.equal(result.metrics.fullLoadMs, null);
+  assert.equal(result.metrics.overlayDelayMs, null);
+  assert.equal(tracer.summary().fullLoadMs, null);
 });
 
 test("page capability orchestrator defers idle work and keeps manual work explicit", async () => {

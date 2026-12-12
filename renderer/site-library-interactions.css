@@ -1,0 +1,24 @@
+.site-library-interaction-hint { min-height: 18px; margin: 0 0 12px; color: var(--muted); font-size: 11px; line-height: 1.6; }
+.site-library-group-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
+.site-library-group-header .site-library-group-heading { min-width: 0; text-align: left; overflow-wrap: anywhere; }
+.site-library-open-group { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 5px 8px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: #287963; font-size: 11px; cursor: pointer; }
+.site-library-open-group:hover:not(:disabled) { background: #e5f0eb; border-color: #c8dfd5; }
+.site-library-open-group:disabled { color: var(--muted); opacity: .6; cursor: default; }
+.site-library-open-group svg { width: 13px; height: 13px; }
+.site-drag-handle { touch-action: none; cursor: grab; letter-spacing: -1px; font-size: 20px; line-height: 1; }
+.site-drag-handle:active { cursor: grabbing; }
+.site-library-card.is-site-dragging { opacity: .45; }
+.site-library-card { position: relative; }
+.site-library-card.is-site-move-revealed { outline: 2px solid #20816b; outline-offset: 3px; box-shadow: 0 0 0 6px rgba(32,129,107,.08); }
+.site-library-card.is-site-drop-before::before, .site-library-card.is-site-drop-after::after { content: ""; position: absolute; top: 3px; bottom: 3px; width: 3px; border-radius: 3px; background: #20816b; pointer-events: none; }
+.site-library-card.is-site-drop-before::before { left: -8px; }
+.site-library-card.is-site-drop-after::after { right: -8px; }
+.is-list .site-library-card.is-site-drop-before::before, .is-list .site-library-card.is-site-drop-after::after { left: 3px; right: 3px; width: auto; height: 3px; bottom: auto; }
+.is-list .site-library-card.is-site-drop-before::before { top: -8px; }
+.is-list .site-library-card.is-site-drop-after::after { top: auto; bottom: -8px; }
+.is-site-drop-group { outline: 2px solid #20816b; outline-offset: 2px; border-radius: 8px; background: #e5f0eb !important; }
+.site-library-open-group:focus-visible, .site-drag-handle:focus-visible { outline: 2px solid #20816b; outline-offset: 2px; }
+.recently-closed-entry { width: 26px; height: 25px; padding: 5px; flex: none; border: 1px solid var(--line); border-radius: 7px; background: var(--paper); color: var(--muted); cursor: pointer; }
+.recently-closed-entry:hover { color: #20816b; background: #e5f0eb; }
+.recently-closed-entry svg { width: 14px; height: 14px; }
+.app-shell.is-sidebar-collapsed .sidebar-heading-row--sessions { justify-content: center; padding-right: 0; }

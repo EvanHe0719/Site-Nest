@@ -1,74 +1,81 @@
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.Drawing
 
-$size = 256
-$bitmap = New-Object System.Drawing.Bitmap($size, $size)
-$graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-$graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
-$graphics.Clear([System.Drawing.Color]::Transparent)
+# The generated master PNG is the canonical artwork. This script only resizes it
+# for Electron/Windows; it must never redraw or regenerate a different logo.
+$sourcePath = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot "..\assets\app-icon-master.png"))
+$outputPath = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot "..\assets\app-icon.png"))
+$icoOutputPath = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot "..\assets\app-icon.ico"))
+$sourceImage = [System.Drawing.Image]::FromFile($sourcePath)
+$bitmap = $null
+$graphics = $null
+try {
+  if ($sourceImage.Width -ne $sourceImage.Height -or $sourceImage.Width -lt 256) { throw "App icon master must be square and at least 256px." }
+  $bitmap = [System.Drawing.Bitmap]::new(256, 256, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+  $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+  $graphics.Clear([System.Drawing.Color]::Transparent)
+  $graphics.CompositingMode = [System.Drawing.Drawing2D.CompositingMode]::SourceCopy
+  $graphics.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+  $graphics.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
+  $graphics.DrawImage($sourceImage, [System.Drawing.Rectangle]::new(0, 0, 256, 256))
+  $bitmap.Save($outputPath, [System.Drawing.Imaging.ImageFormat]::Png)
+  [pscustomobject]@{ Output = $outputPath; Width = 256; Height = 256; CornerAlpha = $bitmap.GetPixel(0, 0).A }
 
-function New-RoundedPath([float]$x, [float]$y, [float]$width, [float]$height, [float]$radius) {
-  $path = New-Object System.Drawing.Drawing2D.GraphicsPath
-  $diameter = $radius * 2
-  $path.AddArc($x, $y, $diameter, $diameter, 180, 90)
-  $path.AddArc($x + $width - $diameter, $y, $diameter, $diameter, 270, 90)
-  $path.AddArc($x + $width - $diameter, $y + $height - $diameter, $diameter, $diameter, 0, 90)
-  $path.AddArc($x, $y + $height - $diameter, $diameter, $diameter, 90, 90)
-  $path.CloseFigure()
-  return $path
+  # Windows uses different icon sizes for the taskbar, window and shell. Include
+  # explicit RGBA PNG frames so each surface gets the same canonical artwork.
+  $iconSizes = @(16, 20, 24, 32, 40, 48, 64, 128, 256)
+  $frames = [System.Collections.Generic.List[object]]::new()
+  foreach ($size in $iconSizes) {
+    $frameBitmap = $null
+    $frameGraphics = $null
+    $frameStream = $null
+    try {
+      $frameBitmap = [System.Drawing.Bitmap]::new($size, $size, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+      $frameGraphics = [System.Drawing.Graphics]::FromImage($frameBitmap)
+      $frameGraphics.Clear([System.Drawing.Color]::Transparent)
+      $frameGraphics.CompositingMode = [System.Drawing.Drawing2D.CompositingMode]::SourceCopy
+      $frameGraphics.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+      $frameGraphics.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
+      $frameGraphics.DrawImage($sourceImage, [System.Drawing.Rectangle]::new(0, 0, $size, $size))
+      $frameStream = [IO.MemoryStream]::new()
+      $frameBitmap.Save($frameStream, [System.Drawing.Imaging.ImageFormat]::Png)
+      $frames.Add([pscustomobject]@{ Size = $size; Data = $frameStream.ToArray() })
+    } finally {
+      if ($frameStream) { $frameStream.Dispose() }
+      if ($frameGraphics) { $frameGraphics.Dispose() }
+      if ($frameBitmap) { $frameBitmap.Dispose() }
+    }
+  }
+
+  $iconStream = $null
+  $iconWriter = $null
+  try {
+    $iconStream = [IO.File]::Create($icoOutputPath)
+    $iconWriter = [IO.BinaryWriter]::new($iconStream)
+    $iconWriter.Write([uint16]0) # Reserved.
+    $iconWriter.Write([uint16]1) # ICO image type.
+    $iconWriter.Write([uint16]$frames.Count)
+    $offset = 6 + (16 * $frames.Count)
+    foreach ($frame in $frames) {
+      $directorySize = if ($frame.Size -eq 256) { 0 } else { $frame.Size }
+      $iconWriter.Write([byte]$directorySize)
+      $iconWriter.Write([byte]$directorySize)
+      $iconWriter.Write([byte]0) # Truecolor; no palette.
+      $iconWriter.Write([byte]0) # Reserved.
+      $iconWriter.Write([uint16]1) # Color planes.
+      $iconWriter.Write([uint16]32) # RGBA bits per pixel.
+      $iconWriter.Write([uint32]$frame.Data.Length)
+      $iconWriter.Write([uint32]$offset)
+      $offset += $frame.Data.Length
+    }
+    foreach ($frame in $frames) { $iconWriter.Write([byte[]]$frame.Data) }
+  } finally {
+    if ($iconWriter) { $iconWriter.Dispose() }
+    if ($iconStream) { $iconStream.Dispose() }
+  }
+  [pscustomobject]@{ Output = $icoOutputPath; Sizes = ($iconSizes -join ", "); Frames = $frames.Count }
+} finally {
+  if ($graphics) { $graphics.Dispose() }
+  if ($bitmap) { $bitmap.Dispose() }
+  $sourceImage.Dispose()
 }
-
-$backgroundPath = New-RoundedPath 12 12 232 232 58
-$backgroundBrush = New-Object System.Drawing.Drawing2D.LinearGradientBrush(
-  (New-Object System.Drawing.Point(28, 24)),
-  (New-Object System.Drawing.Point(224, 236)),
-  [System.Drawing.Color]::FromArgb(59, 154, 126),
-  [System.Drawing.Color]::FromArgb(23, 96, 78)
-)
-$graphics.FillPath($backgroundBrush, $backgroundPath)
-
-$haloBrush = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(38, 255, 255, 255))
-[System.Drawing.PointF[]]$haloPoints = @(
-  (New-Object System.Drawing.PointF(63, 74)),
-  (New-Object System.Drawing.PointF(128, 38)),
-  (New-Object System.Drawing.PointF(193, 74)),
-  (New-Object System.Drawing.PointF(193, 150)),
-  (New-Object System.Drawing.PointF(128, 186)),
-  (New-Object System.Drawing.PointF(63, 150))
-)
-$graphics.FillPolygon($haloBrush, $haloPoints)
-
-$markPen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(245, 255, 255, 255), 12)
-$markPen.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
-[System.Drawing.PointF[]]$markPoints = @(
-  (New-Object System.Drawing.PointF(83, 86)),
-  (New-Object System.Drawing.PointF(128, 61)),
-  (New-Object System.Drawing.PointF(173, 86)),
-  (New-Object System.Drawing.PointF(173, 138)),
-  (New-Object System.Drawing.PointF(128, 163)),
-  (New-Object System.Drawing.PointF(83, 138)),
-  (New-Object System.Drawing.PointF(83, 86))
-)
-$graphics.DrawLines($markPen, $markPoints)
-
-$linePen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(230, 255, 255, 255), 12)
-$linePen.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
-$linePen.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
-$graphics.DrawLine($linePen, 87, 179, 169, 179)
-
-$dotBrush = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::White)
-$graphics.FillEllipse($dotBrush, 113, 97, 30, 30)
-
-$output = Join-Path $PSScriptRoot "..\assets\app-icon.png"
-$bitmap.Save($output, [System.Drawing.Imaging.ImageFormat]::Png)
-
-$dotBrush.Dispose()
-$linePen.Dispose()
-$markPen.Dispose()
-$haloBrush.Dispose()
-$backgroundBrush.Dispose()
-$backgroundPath.Dispose()
-$graphics.Dispose()
-$bitmap.Dispose()
-
-Write-Output $output

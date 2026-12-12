@@ -30,6 +30,7 @@ function normalizeNavigationReferrer(targetUrl, rawReferrer) {
 class ManagedPopupService {
   constructor({
     BrowserWindow,
+    icon,
     Menu,
     policyService,
     externalProtocolService,
@@ -41,6 +42,7 @@ class ManagedPopupService {
     handleInternalAction,
   }) {
     this.BrowserWindow = BrowserWindow;
+    this.icon = icon;
     this.Menu = Menu;
     this.policyService = policyService;
     this.externalProtocolService = externalProtocolService;
@@ -56,6 +58,7 @@ class ManagedPopupService {
 
   secureWindowOptions(context) {
     return {
+      ...(this.icon ? { icon: this.icon } : {}),
       width: 960,
       height: 760,
       minWidth: 520,

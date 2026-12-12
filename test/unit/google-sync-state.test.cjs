@@ -175,7 +175,9 @@ test("disabled sync modules never turn an empty cloud module into a local deleti
   assert.equal(result.searchHistory[0].id, "search-local");
 });
 
-test("smart merge uses stable ids, applies tombstones, and never overwrites conflicting script code", () => {
+test("smart merge uses stable ids, applies tombstones, and never overwrites conflicting script code", (context) => {
+  // Keep the fixture's deletion inside the 30-day retention window on every run.
+  context.mock.method(Date, "now", () => Date.parse("2026-08-29T13:00:00.000Z"));
   const local = baseState("2026-08-29T10:00:00.000Z");
   local.localTasks = [{
     id: "task-local",
@@ -213,6 +215,7 @@ test("smart merge uses stable ids, applies tombstones, and never overwrites conf
   const envelope = createSyncEnvelope(remote, {
     tombstones: [{ id: "search-deleted", module: "searchHistory", deletedAt: "2026-08-29T12:00:00.000Z" }],
   });
+  assert.equal(envelope.snapshot.tombstones.length, 1);
   const result = applyRemoteEnvelopeToState(local, envelope, { mode: "merge" });
 
   assert.deepEqual(result.state.localTasks.map((task) => task.id).sort(), ["task-local", "task-remote"]);

@@ -90,7 +90,10 @@ class WeatherService {
     if (this.settings.enabled !== true || !String(this.settings.city || "").trim()) throw new WeatherProviderError("WEATHER_NOT_CONFIGURED", "请先在设置中开启天气并填写城市");
     if (!options.force) {
       const cached = this.cache.get();
-      if (cached && !cached.stale) return { snapshot: cached, alerts: [], cached: true };
+      // A still-live TTL must not make yesterday's "tomorrow" today's forecast.
+      let calendarDate;
+      try { calendarDate = new Intl.DateTimeFormat("en-CA", { timeZone: cached?.timezone || undefined, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()); } catch { calendarDate = ""; }
+      if (cached && !cached.stale && (!cached.todayDate || cached.todayDate === calendarDate)) return { snapshot: cached, alerts: [], cached: true };
     }
     if (this.inflight) return this.inflight.promise;
     const controller = new AbortController();

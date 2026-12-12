@@ -82,6 +82,7 @@ class WebContextMenuService {
     if (hasSelection) {
       return compactSeparators([
         { label: "复制", role: "copy" },
+        this.actions.customerMenu?.({ text: String(params.selectionText), pageUrl, context }),
         {
           label: "翻译选中文字",
           click: () => this.actions.translateSelection?.({

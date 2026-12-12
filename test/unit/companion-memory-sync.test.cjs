@@ -35,7 +35,7 @@ test("v18 local conversation memory migrates once into the v19 personal collecti
   delete legacy.companionMemoryFacts;
 
   const migrated = migrateState(legacy, { now: NOW }).state;
-  assert.equal(migrated.version, 19);
+  assert.equal(migrated.version, 20);
   assert.deepEqual(migrated.companionConversationEntries.map((item) => item.id), ["legacy-user", "legacy-answer"]);
   assert.equal(migrated.companionConversationEntries.every((item) => item.workspaceId === "personal"), true);
   assert.equal(Object.hasOwn(migrated.companionRuntimeState, "conversationMemory"), false);

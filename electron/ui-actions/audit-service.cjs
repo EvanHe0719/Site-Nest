@@ -122,6 +122,30 @@ function toPatterns(values) {
   });
 }
 
+// Dynamic controls opt into the same audit as HTML controls using the explicit
+// uiActionRequired marker. Literal createElement / dataset assignments keep the
+// inventory bounded and do not evaluate renderer code or external page content.
+function parseDynamicControls(jsSources) {
+  const controls = [];
+  for (const item of jsSources) {
+    const declaration = /\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*document\.createElement\(\s*(["'])(button|a|input|select|textarea)\2\s*\)/g;
+    let match;
+    while ((match = declaration.exec(item.source))) {
+      const variable = match[1].replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const rest = item.source.slice(declaration.lastIndex);
+      const next = new RegExp(`\\b(?:const|let|var)\\s+${variable}\\s*=`).exec(rest);
+      const tail = next ? rest.slice(0, next.index) : rest;
+      if (!new RegExp(`\\b${variable}\\.dataset\\.uiActionRequired\\s*=\\s*(["'])true\\1`).test(tail)) continue;
+      const actionId = new RegExp(`\\b${variable}\\.dataset\\.actionId\\s*=\\s*(["'])([^"']+)\\1`).exec(tail)?.[2] || "";
+      const id = new RegExp(`\\b${variable}\\.id\\s*=\\s*(["'])([^"']+)\\1`).exec(tail)?.[2] || "";
+      controls.push({ file: item.file, line: lineNumberAt(item.source, match.index), sourceIndex: match.index,
+        raw: match[0], tag: match[3], attributes: { id, "data-action-id": actionId, "data-ui-action-required": "true" },
+        present: new Set(["data-action-id", "data-ui-action-required"]), id, actionId, parentFormId: "" });
+    }
+  }
+  return controls;
+}
+
 function matchesAny(value, patterns) {
   if (!value) return false;
   return patterns.some((pattern) => {
@@ -324,6 +348,8 @@ function parseJavaScriptBindings(jsSources) {
     const actionAliasPattern = /\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*document\.querySelector\(\s*(["'])\[data-action-id=(?:\\?["'])?([^\]"']+)(?:\\?["'])?\]\2\s*\)/g;
     const actionAliases = new Map();
     while ((match = actionAliasPattern.exec(item.source))) actionAliases.set(match[1], match[3]);
+    const dynamicActionPattern = /\b([A-Za-z_$][\w$]*)\.dataset\.actionId\s*=\s*(["'])([^"']+)\2/g;
+    while ((match = dynamicActionPattern.exec(item.source))) actionAliases.set(match[1], match[3]);
 
     const resolveTarget = (target, directId = "", selector = "") => {
       let controlId = directId;
@@ -604,7 +630,7 @@ class UIActionAuditService {
     ]);
     const boundActionIds = new Set((options.boundActionIds || []).map(String));
     const findings = [];
-    const allControls = parseControls(htmlSources);
+    const allControls = [...parseControls(htmlSources), ...parseDynamicControls(jsSources)];
     const controls = allControls.filter((control) => isCriticalControl(control, scope));
     const bindings = parseJavaScriptBindings(jsSources);
     const actionStates = this.executionService

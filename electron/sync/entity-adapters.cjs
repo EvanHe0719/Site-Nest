@@ -32,6 +32,7 @@ const ARRAY_SPECS = Object.freeze({
   userScriptMetadata: { stateKey: "userScripts", id: (item) => item.id },
   shortcutProfile: { stateKey: "shortcutProfiles", id: (item) => item.id },
   shortcutBinding: { stateKey: "shortcutBindings", id: (item) => item.id },
+  companionConversation: { stateKey: "companionConversations", id: (item) => item.id },
   companionConversationEntry: { stateKey: "companionConversationEntries", id: (item) => item.id },
   companionMemoryFact: { stateKey: "companionMemoryFacts", id: (item) => item.id },
 });
@@ -120,7 +121,7 @@ function entityUpdatedAt(payload, fallback) {
 
 function syncOptionEnabled(state, entityType) {
   const options = state?.uiSettings?.googleSync || {};
-  if (["companionConversationEntry", "companionMemoryFact"].includes(entityType)) {
+  if (["companionConversation", "companionConversationEntry", "companionMemoryFact"].includes(entityType)) {
     const memory = state?.uiSettings?.companion?.memory || {};
     return memory.enabled === true && memory.syncEnabled !== false;
   }
@@ -184,6 +185,12 @@ function applyEntityOperationToState(state, operation) {
     const index = values.findIndex((item) => arrayRecordId(arraySpec, item) === entityId);
     if (deleting) {
       if (index >= 0) values.splice(index, 1);
+    } else if (entityType === "companionConversation" && index >= 0) {
+      // Older clients do not know these fields. Their metadata updates must not
+      // implicitly restore trash or clear a pin; explicit null/false still wins.
+      const incoming = clone(operation.payload);
+      for (const field of ["pinned", "deletedAt"]) if (!Object.hasOwn(incoming, field) && Object.hasOwn(values[index], field)) incoming[field] = values[index][field];
+      values[index] = incoming;
     } else if (entityType === "userScriptMetadata" && index >= 0) {
       values[index] = { ...values[index], ...clone(operation.payload) };
     } else if (index >= 0) {
@@ -229,7 +236,7 @@ function applyEntityOperationToState(state, operation) {
 }
 
 function conflictPolicyFor(entityType) {
-  if (["timelineEvent", "task", "userScriptMetadata"].includes(entityType)) return "manual";
+  if (["timelineEvent", "task", "userScriptMetadata", "companionMemoryFact", "site", "workspace", "bookmark", "habit", "contentTag", "contentTagGroup"].includes(entityType)) return "manual";
   if (["habitCheckIn", "rewardLedger"].includes(entityType)) return "unique-record";
   return "newer-updated-at";
 }
@@ -241,5 +248,6 @@ module.exports = {
   conflictPolicyFor,
   payloadHash,
   sanitizeUrl,
+  syncOptionEnabled,
   stableSerialize,
 };

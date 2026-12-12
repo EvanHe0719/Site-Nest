@@ -65,6 +65,11 @@ test("the real toolbar reports a bare HTTP 403 without covering the page and cle
   const line = result.stdout.split(/\r?\n/).find((item) => item.includes('"nodeSeekRefreshProbe"'));
   assert.ok(line, result.stdout + result.stderr);
   const probe = JSON.parse(line).nodeSeekRefreshProbe;
+  for (const screenshot of ["forbidden.png", "forbidden.png.warning.png"]) {
+    const image = await fsp.readFile(path.join(userData, screenshot));
+    assert.equal(image.subarray(0, 8).toString("hex"), "89504e470d0a1a0a", screenshot);
+    assert.ok(image.length > 100, screenshot);
+  }
   assert.deepEqual(probe.navigations.map((item) => item.statusCode), [403, 403, 200]);
   assert.equal(new Set(probe.phases.map((item) => item.webContentsId)).size, 1);
   for (const blocked of probe.phases.slice(0, 2)) {

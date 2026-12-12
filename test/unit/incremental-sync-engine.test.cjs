@@ -92,3 +92,79 @@ test("two devices exchange immutable record batches and snapshots without a full
     fs.rmSync(b.directory, { recursive: true, force: true });
   }
 });
+
+test("sync engine replays paused incoming records after re-enable even when the changes feed is empty", async () => {
+  const drive = new MemoryAppDataDrive();
+  const initial = localState(null);
+  initial.localTasks = [{ id: "meeting", title: "共同日程", notes: "原始内容" }];
+  initial.uiSettings.googleSync.plans = true;
+  const a = openStore("paused-A", structuredClone(initial));
+  const b = openStore("paused-B", structuredClone(initial));
+  try {
+    const remote = structuredClone(initial);
+    remote.localTasks[0].notes = "远端已更新";
+    b.store.commitState(remote);
+    await new IncrementalSyncEngine({ store: b.store }).sync(drive, { fullScan: true });
+    const disabled = structuredClone(initial);
+    disabled.uiSettings.googleSync.plans = false;
+    a.store.commitState(disabled);
+    const engine = new IncrementalSyncEngine({ store: a.store });
+    const paused = await engine.sync(drive, { fullScan: true });
+    assert.equal(paused.state.localTasks[0].notes, "原始内容");
+    assert.equal(a.store.runtimeSummary().pendingApplyCount, 1);
+    const enabled = structuredClone(paused.state);
+    enabled.uiSettings.googleSync.plans = true;
+    a.store.commitState(enabled);
+    const resumed = await engine.sync(drive);
+    assert.equal(resumed.state.localTasks[0].notes, "远端已更新");
+    assert.equal(a.store.runtimeSummary().pendingApplyCount, 0);
+  } finally {
+    a.store.close(); b.store.close();
+    fs.rmSync(a.directory, { recursive: true, force: true });
+    fs.rmSync(b.directory, { recursive: true, force: true });
+  }
+});
+
+test("remote merges reach the live cache before network waits and final state includes edits made during manifest upload", async () => {
+  const drive = new MemoryAppDataDrive();
+  const initial = localState(null);
+  initial.localTasks = [{ id: "remote", title: "远端任务", notes: "初始" }, { id: "local", title: "本机任务", notes: "初始" }];
+  const a = openStore("race-A", structuredClone(initial));
+  const b = openStore("race-B", structuredClone(initial));
+  try {
+    const remote = structuredClone(initial);
+    remote.localTasks[0].notes = "已从另一台电脑同步";
+    b.store.commitState(remote);
+    await new IncrementalSyncEngine({ store: b.store }).sync(drive, { fullScan: true });
+    let cache = structuredClone(initial);
+    let release;
+    let entered;
+    const waiting = new Promise((resolve) => { entered = resolve; });
+    const gate = new Promise((resolve) => { release = resolve; });
+    const originalWrite = drive.writeAppDataJson.bind(drive);
+    drive.writeAppDataJson = async (...args) => {
+      if (args[0] === "qiye-sync-manifest-v1.json") { entered(); await gate; }
+      return originalWrite(...args);
+    };
+    const engine = new IncrementalSyncEngine({ store: a.store, applyLocal: async (apply) => {
+      const result = apply();
+      if (result.state) cache = structuredClone(result.state);
+      return result;
+    } });
+    const syncing = engine.sync(drive, { fullScan: true });
+    await waiting;
+    try {
+      assert.equal(cache.localTasks[0].notes, "已从另一台电脑同步", "UI cache must already include downloaded data before another await");
+      cache.localTasks[1].notes = "上传清单等待期间用户编辑";
+      a.store.commitState(cache);
+    } finally { release(); }
+    const completed = await syncing;
+    assert.equal(completed.state.localTasks[0].notes, "已从另一台电脑同步");
+    assert.equal(completed.state.localTasks[1].notes, "上传清单等待期间用户编辑");
+    assert.deepEqual(completed.state, a.store.readState());
+  } finally {
+    a.store.close(); b.store.close();
+    fs.rmSync(a.directory, { recursive: true, force: true });
+    fs.rmSync(b.directory, { recursive: true, force: true });
+  }
+});

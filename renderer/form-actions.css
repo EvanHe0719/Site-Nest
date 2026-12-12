@@ -1,0 +1,33 @@
+.form-action-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  margin-top: 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line, #dce4df);
+  background: var(--paper, #fff);
+  box-shadow: 0 -6px 12px -10px #31574b55;
+}
+.form-action-bar > button { flex-shrink: 0; }
+.form-action-bar > .settings-inline-note { flex-basis: 100%; line-height: 1.5; }
+.form-save-status { flex: 1 1 160px; min-width: 0; color: var(--muted, #66766f); font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.form-save-status[data-state="dirty"] { color: #8b650f; }
+.form-save-status[data-state="error"] { color: #9c443b; }
+.form-save-status[data-state="saved"] { color: #217861; }
+.schedule-modal-actions.form-action-bar { display: grid; grid-template-columns: auto 1fr auto auto; margin-top: 0; }
+.schedule-modal-actions.form-action-bar .form-save-status { grid-column: 1 / -1; }
+.has-form-actions input, .has-form-actions select, .has-form-actions textarea { scroll-margin-block: 85px; }
+.settings-card.is-collapsed .form-action-bar, [hidden] .form-action-bar { display: none; }
+.form-action-bar :focus-visible { outline: 2px solid var(--accent, #278576); outline-offset: 3px; }
+@media (max-width: 1040px) {
+  .form-action-bar { gap: 8px; padding-block: 10px; }
+  .form-save-status { flex-basis: 100%; }
+  .form-action-bar > button { max-width: 100%; white-space: normal; }
+}
+@media (prefers-reduced-motion: reduce) { .form-action-bar { scroll-behavior: auto; } }

@@ -1,3 +1,5 @@
+require("./stdio-guard.cjs").installStdioGuards();
+
 const {
   app,
   BrowserWindow,
@@ -13,17 +15,70 @@ const {
   session,
   shell,
   powerMonitor,
+  screen,
   webContents,
+  protocol,
 } = require("electron");
 const { createHash, randomUUID } = require("node:crypto");
 const fs = require("node:fs");
 const fsp = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
+const { createQuickTools } = require('./quick-tools.cjs');
+let quickTools;
+let mailCodeService;
+const { backgroundPalette } = require("../renderer/background-palette.js");
 const { ElectronChromeExtensions } = require("electron-chrome-extensions");
+const { attachExtensionDevTools } = require("./browser/extension-devtools.cjs");
+const { attachExtensionPopupSizing, installExtensionPopoutWindows } = require("./browser/extension-popup-compatibility.cjs");
 const { CHECKIN_DEFINITIONS, DailyCheckinScheduler } = require("./automations/checkins.cjs");
+const { ExecutionLogCleanup } = require("./automations/execution-log-cleanup.cjs");
+const executionLogCleanup = new ExecutionLogCleanup({ automationIds: CHECKIN_DEFINITIONS.map(item => item.id) });
 const { runNodeSeekCheckin } = require("./automations/nodeseek.cjs");
-const { changeSiteLibrary } = require("./site-library.cjs");
+const { submitNaixiInPage } = require("./automations/naixi-request.cjs");
+const { isPageSummaryRequest, summarizeCompanionPage } = require("./companion/page-summary-service.cjs");
+const { editMemoryFact } = require("./companion/memory-model.cjs");
+const { ConversationService } = require("./companion/conversation-service.cjs");
+const { ConversationDraftStore } = require("./companion/conversation-draft-store.cjs");
+const { conversationMessages, listConversations, workspaceId: conversationWorkspaceId } = require("./companion/conversation-model.cjs");
+const { localDay, queryBrowsingHistory } = require("./browser/history-service.cjs");
+const { LibraryStore } = require("./media/library-store.cjs");
+const { MediaLibraryService } = require("./media/library-service.cjs");
+const { createMediaDraftShutdownGuard } = require("./media/draft-shutdown.cjs");
+const { VideoResolver } = require("./media/video-resolver.cjs");
+const { localMediaResponse } = require("./media/offline-pages.cjs");
+protocol.registerSchemesAsPrivileged([{ scheme: "qiye-media", privileges: { standard: true, secure: true, stream: true, supportFetchAPI: true } }]);
+let mediaLibraryStore;
+let mediaLibraryService;
+const mediaOwners = new WeakSet();
+const { CompanionSummaryDrafts } = require("./companion/summary-drafts.cjs");
+const companionSummaryDrafts = new CompanionSummaryDrafts();
+const { planSiteGroupOpen, requireSiteLibraryMainFrame } = require("./sites/group-open.cjs");
+const { createSiteLibraryEditService } = require("./sites/library-edit-service.cjs");
+const { parseCustomerUrl, customerShortcuts, customerSiteInput, requireCustomerShortcut, buildCustomerMenu } = require("./sites/customer-shortcuts.cjs");
+const { createCustomerReturnService } = require("./sites/customer-return.cjs");
+const { createCustomerContextService, bounded: boundedCustomerWork } = require("./sites/customer-context-service.cjs");
+const { listCustomerCredentials, readCustomerCredentialSecret } = require("./sites/customer-credentials.cjs");
+const { createCustomerSecretClipboard } = require("./sites/customer-secret-clipboard.cjs");
+const { createCustomerPageLease } = require("./sites/customer-page-lease.cjs");
+const { registerBookmarkSyncIpc } = require("./bookmarks/ipc.cjs");
+const { DEFAULT_CUSTOMER_BASE_URL, parseCustomerBaseUrl, customerDeepLink, searchCustomerDirectory } = require("./sites/customer-directory.cjs");
+const { splitRatio, splitLayout, splitMembers } = require("./browser/split-layout.cjs");
+const customerReturnService = createCustomerReturnService({
+  findTab: id => findRuntimeTab(id)?.tab,
+  currentUrl: tab => runtimeTabURL(tab),
+});
+const { InteractionStore } = require("./sites/interaction-store.cjs");
+const { EnglishLearningStore } = require("./english/learning-store.cjs");
+const { validateExercise: englishExercise } = require("./english/catalog.cjs");
+const { EnglishReviewService } = require("./english/review-service.cjs");
+const { createEnglishWindowController } = require("./english/window-controller.cjs");
+const { createEnglishImportService } = require("./english/import-service.cjs");
+const { registerEnglishIpc } = require("./english/ipc.cjs");
+let englishLearningStore;
+let englishReviewService;
+let englishWindowController;
+let englishImportService;
 const {
   DEFAULT_BROWSER_PROFILE_ID,
   CURRENT_SCHEMA_VERSION,
@@ -31,11 +86,8 @@ const {
   SAP_BROWSER_PROFILE_ID,
   addSiteToState,
   clearWorkspaceBrowserStateInState,
-  deleteSiteFromState,
   getWorkspaceBrowserState,
-  moveSiteInState,
   setActiveWorkspaceInState,
-  setSitePinnedInState,
   setWorkspaceBrowserStateInState,
   setWorkspaceBrowserTabsInState,
   updateUiSettingsInState,
@@ -45,6 +97,19 @@ const {
   migrateState,
 } = require("./state-model.cjs");
 const { atomicWriteJson, createStateStore } = require("./state-store.cjs");
+const { registerDataSafetyIpc } = require("./data-safety-ipc.cjs");
+const { registerRuntimeLocationIpc } = require("./runtime-location.cjs");
+const { registerReleaseCleanupIpc } = require("./release-cleanup.cjs");
+const { digest: backupStateDigest } = require("./data-safety.cjs");
+const { RuntimeDiagnostics } = require("./runtime-diagnostics.cjs");
+const { createCheckinTrace } = require("./checkin-trace.cjs");
+let checkinTrace;
+function traceCheckin(stage, details) {
+  try {
+    if (!checkinTrace) checkinTrace = createCheckinTrace(path.join(app.getPath("userData"), "checkin-stage.log"), { version: app.getVersion() });
+    checkinTrace(stage, details);
+  } catch { /* Diagnostics must not affect application behavior. */ }
+}
 const { GoogleDriveSyncService } = require("./google-drive-sync.cjs");
 const {
   IncrementalSyncEngine,
@@ -144,11 +209,13 @@ const {
   TaskReminderScheduler,
   TrayService,
   addTaskToState,
+  buildTaskReminders,
   deleteTaskFromState,
   isTaskReminderExpired,
   nextDoNotDisturbEnd,
   updateReminderInState,
   updateTaskInState,
+  setTaskOccurrenceInState,
   updateTaskSettingsInState,
 } = require("./tasks/index.cjs");
 const {
@@ -208,7 +275,12 @@ const {
   updateSensitiveSiteApproval,
   updateUserScriptEnabled,
   upsertUserScript,
+  userScriptReviewBase,
 } = require("./userscripts/index.cjs");
+const { UserScriptDraftStore } = require("./userscripts/draft-store.cjs");
+const { createUserScriptEditorService } = require("./userscripts/editor-service.cjs");
+const { registerUserScriptManagementIpc, assertReviewCurrent } = require("./userscripts/management-ipc.cjs");
+const { createUserScriptScopeService } = require("./userscripts/scope-service.cjs");
 const {
   UIActionAuditService,
   UI_ACTION_IDS,
@@ -221,7 +293,6 @@ const {
   CompanionRuntimeService,
   COMPANION_WIDGET_WORLD_ID,
   WeatherService,
-  classifyPageForAI,
   companionWidgetInstallScript,
   companionWidgetUpdateScript,
   extractExplicitMemory,
@@ -235,7 +306,7 @@ const {
   selectMemoryFactsForQuestion,
 } = require("./companion/index.cjs");
 
-const APP_ID = "local.qiye.sitehub";
+const APP_ID = app.isPackaged ? "local.qiye.sitehub" : "local.qiye.sitehub.development";
 const SITE_PARTITION = "persist:qiye-sites";
 const SAP_SITE_PARTITION = "persist:qiye-sap-support";
 const BROWSER_EXTENSION_PROFILES = Object.freeze([
@@ -246,6 +317,10 @@ const BROWSER_EXTENSION_PROFILES = Object.freeze([
 const DETACHED_HEADER_HEIGHT = 56;
 const MAIN_TITLE_TAB_ROW_HEIGHT = 38;
 const PROJECT_ROOT = path.resolve(__dirname, "..");
+// Windows Shell needs a real ICO path outside ASAR for taskbar relaunch metadata.
+const APP_ICON = process.platform === "win32"
+  ? app.isPackaged ? path.join(process.resourcesPath, "app-icon.ico") : path.join(PROJECT_ROOT, "assets", "app-icon.ico")
+  : path.join(PROJECT_ROOT, "assets", "app-icon.png");
 const CAPTURE_PATH = process.env.QIYE_CAPTURE_PATH;
 const CAPTURE_ROUTE = process.env.QIYE_CAPTURE_ROUTE || "home";
 const TAB_PROBE_BASE_URL = process.env.QIYE_TAB_PROBE_BASE_URL || "";
@@ -267,14 +342,16 @@ async function createUIActionAuditReport() {
   });
   return audit.auditProject({
     projectRoot: PROJECT_ROOT,
-    htmlFiles: ["renderer/index.html", "renderer/detached.html"],
-    jsFiles: ["renderer/app.js", "renderer/detached.js"],
+    htmlFiles: ["renderer/index.html", "renderer/detached.html", "renderer/quick-tools.html"],
+    jsFiles: ["renderer/app.js", "renderer/error-feedback.js", "renderer/form-actions.js", "renderer/customer-shortcuts.js", "renderer/customer-context.js", "renderer/chrome-bookmarks-sync.js", "renderer/chrome-bookmarks-sites.js", "renderer/english-learning.js", "renderer/toast-feedback.js", "renderer/detached.js", "renderer/data-safety.js", "renderer/conversation-library.js", "renderer/media-library.js", "renderer/runtime-location.js", "renderer/customer-return.js", "renderer/browser-split.js", "renderer/release-cleanup.js", "renderer/site-session-status.js", "renderer/site-library-interactions.js", "renderer/site-library-selection.js", "renderer/recently-closed.js", "renderer/userscript-editor.js", "renderer/userscript-diagnostics.js", "renderer/userscript-library.js", "renderer/userscript-settings.js", "renderer/quick-tools-entry.js", "renderer/quick-tools.js"],
     preloadFiles: [
       "electron/preload.cjs",
       "electron/detached-preload.cjs",
       "electron/user-script-preload.cjs",
+      "electron/english/window-preload.cjs",
+      "electron/quick-tools-preload.cjs",
     ],
-    mainFiles: ["electron/main.cjs"],
+    mainFiles: ["electron/main.cjs", "electron/quick-tools.cjs", "electron/data-safety-ipc.cjs", "electron/runtime-location.cjs", "electron/bookmarks/ipc.cjs", "electron/release-cleanup.cjs", "electron/userscripts/management-ipc.cjs", "electron/english/ipc.cjs"],
     testedActionIds: UI_ACTION_IDS,
     boundActionIds: UI_ACTION_IDS,
   });
@@ -333,6 +410,8 @@ const DEFAULT_SITES = [
 ];
 
 let mainWindow;
+let mainWindowFullscreen = false;
+let sidebarResizeView;
 let siteView;
 let persistentSiteSession;
 const browserSessions = new Map();
@@ -352,7 +431,12 @@ let lastTabGroupMergeUndo = null;
 let stateLoadPromise;
 let stateStore;
 let recordSyncStore;
+let bookmarkSyncController;
+let conversationDraftStore;
+let interactionStore;
+let dataSafetyService;
 let writeQueue = Promise.resolve();
+let siteLibraryEditService;
 let assistantRegistry;
 let assistantExecutionService;
 let checkinScheduler;
@@ -361,6 +445,7 @@ let automationWindow;
 let googleDriveSyncService;
 let googleSyncMeta;
 let googleSyncQueue = Promise.resolve();
+let googleTombstoneQueue = Promise.resolve();
 let incrementalSyncEngine;
 let incrementalSyncTimer;
 let incrementalSyncDebounceTimer;
@@ -381,6 +466,12 @@ let translationService;
 let companionRuntimeService;
 let weatherService;
 let companionAIService;
+let runtimeDiagnostics;
+const diagnosticCheckinRuns = new Map();
+function getRuntimeDiagnostics() {
+  if (!runtimeDiagnostics) runtimeDiagnostics = new RuntimeDiagnostics(path.join(app.getPath("userData"), "runtime-diagnostics.json"));
+  return runtimeDiagnostics;
+}
 let companionPageSummaryExtractor;
 const companionSensitiveSiteApprovals = new Set();
 let companionSystemLocked = false;
@@ -391,6 +482,7 @@ let companionWidgetAlertMessage = "";
 let companionRuntimeWriteQueue = Promise.resolve();
 let companionMemoryWriteQueue = Promise.resolve();
 let companionMemoryEpoch = 0;
+let conversationService;
 let selectionActionService;
 let pageTranslationController;
 const translationSessionAllowedHosts = new Set();
@@ -400,12 +492,37 @@ let trayService;
 let appBackgroundService;
 let isQuitting = false;
 let quitSyncAttempted = false;
+let quitPreparation;
+let quitDraftsApproved = false;
+const mediaDraftShutdownGuard = createMediaDraftShutdownGuard({
+  onFailure: async (window, reason) => {
+    if (window.isDestroyed()) return;
+    if (window.isMinimized()) window.restore();
+    window.show();
+    window.focus();
+    await dialog.showMessageBox(window, {
+      type: "warning",
+      title: "草稿尚未保存",
+      message: "本次退出已取消，尚未保存的输入仍然保留。",
+      detail: reason === "timeout"
+        ? "等待本机草稿保存超过 3 秒。请检查下载与资料或英语学习中的草稿提示，重试保存后再退出。"
+        : "本机草稿未能保存。请检查下载与资料或英语学习中的草稿提示，重试保存后再退出。",
+      buttons: ["返回栖页"],
+      defaultId: 0,
+      cancelId: 0,
+    });
+  },
+});
 let userScriptEngine;
 let userScriptSourceService;
+let userScriptEditorService;
+let userScriptScopeService;
+let userScriptDraftStore;
 let userScriptMetricsFlushTimer;
 let userScriptMetricsDirty = false;
 let pageResourceService;
 let webViewLifecycleManager;
+let lifecycleEnforcementTimer;
 const globalSearchService = new GlobalSearchService();
 const timelineSearchIndex = new TimelineSearchIndex();
 let timelineSearchIndexReady = false;
@@ -720,12 +837,13 @@ function findRuntimeTab(tabId) {
   return null;
 }
 
+const { liveViewContents } = require("./browser/view-lifetime.cjs");
+
 function tabSummary(tab, activeTabId) {
-  const audioState = readWebContentsAudioState(tab.view?.webContents);
-  const liveURL =
-    tab.view && !tab.view.webContents.isDestroyed()
-      ? tab.view.webContents.getURL()
-      : "";
+  const contents = liveViewContents(tab.view);
+  const audioState = readWebContentsAudioState(contents);
+  const liveURL = contents?.getURL() || "";
+  const loading = Boolean(contents?.isLoading());
   return {
     tabId: tab.tabId,
     sessionId: tab.tabId,
@@ -733,32 +851,18 @@ function tabSummary(tab, activeTabId) {
     siteId: tab.currentSiteId || null,
     browserProfileId: tab.browserProfileId || DEFAULT_BROWSER_PROFILE_ID,
     partition: browserPartitionForProfile(tab.browserProfileId || DEFAULT_BROWSER_PROFILE_ID),
-    webContentsId:
-      tab.view && !tab.view.webContents.isDestroyed()
-        ? tab.view.webContents.id
-        : null,
-    title:
-      (tab.view && !tab.view.webContents.isDestroyed()
-        ? tab.view.webContents.getTitle()
-        : "") || tab.browserState.title || "",
+    webContentsId: contents?.id ?? null,
+    title: contents?.getTitle() || tab.browserState.title || "",
     url: (isSafeWebUrl(liveURL) && liveURL) || tab.browserState.currentURL || "",
     normalizedUrl: (isSafeWebUrl(liveURL) && normalizeUrl(liveURL)) ||
       (isSafeWebUrl(tab.browserState.currentURL) && normalizeUrl(tab.browserState.currentURL)) || "",
     favicon: tab.favicon || null,
     createdAt: tab.createdAt,
     lastActiveAt: tab.lastActiveAt,
-    loadingState: Boolean(
-      tab.view && !tab.view.webContents.isDestroyed()
-        ? tab.view.webContents.isLoading()
-        : tab.browserState.loading,
-    ) ? "loading" : "idle",
+    loadingState: loading ? "loading" : "idle",
     errorState: tab.browserState.error || null,
     reliableContext: tab.reliableContext || null,
-    loading: Boolean(
-      tab.view && !tab.view.webContents.isDestroyed()
-        ? tab.view.webContents.isLoading()
-        : tab.browserState.loading,
-    ),
+    loading,
     detached: Boolean(tab.detached),
     allowDuplicate: Boolean(tab.allowDuplicate),
     tabGroupId: tab.tabGroupId || null,
@@ -793,6 +897,8 @@ function browserStateForWorkspace(workspace) {
     url: embeddedState?.currentURL || "",
     currentURL: embeddedState?.currentURL || null,
     homeURL: embeddedState?.homeURL || null,
+    customerReturn: customerReturnService.snapshot(activeTab),
+    split: splitMembers(workspace).length ? { ...workspace.split } : null,
   };
 }
 
@@ -883,6 +989,113 @@ function getRecordSyncStore() {
   return recordSyncStore;
 }
 
+function getMediaLibraryStore() {
+  if (!mediaLibraryStore) {
+    const primary = getRecordSyncStore();
+    mediaLibraryStore = new LibraryStore({ db: primary.open(), databasePath: primary.filePath });
+  }
+  return mediaLibraryStore;
+}
+
+function getConversationDraftStore() {
+  if (!conversationDraftStore) {
+    const primary = getRecordSyncStore();
+    conversationDraftStore = new ConversationDraftStore({ db: primary.open(), databasePath: primary.filePath });
+  }
+  return conversationDraftStore;
+}
+
+function getInteractionStore() {
+  if (!interactionStore) {
+    const primary = getRecordSyncStore();
+    interactionStore = new InteractionStore({ db: primary.open(), databasePath: primary.filePath, safeStorage });
+  }
+  return interactionStore;
+}
+
+function getEnglishLearningStore() {
+  if (!englishLearningStore) {
+    const primary = getRecordSyncStore();
+    englishLearningStore = new EnglishLearningStore({ db: primary.open(), databasePath: primary.filePath, safeStorage });
+  }
+  return englishLearningStore;
+}
+
+function getEnglishWindows() {
+  if (!englishWindowController) englishWindowController = createEnglishWindowController({
+    BrowserWindow, screen, app, iconPath: APP_ICON,
+    onClosed: ownerId => { englishReviewService?.cancelOwner(ownerId); englishImportService?.clearOwner(ownerId); },
+    onCloseBlocked: ({ window, reason }) => dialog.showMessageBox(window, {
+      type: "warning", title: "英语草稿尚未保存", message: reason,
+      detail: "若其他窗口也在编辑同一道题，请先在练习页选择保留哪个版本，再关闭窗口。", buttons: ["返回练习"],
+    }),
+  });
+  return englishWindowController;
+}
+
+function getEnglishImports() {
+  if (!englishImportService) englishImportService = createEnglishImportService({
+    dialog, shell, getStore: getEnglishLearningStore,
+    ownerWindow: id => BrowserWindow.getAllWindows().find(window => !window.isDestroyed() && window.webContents.id === id),
+  });
+  return englishImportService;
+}
+
+function notifyEnglishChanged(value) {
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("english:changed", value);
+  englishWindowController?.broadcast("english:changed", value);
+}
+
+function getEnglishReviewService() {
+  if (!englishReviewService) englishReviewService = new EnglishReviewService({
+    getExercise: englishExercise,
+    generate: async (requestId, question, options) => {
+      const { ai } = getCompanionAIServices();
+      const cancel = () => ai.cancel(requestId);
+      options.signal?.addEventListener("abort", cancel, { once: true });
+      try {
+        options.signal?.throwIfAborted();
+        return await ai.run(requestId, "ask", {
+          question, history: [], memoryFacts: [], memoryEnabled: false, memorySyncEnabled: false,
+        }, options);
+      } finally { options.signal?.removeEventListener("abort", cancel); }
+    },
+  });
+  return englishReviewService;
+}
+
+function notifyMediaLibraryChanged(value = {}) {
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("media:changed", { id: value.id || null });
+  quickTools?.publishDownloads();
+}
+
+function getMailCodeService() {
+  if (!mailCodeService) {
+    const { MailAccountStore } = require('./mail/store.cjs');
+    const { MailCodeService } = require('./mail/service.cjs');
+    mailCodeService = new MailCodeService({
+      store: new MailAccountStore(getRecordSyncStore().open(), getRecordSyncStore().filePath),
+      secrets: new ConnectorSecretStore({ filePath: path.join(app.getPath('userData'), 'mail-secrets.json'), safeStorage }),
+      openExternal: url => shell.openExternal(url), onChanged: () => quickTools?.publishMail(),
+    });
+  }
+  return mailCodeService;
+}
+
+function getMediaLibraryService() {
+  if (!mediaLibraryService) mediaLibraryService = new MediaLibraryService({
+    app, dialog, shell, getWindow: () => mainWindow, getStore: getMediaLibraryStore,
+    getDownloads: () => getBrowserServices().downloads, getSession: () => getBrowserSession(),
+    resolver: new VideoResolver({ getSession: () => getBrowserSession() }),
+    getAI: () => getCompanionAIServices().ai, onChanged: notifyMediaLibraryChanged,
+    openSource: async (url, workspaceId) => {
+      if (!isSafeWebUrl(url)) throw new Error("来源链接不可用");
+      return openTransientBrowserTab(["personal", "work", "research"].includes(workspaceId) ? workspaceId : "personal", url);
+    },
+  });
+  return mediaLibraryService;
+}
+
 async function mirrorCompatibilityState(state) {
   try {
     return await getStateStore().save(state);
@@ -896,8 +1109,10 @@ async function commitPrimaryState(state, options = {}) {
   const normalized = migrateState(state, { defaultSites: DEFAULT_SITES }).state;
   getRecordSyncStore().commitState(normalized, {
     emitOutbox: options.emitOutbox !== false,
+    beforeCommit: options.beforeCommit,
   });
   await mirrorCompatibilityState(normalized);
+  applyNativeBackground(normalized);
   if (options.scheduleSync !== false) scheduleIncrementalGoogleSync();
   return normalized;
 }
@@ -911,7 +1126,9 @@ async function getState() {
         const primary = getRecordSyncStore().initialize(loaded.state);
         const migration = migrateState(primary.state, { defaultSites: DEFAULT_SITES });
         cachedState = migration.state;
+        applyNativeBackground(cachedState);
         if (migration.changed) {
+          if (migration.migrated) getRecordSyncStore().backupBeforeStateMigration(CURRENT_SCHEMA_VERSION);
           getRecordSyncStore().commitState(cachedState, { emitOutbox: false });
         }
         if (!primary.migrated || migration.changed) {
@@ -942,6 +1159,122 @@ function persistState() {
   return writeQueue;
 }
 
+async function commitSiteLibraryMutation(build) {
+  // Drain old snapshots before deriving the candidate. Building, committing and
+  // publishing the cache are synchronous, so another domain cannot slip an edit
+  // between our read and write while a slow JSON mirror is being awaited.
+  for (;;) {
+    const pending = writeQueue;
+    await pending.catch(() => undefined);
+    if (pending === writeQueue) break;
+  }
+  const candidate = build(cachedState);
+  if (candidate.changed === false) {
+    candidate.committed(cachedState);
+    return;
+  }
+  const normalized = migrateState(candidate.state, { defaultSites: DEFAULT_SITES }).state;
+  getRecordSyncStore().commitState(normalized);
+  cachedState = normalized;
+  candidate.committed(normalized);
+  const snapshot = structuredClone(cachedState);
+  const mirror = writeQueue.catch(() => undefined).then(() => mirrorCompatibilityState(snapshot));
+  writeQueue = mirror;
+  scheduleIncrementalGoogleSync();
+  await mirror;
+}
+
+async function prepareSiteLibraryRemoval(sites) {
+  const ids = new Set(sites.map((site) => site.id));
+  const selectedTabs = () => allRuntimeTabs().filter((tab) => ids.has(tab.currentSiteId));
+  const captured = selectedTabs().map((tab) => ({
+    tab, workspace: workspaceBrowserContexts.get(tab.workspaceId), view: tab.view,
+    url: runtimeTabURL(tab), siteId: tab.currentSiteId,
+  }));
+  const deadline = Date.now() + 8000;
+  const timedOut = () => new Error("关联网页没有及时响应。请先处理或关闭无响应网页后重试；本次未作更改");
+  for (const { tab } of captured) {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) throw timedOut();
+    let timer;
+    let protection;
+    try {
+      // All pages share one deadline. A renderer whose script never returns
+      // must release the edit queue without authorizing any partial deletion.
+      protection = await Promise.race([
+        runtimeTabProtection(tab),
+        new Promise((_, reject) => { timer = setTimeout(() => reject(timedOut()), remaining); }),
+      ]);
+    } finally { clearTimeout(timer); }
+    if (Date.now() >= deadline) throw timedOut();
+    if (protection.protected) {
+      throw new Error(`关联网页暂不能关闭：${protection.reason}。请先保存并关闭相关网页后重试；本次未作更改`);
+    }
+  }
+  return {
+    assertCurrent() {
+      const current = selectedTabs();
+      if (current.length !== captured.length || captured.some(({ tab, workspace, view, url, siteId }) => {
+        if (!current.includes(tab) || workspaceBrowserContexts.get(tab.workspaceId) !== workspace
+          || workspace?.tabs.get(tab.tabId) !== tab || tab.view !== view || tab.currentSiteId !== siteId
+          || runtimeTabURL(tab) !== url) return true;
+        const contents = liveViewContents(view);
+        return Boolean(contents && (tab.keepRunning || tab.detached || tab.viewOwner === "detached"
+          || contents.isLoading() || !tab.formGuardReady || tab.formDirty
+          || isAuthenticationUrl(contents.getURL()) || contents.isCurrentlyAudible?.()
+          || downloadManager?.hasActiveDownload(contents.id)));
+      })) throw new Error("检查期间关联网页已变化，本次未作更改，请先关闭相关网页后重试");
+    },
+    remove() {
+      const touched = new Set();
+      for (const { tab, workspace } of captured) {
+        // Preconditions were checked immediately before the SQLite commit, with
+        // no await before here. Never prompt after partially deleting a batch.
+        workspace.tabs.delete(tab.tabId);
+        touched.add(workspace);
+      }
+      for (const workspace of touched) {
+        const saved = cachedState.workspaceBrowserStates?.[workspace.workspaceId];
+        workspace.activeTabId = workspace.tabs.has(saved?.activeTabId) ? saved.activeTabId
+          : workspace.tabs.keys().next().value || null;
+      }
+      // Remove the complete batch from runtime maps before closing any contents;
+      // synchronous close listeners can no longer persist another removed tab.
+      for (const { tab } of captured) {
+        try { closeDetachedWindow(tab, "close"); destroySiteView(tab); }
+        catch { console.warn("A removed site view could not finish closing"); }
+      }
+      for (const workspace of touched) emitWorkspaceBrowserState(workspace);
+      if (captured.length) scheduleLifecycleEnforcement("sites-removed");
+    },
+  };
+}
+
+function getSiteLibraryEditService() {
+  if (!siteLibraryEditService) siteLibraryEditService = createSiteLibraryEditService({
+    defaultSites: DEFAULT_SITES, getState, getCurrentState: () => cachedState,
+    commitLatest: commitSiteLibraryMutation, prepareRemoval: prepareSiteLibraryRemoval,
+    updateRuntimeSite(previous, site) {
+      if (previous.workspaceId !== site.workspaceId || previous.url === site.url) return;
+      const context = workspaceBrowserContexts.get(previous.workspaceId);
+      for (const tab of context?.tabs.values() || []) {
+        if (tab.currentSiteId !== site.id) continue;
+        tab.currentHomeUrl = site.url;
+        compactBrowserState({ homeURL: site.url }, tab);
+      }
+      if (context) emitWorkspaceBrowserState(context);
+    },
+    updateLegacyTombstones: async ({ deletedIds, restoredIds }) => {
+      if (deletedIds.length) await appendGoogleTombstones("sites", deletedIds);
+      if (restoredIds.length) {
+        const restored = new Set(restoredIds);
+        await mutateGoogleTombstones((items) => items.filter((item) => item.module !== "sites" || !restored.has(item.id)));
+      }
+    },
+  });
+  return siteLibraryEditService;
+}
+
 function scheduleUserScriptMetricsPersist() {
   userScriptMetricsDirty = true;
   if (userScriptMetricsFlushTimer) return;
@@ -957,7 +1290,7 @@ function scheduleUserScriptMetricsPersist() {
   userScriptMetricsFlushTimer.unref?.();
 }
 
-async function commitStateCandidate(candidate) {
+async function commitStateCandidate(candidate, options = {}) {
   const snapshot = JSON.parse(JSON.stringify({
     ...(candidate && typeof candidate === "object" ? candidate : {}),
     updatedAt: new Date().toISOString(),
@@ -966,7 +1299,7 @@ async function commitStateCandidate(candidate) {
   writeQueue = writeQueue
     .catch(() => undefined)
     .then(async () => {
-      saved = await commitPrimaryState(snapshot);
+      saved = await commitPrimaryState(snapshot, options);
       return saved;
     });
   await writeQueue;
@@ -1002,7 +1335,8 @@ function getBrowserExtensionManager() {
 }
 
 function createBrowserExtensionCompatibilityLayer(profileId, targetSession) {
-  return new ElectronChromeExtensions({
+  require("./browser/extension-storage-events.cjs").installExtensionStorageEvents(targetSession);
+  const layer = new ElectronChromeExtensions({
     license: "GPL-3.0",
     session: targetSession,
     async createTab(details = {}) {
@@ -1064,6 +1398,15 @@ function createBrowserExtensionCompatibilityLayer(profileId, targetSession) {
       return result.response === 0;
     },
   });
+  layer.on("browser-action-popup-created", attachExtensionDevTools);
+  layer.on("browser-action-popup-created", popup => attachExtensionPopupSizing(popup, bounds => screen.getDisplayMatching(bounds).workArea));
+  installExtensionPopoutWindows(layer, {
+    BrowserWindow,
+    getWorkArea: bounds => screen.getDisplayMatching(bounds).workArea,
+    getParent: () => mainWindow,
+    attachDevTools: attachExtensionDevTools,
+  });
+  return layer;
 }
 
 function ensureBrowserExtensionSession(profileId, targetSession) {
@@ -1154,25 +1497,149 @@ function emitBrowserNotice(message, tone = "info") {
   });
 }
 
-async function addCurrentPageToSites(context) {
-  if (!context?.view || context.view.webContents.isDestroyed()) return null;
+async function addCurrentPageToSites(context, expectedUrl) {
+  if (!context?.view || context.view.webContents.isDestroyed()) throw new Error("原网页已关闭，请重新打开后保存");
   const url = context.view.webContents.getURL();
+  if (expectedUrl && url !== expectedUrl) throw new Error("网页地址已变化，请重新右键保存");
   if (!isSafeWebUrl(url)) throw new Error("当前页面不是可保存的网站");
-  const state = await getState();
   const title = String(context.view.webContents.getTitle() || new URL(url).hostname)
     .trim()
     .slice(0, 80);
-  const result = addSiteToState(state, {
+  const result = await getSiteLibraryEditService().handle(mainWindow.webContents.id, "add", {
     name: title || new URL(url).hostname,
     url,
     workspaceId: context.workspaceId,
     browserProfileId: context.browserProfileId || DEFAULT_BROWSER_PROFILE_ID,
     pinned: false,
-  }, { defaultSites: DEFAULT_SITES });
-  cachedState = result.state;
-  if (!result.existed) await persistState();
+  });
+  mainWindow.webContents.send("sites:changed", { sites: cachedState.sites });
   emitBrowserNotice(result.existed ? "当前页面已在我的站点中" : "已添加到我的站点");
   return result;
+}
+
+async function openCustomerShortcut(input, source = null) {
+  const origin = source ? customerReturnService.capture(source)
+    : input?.sourceToken ? customerReturnService.resolve(input.sourceToken) : null;
+  const target = requireCustomerShortcut(await getState(), input);
+  return openCustomerTarget(target, origin, true);
+}
+
+async function openCustomerTarget(target, origin, remember = false) {
+  const workspaceId = origin?.tab.workspaceId || cachedState.activeWorkspaceId;
+  const profileId = target.browserProfileId || DEFAULT_BROWSER_PROFILE_ID;
+  const workspace = workspaceBrowserContexts.get(workspaceId);
+  // A tab's home URL may still point at customer A after navigating to customer B.
+  // Reuse only its current URL; never mistake the old home URL for the requested record.
+  const existing = [...(workspace?.tabs.values() || [])].find(tab =>
+    runtimeTabURL(tab) === target.url && tab.browserProfileId === profileId);
+  let snapshot = existing
+    ? await selectBrowserTab({ tabId: existing.tabId })
+    : await openTransientBrowserTab(workspaceId, target.url, {
+      title: target.name, browserProfileId: profileId, allowDuplicate: true,
+    });
+  if (snapshot.workspaceId !== activeBrowserWorkspaceId) snapshot = await selectBrowserTab({ tabId: snapshot.activeTabId });
+  const targetTab = findRuntimeTab(snapshot.activeTabId)?.tab;
+  customerReturnService.link(targetTab, origin);
+  snapshot = emitWorkspaceBrowserState(workspaceBrowserContexts.get(snapshot.workspaceId));
+  if (targetTab) sendDetachedTabState(targetTab);
+  const result = { state: cachedState, browserState: snapshot };
+  if (remember) getInteractionStore().updateCustomer(target, { opened: true });
+  mainWindow?.webContents.send("customer-shortcuts:opened", result);
+  return result;
+}
+
+let customerContextService;
+const customerDirectoryLoads = new Map();
+const customerSecretClipboard = createCustomerSecretClipboard(clipboard);
+const customerPageLease = createCustomerPageLease();
+async function resolveCustomerPage(source, options = {}) {
+  const base = parseCustomerBaseUrl(DEFAULT_CUSTOMER_BASE_URL);
+  const state = await getState();
+  const isCustomerOrigin = url => { try { return new URL(url).origin === base.origin; } catch { return false; } };
+  const openTabs = [...(workspaceBrowserContexts.get(source.workspaceId)?.tabs.values() || [])].filter(tab => isCustomerOrigin(runtimeTabURL(tab)));
+  const saved = state.sites.find(site => site.workspaceId === source.workspaceId && isCustomerOrigin(site.url));
+  const browserProfileId = options.browserProfileId || openTabs.find(tab => tab.browserProfileId === saved?.browserProfileId)?.browserProfileId || openTabs[0]?.browserProfileId || saved?.browserProfileId || DEFAULT_BROWSER_PROFILE_ID;
+  const key = `${source.workspaceId}:${browserProfileId}`;
+  const locate = () => [...(workspaceBrowserContexts.get(source.workspaceId)?.tabs.values() || [])]
+    .filter(tab => isCustomerOrigin(runtimeTabURL(tab)) && tab.browserProfileId === browserProfileId)
+    .sort((a, b) => Number(Boolean(b.view && !b.view.webContents.isDestroyed())) - Number(Boolean(a.view && !a.view.webContents.isDestroyed()))
+      || Date.parse(b.lastActiveAt || 0) - Date.parse(a.lastActiveAt || 0))[0];
+  const metadata = { baseUrl: base.url, browserProfileId };
+  if (!locate() && !options.connect) return { ...metadata, status: 'not-open', items: [], message: '已识别公司。连接 Customer 后自动查找，沿用栖页中该系统的登录。' };
+  if (!customerDirectoryLoads.has(key)) {
+    const loading = (async () => {
+      let target = locate();
+      if (!target) {
+        await openTransientBrowserTab(source.workspaceId, base.url, { title: 'Customer 客户资料', browserProfileId, background: true });
+        target = locate();
+      }
+      if (target) {
+        ensureRuntimeTabView(target);
+        const view = target.view;
+        // ensureRuntimeTabView schedules session preparation before loadURL starts.
+        // isLoadingMainFrame can still be false here; await that actual navigation.
+        if (target.pendingNavigation) await boundedCustomerWork(target.pendingNavigation, 6000);
+        if (target.view !== view || !view || view.webContents.isDestroyed()) throw new Error('Customer 页面已变化');
+      }
+      return target;
+    })();
+    customerDirectoryLoads.set(key, loading);
+    void loading.finally(() => { if (customerDirectoryLoads.get(key) === loading) customerDirectoryLoads.delete(key); }).catch(() => {});
+  }
+  try {
+    const target = await boundedCustomerWork(customerDirectoryLoads.get(key), 6500);
+    const contents = target?.view?.webContents;
+    if (!contents || contents.isDestroyed()) throw new Error('Customer 尚未就绪');
+    if (contents.isLoadingMainFrame()) await new Promise(resolve => {
+      const done = () => { clearTimeout(timer); contents.removeListener('did-stop-loading', done); contents.removeListener('destroyed', done); resolve(); };
+      const timer = setTimeout(done, 4000);
+      contents.once('did-stop-loading', done); contents.once('destroyed', done);
+    });
+    if (target.view?.webContents !== contents || contents.isDestroyed() || !isCustomerOrigin(contents.getURL())) {
+      return { ...metadata, status: 'stale-page', items: [], message: 'Customer 页面已变化，请重新识别。' };
+    }
+    return { ...metadata, contents, tab: target };
+  } catch {
+    return { ...metadata, status: 'offline', items: [], message: '无法连接 Customer，请确认 127.0.0.1:4174 已启动，然后重试。' };
+  }
+}
+async function withCustomerPage(source, options, operation) {
+  const { contents, tab, ...metadata } = await resolveCustomerPage(source, options);
+  if (!contents) return metadata;
+  // A background fetch is not a page load. Keep its view alive until the
+  // bounded operation finishes, including concurrent directory/secret reads.
+  return customerPageLease.run(tab, () => operation(contents, metadata));
+}
+function getCustomerContextService() {
+  if (customerContextService) return customerContextService;
+  customerContextService = createCustomerContextService({
+    activeTab: () => activeBrowserContext(), findTab: id => findRuntimeTab(id)?.tab, currentUrl: runtimeTabURL,
+    directory: (source, query, options = {}) => withCustomerPage(source, options, async (contents, metadata) =>
+      ({ ...metadata, ...(await searchCustomerDirectory(contents, { baseUrl: metadata.baseUrl, query, timeoutMs: 4000 })) })),
+    listCredentials: (source, value, target) => withCustomerPage(source, { browserProfileId: value.browserProfileId }, contents =>
+      listCustomerCredentials(contents, { baseUrl: value.baseUrl, customerId: target.id })),
+    readSecret: (source, value, target, operation) => withCustomerPage(source, { browserProfileId: value.browserProfileId }, contents =>
+      readCustomerCredentialSecret(contents, { baseUrl: value.baseUrl, customerId: target.id, ...operation })),
+    copySecret: secret => customerSecretClipboard.copy(secret),
+    invalidate: payload => mainWindow?.webContents.send('customer-context:invalidate', payload),
+    openTarget: async (source, value, item) => {
+      const origin = customerReturnService.capture(source);
+      const url = item ? customerDeepLink(value.baseUrl, item.id) : parseCustomerBaseUrl(value.baseUrl)?.url;
+      if (!url) throw new Error('Customer 入口不可用，请重新识别');
+      return openCustomerTarget({ url, name: item?.name || 'Customer 客户资料', browserProfileId: value.browserProfileId }, origin);
+    },
+  });
+  return customerContextService;
+}
+
+function requestCustomerShortcuts(input = {}, context) {
+  mainWindow?.show();
+  mainWindow?.focus();
+  mainWindow?.webContents.send("customer-shortcuts:show", {
+    query: String(input.query || "").slice(0, 120), name: String(input.name || "").slice(0, 80),
+    workspaceId: context?.workspaceId || cachedState?.activeWorkspaceId || "work", add: input.add === true,
+    sourceToken: customerReturnService.issue(context),
+  });
 }
 
 async function currentTranslationSettings() {
@@ -1437,6 +1904,9 @@ function getBrowserServices() {
     app,
     dialog,
     getOwnerWindow: () => browserOwnerWindow(activeBrowserContext()),
+    getStore: getMediaLibraryStore,
+    getWorkspace: () => activeBrowserContext()?.workspaceId || "personal",
+    onChanged: notifyMediaLibraryChanged,
     onStatus: ({ status, filename }) => {
       if (status === "completed") emitBrowserNotice(`下载完成：${filename}`);
       if (status === "failed") emitBrowserNotice(`下载失败：${filename}`, "error");
@@ -1447,6 +1917,7 @@ function getBrowserServices() {
   });
   managedPopupService = new ManagedPopupService({
     BrowserWindow,
+    icon: APP_ICON,
     Menu,
     policyService: windowOpenPolicyService,
     externalProtocolService,
@@ -1513,7 +1984,14 @@ function getBrowserServices() {
       toggleVideoFullscreen: ({ webContents, x, y }) =>
         browserMediaCapabilityService.toggleVideoFullscreen(webContents, { x, y }),
       translatePage: ({ context }) => showTranslationPageMenu(context),
-      addCurrentPage: ({ context }) => void addCurrentPageToSites(context),
+      addCurrentPage: ({ context, pageUrl }) => addCurrentPageToSites(context, pageUrl)
+        .catch(() => emitBrowserNotice("添加站点失败，网页可能已关闭或地址变化，请重新右键保存", "error")),
+      customerMenu: ({ text, context }) => buildCustomerMenu(cachedState, text, {
+        open: item => openCustomerShortcut({ id: item.id, expectedUrl: item.url }, context)
+          .catch(() => emitBrowserNotice("客户入口无法打开，请在客户入口管理中核对链接后重试", "error")),
+        manage: query => requestCustomerShortcuts({ query }, context),
+        add: name => requestCustomerShortcuts({ add: true, name }, context),
+      }, getInteractionStore().preferences()),
       openPageActions: () => mainWindow?.webContents.send("assistants:open-panel"),
       inspectResource: (resource) => void inspectCurrentPageResources([{
         url: resource?.url,
@@ -1593,6 +2071,9 @@ function getGoogleDriveSyncService() {
   if (!googleDriveSyncService) {
     googleDriveSyncService = new GoogleDriveSyncService({
       configPath: googleOAuthConfigPath(),
+      bundledConfigPath: app.isPackaged
+        ? path.join(process.resourcesPath, "google-oauth-client.json")
+        : path.join(__dirname, "..", "build-config", "google-oauth-client.json"),
       tokenPath: googleTokenPath(),
       configSecretPath: googleClientSecretPath(),
       redactConfigAfterImport: true,
@@ -1615,6 +2096,7 @@ function getIncrementalSyncEngine() {
       store: getRecordSyncStore(),
       appVersion: app.getVersion(),
       schemaVersion: CURRENT_SCHEMA_VERSION,
+      applyLocal: (apply) => applyQueuedSyncMutation(apply),
     });
   }
   return incrementalSyncEngine;
@@ -1798,20 +2280,30 @@ async function clearGoogleFailure(patch = {}) {
   });
 }
 
+function mutateGoogleTombstones(change) {
+  const pending = googleTombstoneQueue.catch(() => undefined).then(async () => {
+    await loadGoogleSyncMeta();
+    return saveGoogleSyncMeta({ tombstones: change(googleSyncMeta.tombstones || []) });
+  });
+  googleTombstoneQueue = pending.catch(() => undefined);
+  return pending;
+}
+
 async function appendGoogleTombstones(moduleName, ids) {
-  const meta = await loadGoogleSyncMeta();
   const now = new Date().toISOString();
   const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
   const additions = (Array.isArray(ids) ? ids : [ids])
     .map((id) => String(id || "").trim())
     .filter(Boolean)
     .map((id) => ({ id, module: String(moduleName || "unknown").slice(0, 80), deletedAt: now }));
-  const keyed = new Map();
-  for (const item of [...(meta.tombstones || []), ...additions]) {
-    if (Date.parse(item.deletedAt || "") < cutoff) continue;
-    keyed.set(`${item.module}:${item.id}`, item);
-  }
-  await saveGoogleSyncMeta({ tombstones: Array.from(keyed.values()).slice(-5000) });
+  await mutateGoogleTombstones((items) => {
+    const keyed = new Map();
+    for (const item of [...items, ...additions]) {
+      if (Date.parse(item.deletedAt || "") < cutoff) continue;
+      keyed.set(`${item.module}:${item.id}`, item);
+    }
+    return Array.from(keyed.values()).slice(-5000);
+  });
 }
 
 function friendlyGoogleSyncError(error) {
@@ -2004,19 +2496,38 @@ async function testGoogleDriveConnection() {
   });
 }
 
-async function applyIncrementalSyncResult(result, options = {}) {
-  if (!result?.state) return cachedState || getState();
+async function applyQueuedSyncMutation(apply, options = {}) {
   if (options.backup !== false && cachedState) {
     await backupStateBeforeGoogleRestore(cachedState);
   }
-  const migration = migrateState(result.state, { defaultSites: DEFAULT_SITES });
-  cachedState = migration.state;
-  if (migration.changed) {
-    getRecordSyncStore().commitState(cachedState, { emitOutbox: false });
+  // Wait until the queue is stable rather than append behind a slow JSON mirror:
+  // local edits queued during that wait must commit before the remote merge.
+  for (;;) {
+    const pending = writeQueue;
+    await pending;
+    if (pending === writeQueue) break;
   }
-  await mirrorCompatibilityState(cachedState);
-  await activateWorkspaceBrowserContext(cachedState.activeWorkspaceId);
-  mainWindow?.webContents.send("state:changed", cachedState);
+  const result = apply();
+  if (result?.state) {
+    const migration = migrateState(result.state, { defaultSites: DEFAULT_SITES });
+    cachedState = migration.state;
+    if (migration.changed) getRecordSyncStore().commitState(cachedState, { emitOutbox: false });
+    result.state = cachedState;
+    // Publish the merged cache synchronously before yielding. New UI writes now
+    // start from that merged state, never from the pre-download snapshot.
+    mainWindow?.webContents.send("state:changed", cachedState);
+    const snapshot = structuredClone(cachedState);
+    writeQueue = writeQueue.then(() => mirrorCompatibilityState(snapshot));
+    await writeQueue;
+  }
+  return result;
+}
+
+async function applyIncrementalSyncResult(result, options = {}) {
+  if (!result?.state) return cachedState || getState();
+  await applyQueuedSyncMutation(() => ({ state: getRecordSyncStore().readState() }), { backup: false, ...options });
+  await activateWorkspaceBrowserContext(cachedState.activeWorkspaceId, { preserveVisibility: true, restore: false });
+  if (taskReminderScheduler) await taskReminderScheduler.reschedule();
   return cachedState;
 }
 
@@ -2104,23 +2615,34 @@ async function restoreGoogleCloudData() {
 }
 
 async function resolveGoogleSyncConflict(strategy) {
-  const requested = String(strategy || "details");
+  const request = strategy && typeof strategy === "object" ? strategy : { strategy: String(strategy || "details") };
+  const requested = String(request.strategy || "details");
   const service = getGoogleDriveSyncService();
-  const meta = await loadGoogleSyncMeta();
-  const conflicts = getRecordSyncStore().listConflicts();
   if (["details", "cancel"].includes(requested)) {
+    const meta = await loadGoogleSyncMeta();
+    const conflicts = getRecordSyncStore().listConflicts();
     return {
       ...googleSyncUiStatus(await service.status(), meta),
       conflicts,
       diff: { records: conflicts },
     };
   }
-  return {
-    ...googleSyncUiStatus(await service.status(), meta),
-    conflicts,
-    errorCode: "RECORD_CONFLICT_REVIEW_REQUIRED",
-    error: "增量同步不会用整库覆盖解决冲突，请在冲突中心逐条确认。",
-  };
+  return runGoogleSyncOperation(async () => {
+    await getState();
+    const resolved = await applyQueuedSyncMutation(() => getRecordSyncStore().resolveConflict(request));
+    const state = await applyIncrementalSyncResult(resolved);
+    const count = resolved.conflicts.length;
+    const message = `已解决 1 条记录冲突，${resolved.queuedCount} 条变更待上传${count ? `；仍有 ${count} 条待处理` : ""}`;
+    const meta = await clearGoogleFailure({
+      conflict: count ? { count, detectedAt: new Date().toISOString(), message: "请继续逐条核对记录差异。" } : null,
+      lastMessage: message,
+    });
+    scheduleIncrementalGoogleSync(1_000);
+    const result = { ...googleSyncUiStatus(await service.status(), meta), state, conflicts: resolved.conflicts,
+      resolvedId: resolved.resolvedId, queuedCount: resolved.queuedCount, message };
+    mainWindow?.webContents.send("data-status:updated", result);
+    return result;
+  });
 }
 
 async function runAutomaticIncrementalSync() {
@@ -2337,16 +2859,21 @@ function compactBrowserState(patch = {}, context = activeBrowserContext()) {
     mainWindow?.webContents.send("browser:state", browserState);
     return browserState;
   }
-  const view = context.view;
-  const navigation = view?.webContents.navigationHistory;
+  const contents = liveViewContents(context.view);
+  const navigation = contents?.navigationHistory;
+  const liveURL = contents?.getURL() || "";
   const currentURL = isSafeWebUrl(patch.url)
     ? patch.url
-    : isSafeWebUrl(view?.webContents.getURL())
-      ? view.webContents.getURL()
+    : isSafeWebUrl(liveURL)
+      ? liveURL
       : context.browserState.currentURL;
   const activeSiteId = context.currentSiteId || null;
+  const loadState = patch.loading === true && !context.browserState.loading
+    ? { loadStartedAt: Date.now(), loadPhase: "connecting", navigationStopped: false }
+    : patch.loading === false ? { loadPhase: "" } : {};
   context.browserState = {
     ...context.browserState,
+    ...loadState,
     ...patch,
     tabId: context.tabId,
     workspaceId: context.workspaceId,
@@ -2359,7 +2886,7 @@ function compactBrowserState(patch = {}, context = activeBrowserContext()) {
     canGoBack: Boolean(navigation?.canGoBack()),
     canGoForward: Boolean(navigation?.canGoForward()),
     zoomFactor:
-      view?.webContents.getZoomFactor() || context.browserState.zoomFactor || 1,
+      contents?.getZoomFactor() || context.browserState.zoomFactor || 1,
     securityState: securityStateForUrl(currentURL),
   };
   const workspace = workspaceBrowserContexts.get(context.workspaceId);
@@ -2373,10 +2900,7 @@ function compactBrowserState(patch = {}, context = activeBrowserContext()) {
 }
 
 function runtimeTabURL(tab) {
-  const liveURL =
-    tab.view && !tab.view.webContents.isDestroyed()
-      ? tab.view.webContents.getURL()
-      : "";
+  const liveURL = liveViewContents(tab.view)?.getURL() || "";
   return (isSafeWebUrl(liveURL) && liveURL) || tab.browserState.currentURL || "";
 }
 
@@ -2483,34 +3007,133 @@ function persistWorkspaceBrowserContext(context, patch = {}) {
   });
 }
 
-function sanitizeBounds(value) {
-  const contentBounds = mainWindow?.getContentBounds() || {
-    width: 1200,
-    height: 800,
-  };
+function sanitizeBounds(value, contentBounds = null) {
   const x = Math.max(0, Math.round(Number(value?.x) || 0));
   const y = Math.max(0, Math.round(Number(value?.y) || 0));
   const width = Math.max(
     120,
-    Math.min(Math.round(Number(value?.width) || 120), contentBounds.width - x),
+    Math.min(Math.round(Number(value?.width) || 120), contentBounds ? contentBounds.width - x : Infinity),
   );
   const height = Math.max(
     120,
-    Math.min(Math.round(Number(value?.height) || 120), contentBounds.height - y),
+    Math.min(Math.round(Number(value?.height) || 120), contentBounds ? contentBounds.height - y : Infinity),
   );
   return { x, y, width, height };
 }
 
+function hideMainBrowserViews() {
+  endSidebarResize();
+  for (const tab of allRuntimeTabs()) if (tab.viewOwner === "main") detachSiteView(tab);
+}
+
+function clearBrowserSplit(workspace, keepTab = activeBrowserContext(workspace)) {
+  const members = splitMembers(workspace);
+  if (!workspace?.split) return;
+  workspace.split = null;
+  for (const tab of members) if (tab !== keepTab && tab.viewOwner === "main") detachSiteView(tab);
+  if (keepTab?.viewOwner === "main") applySiteViewBounds(siteViewBounds, keepTab);
+}
+
+function removeTabFromBrowserSplit(tab) {
+  const workspace = workspaceBrowserContexts.get(tab?.workspaceId);
+  const members = splitMembers(workspace);
+  if (!members.includes(tab)) return;
+  const survivor = members.find(member => member !== tab);
+  workspace.split = null;
+  // Retain the other page in place, including its form and navigation state.
+  if (workspace.activeTabId === tab.tabId && survivor) workspace.activeTabId = survivor.tabId;
+  if (survivor?.viewOwner === "main") applySiteViewBounds(siteViewBounds, survivor);
+}
+
+function startBrowserSplit(leftId, rightId) {
+  const left = findRuntimeTab(leftId), right = findRuntimeTab(rightId);
+  if (!left || !right || left.tab === right.tab || left.workspace !== right.workspace ||
+      left.workspace.workspaceId !== activeBrowserWorkspaceId) throw new Error("请选择当前空间中两个不同的网页标签");
+  if (left.tab.detached || right.tab.detached) throw new Error("请先将独立窗口合回，再并排查看");
+  const workspace = left.workspace;
+  clearBrowserSplit(workspace);
+  workspace.split = { leftTabId: left.tab.tabId, rightTabId: right.tab.tabId, ratio: 0.5 };
+  workspace.activeTabId = right.tab.tabId;
+  for (const tab of [left.tab, right.tab]) {
+    if (tab.htmlFullscreenActive) leaveHtmlFullscreen(tab);
+    ensureRuntimeTabView(tab);
+    attachSiteView(tab);
+  }
+  workspace.activeTabId = right.tab.tabId;
+  liveViewContents(right.tab.view)?.focus();
+  getBrowserExtensionManager().selectTab(right.tab.browserProfileId, right.tab.view.webContents);
+  applySiteViewBounds(siteViewBounds);
+  persistWorkspaceBrowserWorkspace(workspace);
+  return emitWorkspaceBrowserState(workspace);
+}
+
+function browserSplitAction(input = {}) {
+  const workspace = activeWorkspaceBrowserContext();
+  const active = activeBrowserContext(workspace);
+  if (!workspace || !active) throw new Error("请先打开网页");
+  if (input.action === "start") return startBrowserSplit(input.leftTabId, input.rightTabId);
+  if (input.action === "customer") {
+    const source = customerReturnService.sourceForReturn(active);
+    return startBrowserSplit(source.tabId, active.tabId);
+  }
+  const members = splitMembers(workspace);
+  if (input.action === "choose") {
+    const candidates = Array.from(workspace.tabs.values()).filter(tab => tab !== active && !tab.detached);
+    if (!candidates.length) throw new Error("请再打开一个网页，然后选择分屏");
+    const sourceId = active.tabId;
+    Menu.buildFromTemplate(candidates.map(tab => ({
+      label: String(tab.browserState.title || "未命名网页").replace(/&/g, "&&").slice(0, 100),
+      click: () => {
+        try { startBrowserSplit(sourceId, tab.tabId); }
+        catch (error) { emitBrowserNotice(error.message); }
+      },
+    }))).popup({ window: mainWindow });
+    return emitWorkspaceBrowserState(workspace);
+  }
+  if (!members.length) throw new Error("当前没有分屏网页");
+  if (input.action === "exit") {
+    clearBrowserSplit(workspace);
+  } else if (input.action === "swap") {
+    [workspace.split.leftTabId, workspace.split.rightTabId] = [workspace.split.rightTabId, workspace.split.leftTabId];
+  } else if (input.action === "resize") {
+    if (typeof input.ratio !== "number" || !Number.isFinite(input.ratio)) throw new Error("分屏比例无效");
+    workspace.split.ratio = splitRatio(input.ratio);
+  } else if (input.action === "focus") {
+    const tab = members.find(member => member.tabId === input.tabId);
+    if (!tab) throw new Error("该网页不在当前分屏中");
+    workspace.activeTabId = tab.tabId;
+    tab.lastActiveAt = new Date().toISOString();
+    getBrowserExtensionManager().selectTab(tab.browserProfileId, tab.view.webContents);
+    liveViewContents(tab.view)?.focus();
+  } else throw new Error("不支持的分屏操作");
+  applySiteViewBounds(siteViewBounds);
+  return emitWorkspaceBrowserState(workspace);
+}
+
 function applySiteViewBounds(value, context = activeBrowserContext()) {
   if (!mainWindow || mainWindow.isDestroyed()) return;
+  const ownerBounds = mainWindow.getContentBounds();
+  // Windows can report a zero client area before the minimize event. Never
+  // persist that temporary clipping as the renderer's desired layout.
+  if (mainWindow.isMinimized() || ownerBounds.width < 120 || ownerBounds.height < 120) return;
+  const requested = value || siteViewBounds;
+  if (![requested.x, requested.y, requested.width, requested.height].every(Number.isFinite) ||
+      requested.width <= 0 || requested.height <= 0) return;
   siteViewBounds = sanitizeBounds(value || siteViewBounds);
+  const splitTabs = typeof activeWorkspaceBrowserContext === "function" ? splitMembers(activeWorkspaceBrowserContext()) : [];
+  if (splitTabs.length && splitTabs.some(tab => tab.viewOwner === "main") && !splitTabs.some(tab => tab.htmlFullscreenActive)) {
+    const geometry = splitLayout(sanitizeBounds(siteViewBounds, ownerBounds), activeWorkspaceBrowserContext().split.ratio);
+    splitTabs.forEach((tab, index) => {
+      if (tab.viewOwner === "main" && liveViewContents(tab.view)) tab.view.setBounds(index === 0 ? geometry.left : geometry.right);
+    });
+    return;
+  }
   if (
-    !context?.view ||
+    !liveViewContents(context?.view) ||
     context.detached ||
     context.viewOwner === "detached"
   ) return;
   if (context.htmlFullscreenActive) {
-    const ownerBounds = mainWindow.getContentBounds();
     context.view.setBounds({
       x: 0,
       y: 0,
@@ -2519,13 +3142,36 @@ function applySiteViewBounds(value, context = activeBrowserContext()) {
     });
     return;
   }
-  context.view.setBounds(siteViewBounds);
+  context.view.setBounds(sanitizeBounds(siteViewBounds, ownerBounds));
+}
+
+function endSidebarResize() {
+  const view = sidebarResizeView;
+  sidebarResizeView = undefined;
+  for (const item of Array.isArray(view) ? view : [view]) if (liveViewContents(item)) item.setVisible(true);
+}
+
+function setSidebarResizing(active) {
+  endSidebarResize();
+  if (!active) return;
+  const context = activeBrowserContext();
+  if (context?.viewOwner !== "main" || context.detached || context.htmlFullscreenActive || !liveViewContents(context.view)) return;
+  sidebarResizeView = allRuntimeTabs().filter(tab => tab.viewOwner === "main" && liveViewContents(tab.view)).map(tab => tab.view);
+  // Keep the active page attached and protected from background suspension.
+  // Only its native hit-test surface is hidden while the renderer owns the drag.
+  for (const view of sidebarResizeView) view.setVisible(false);
 }
 
 function enterHtmlFullscreen(context) {
   if (!context?.view || context.view.webContents.isDestroyed()) return;
   const owner = browserOwnerWindow(context);
   if (!owner || owner.isDestroyed()) return;
+  const workspace = workspaceBrowserContexts.get(context.workspaceId);
+  if (splitMembers(workspace).includes(context)) {
+    workspace.activeTabId = context.tabId;
+    clearBrowserSplit(workspace, context);
+    emitWorkspaceBrowserState(workspace);
+  }
   context.htmlFullscreenActive = true;
   context.htmlFullscreenOwner = owner;
   context.htmlFullscreenForcedOwner = !owner.isFullScreen();
@@ -2548,11 +3194,11 @@ function leaveHtmlFullscreen(context) {
   context.htmlFullscreenActive = false;
   context.htmlFullscreenForcedOwner = false;
   context.htmlFullscreenOwner = null;
-  companionRuntimeService?.tick();
   if (forcedOwner && owner && !owner.isDestroyed() && owner.isFullScreen()) {
     owner.setFullScreen(false);
   }
-  if (!context.view || context.view.webContents.isDestroyed()) return;
+  companionRuntimeService?.tick();
+  if (!liveViewContents(context.view)) return;
   if (context.viewOwner === "detached") applyDetachedViewBounds(context);
   else if (context.viewOwner === "main") applySiteViewBounds(siteViewBounds, context);
 }
@@ -2567,15 +3213,17 @@ function attachSiteView(context = activeBrowserContext()) {
     context.viewOwner === "main"
   ) return;
   if (context.viewOwner !== "none") detachSiteViewFromOwner(context);
+  const splitTabs = splitMembers(workspaceBrowserContexts.get(context.workspaceId));
+  const paired = splitTabs.includes(context) ? splitTabs : [];
   for (const workspace of workspaceBrowserContexts.values()) {
     for (const other of workspace.tabs.values()) {
-      if (other !== context && other.viewOwner === "main") detachSiteView(other);
+      if (other !== context && !paired.includes(other) && other.viewOwner === "main") detachSiteView(other);
     }
   }
   mainWindow.contentView.addChildView(context.view);
   context.attached = true;
   context.viewOwner = "main";
-  getBrowserExtensionManager().selectTab(context.browserProfileId, context.view.webContents);
+  if (activeBrowserContext() === context) getBrowserExtensionManager().selectTab(context.browserProfileId, context.view.webContents);
   context.runtimeState?.transition("active", "selected");
   if (context.navigationTraceId) {
     navigationPerformanceTracer.update(context.navigationTraceId, {
@@ -2594,6 +3242,12 @@ function attachSiteView(context = activeBrowserContext()) {
   if (context.workspaceId === activeBrowserWorkspaceId) syncActiveBrowserAliases(context);
   applySiteViewBounds(siteViewBounds, context);
   void installCompanionPageWidget(context);
+  for (const partner of paired) {
+    if (partner !== context && partner.viewOwner !== "main") {
+      ensureRuntimeTabView(partner);
+      attachSiteView(partner);
+    }
+  }
 }
 
 function completeNavigationPerformanceTrace(context) {
@@ -2641,19 +3295,27 @@ function detachSiteViewFromOwner(context) {
 }
 
 function destroySiteView(context = activeBrowserContext(), options = {}) {
+  removeTabFromBrowserSplit(context);
   if (!context?.view) return;
-  const contents = context.view.webContents;
-  browserExtensionTabRemovalNotifications.add(contents);
-  getBrowserExtensionManager().removeTab(context.browserProfileId, contents);
-  browserExtensionTabRemovalNotifications.delete(contents);
-  userScriptEngine?.cleanup(contents);
-  if (pageTranslationController) pageTranslationController.clear(context);
-  if (selectionActionService) selectionActionService.clear(contents);
-  pageResourceService?.clear(contents);
+  const contents = liveViewContents(context.view);
+  pageCapabilityOrchestrator.cancel(context.tabId);
+  if (contents) {
+    browserExtensionTabRemovalNotifications.add(contents);
+    try { getBrowserExtensionManager().removeTab(context.browserProfileId, contents); }
+    finally { browserExtensionTabRemovalNotifications.delete(contents); }
+    userScriptEngine?.cleanup(contents);
+    if (pageTranslationController) pageTranslationController.clear(context);
+    if (selectionActionService) selectionActionService.clear(contents);
+    pageResourceService?.clear(contents);
+  }
   if (options.preserveAttachRequested !== true) context.attachRequested = false;
   detachSiteViewFromOwner(context);
   context.view = null;
-  if (!contents.isDestroyed()) contents.close();
+  context.navigationRequestId = (context.navigationRequestId || 0) + 1;
+  context.pendingNavigation = null;
+  context.pendingNavigationRequest = null;
+  if (contents && !contents.isDestroyed()) contents.close();
+  context.browserState.loading = false;
   context.runtimeState?.transition(options.runtimeState || "suspended", options.reason || "web-contents-destroyed");
   if (context.workspaceId === activeBrowserWorkspaceId) syncActiveBrowserAliases(context);
 }
@@ -2664,23 +3326,26 @@ function allRuntimeTabs() {
 
 function visibleRuntimeTabIds() {
   const ids = new Set();
-  const active = activeBrowserContext();
-  if (active?.viewOwner === "main") ids.add(active.tabId);
-  for (const tab of allRuntimeTabs()) if (tab.detached) ids.add(tab.tabId);
+  for (const tab of allRuntimeTabs()) if (tab.detached || tab.viewOwner === "main") ids.add(tab.tabId);
   return ids;
 }
 
+const tabCloseProtection = require("./browser/tab-close-protection.cjs").createTabCloseProtection();
+
 async function runtimeTabProtection(tab) {
-  if (!tab?.view || tab.view.webContents.isDestroyed()) return { protected: false };
-  const contents = tab.view.webContents;
+  const contents = liveViewContents(tab?.view);
+  if (!contents) return { protected: false };
+  if (customerPageLease.has(tab)) return { protected: true, reason: "客户资料正在读取" };
   if (tab.keepRunning) return { protected: true, reason: "用户标记保持运行" };
   if (tab.detached || tab.viewOwner === "detached") return { protected: true, reason: "独立窗口正在显示" };
   if (contents.isLoading()) return { protected: true, reason: "页面正在加载" };
+  if (!tab.formGuardReady) return { protected: true, reason: "表单保护尚未就绪" };
+  if (tab.formDirty) return { protected: true, reason: "页面有用户输入，可能尚未提交" };
   if (isAuthenticationUrl(contents.getURL())) return { protected: true, reason: "登录流程正在进行" };
   if (contents.isCurrentlyAudible?.()) return { protected: true, reason: "页面正在播放媒体" };
   if (downloadManager?.hasActiveDownload(contents.id)) return { protected: true, reason: "页面正在下载" };
   try {
-    const activity = await contents.executeJavaScript(`(() => {
+    const probe = await tabCloseProtection.probe(contents, () => contents.executeJavaScript(`(() => {
       // Chromium exposes BeforeUnloadEvent but does not allow page code to
       // construct it. A cancelable Event still exercises both onbeforeunload
       // and addEventListener handlers without navigating the page.
@@ -2688,19 +3353,22 @@ async function runtimeTabProtection(tab) {
       const initialReturnValue = beforeUnloadEvent.returnValue;
       const dispatched = window.dispatchEvent(beforeUnloadEvent);
       return {
+        hasEmbeddedPage: Array.from(document.querySelectorAll('iframe, frame')).some(frame => frame.getBoundingClientRect().width > 0 && frame.getBoundingClientRect().height > 0),
         hasSelectedUpload: Array.from(document.querySelectorAll('input[type="file"]')).some((input) => input.files?.length),
         hasBeforeUnload: typeof window.onbeforeunload === 'function' || !dispatched || beforeUnloadEvent.defaultPrevented || beforeUnloadEvent.returnValue !== initialReturnValue,
         hasZohoDraft: /(^|\\.)desk\\.zoho|(^|\\.)desk\\.zohocloud/i.test(location.hostname) &&
-          Array.from(document.querySelectorAll('textarea, [contenteditable="true"]')).some((field) => {
-            const value = 'value' in field ? field.value : field.textContent;
-            return field.offsetParent !== null && String(value || '').trim().length > 0;
-          })
+          Array.from(document.querySelectorAll('textarea, [contenteditable="true"]')).some(field => field.offsetParent !== null)
       };
-    })()`, true);
+    })()`, true));
+    if (probe.status === "timeout") return { protected: true, timedOut: true, reason: "网页响应超时，无法确认未保存内容" };
+    if (probe.status === "error") throw new Error("Page protection probe failed");
+    const activity = probe.value;
     if (activity?.hasSelectedUpload) return { protected: true, reason: "页面存在待上传文件" };
+    if (activity?.hasEmbeddedPage) return { protected: true, reason: "嵌入页面无法可靠确认草稿状态" };
     if (activity?.hasBeforeUnload) return { protected: true, reason: "页面注册了离开确认" };
     if (activity?.hasZohoDraft) return { protected: true, reason: "Zoho 回复草稿尚未发送" };
   } catch {
+    if (contents.isDestroyed()) return { protected: false };
     return { protected: true, reason: "无法可靠确认页面可休眠" };
   }
   return { protected: false };
@@ -2708,6 +3376,9 @@ async function runtimeTabProtection(tab) {
 
 async function suspendRuntimeTab(tab, reason = "pool-limit") {
   if (!tab?.view || tab.view.webContents.isDestroyed()) return false;
+  if (customerPageLease.has(tab)) return false;
+  if (tab.detached || tab.keepRunning || visibleRuntimeTabIds().has(tab.tabId)) return false;
+  if (tab.formDirty || !tab.formGuardReady) return false;
   const url = tab.view.webContents.getURL();
   if (isSafeWebUrl(url)) compactBrowserState({ url, loading: false }, tab);
   persistWorkspaceBrowserContext(tab, { currentURL: url });
@@ -2721,6 +3392,42 @@ async function suspendRuntimeTab(tab, reason = "pool-limit") {
 
 function lifecycleSnapshot() {
   return getWebViewLifecycleManager().snapshot();
+}
+
+function browserResourceSnapshot() {
+  const lifecycle = lifecycleSnapshot();
+  const visible = visibleRuntimeTabIds();
+  const finiteMemory = value => Number.isFinite(value) && value >= 0 ? value : null;
+  const processes = app.getAppMetrics().map(item => ({
+    pid: item.pid, type: item.type,
+    privateKiB: finiteMemory(item.memory?.privateBytes),
+    workingSetKiB: finiteMemory(item.memory?.workingSetSize),
+  }));
+  const tabs = allRuntimeTabs().map(tab => {
+    const contents = tab.view?.webContents;
+    const live = contents && !contents.isDestroyed();
+    let host = "";
+    try { host = new URL(live ? contents.getURL() : tab.browserState?.url || "").hostname; } catch { /* no URL details in diagnostics */ }
+    const state = lifecycle.sessions.find(item => item.tabId === tab.tabId);
+    const reason = !live ? "已释放网页实例，登录状态保留"
+      : visible.has(tab.tabId) ? "当前正在显示"
+      : tab.keepRunning ? "已设置保持运行"
+      : tab.formDirty ? "页面有用户输入，可能尚未提交"
+      : !tab.formGuardReady ? "表单保护尚未就绪"
+      : contents.isLoading() ? "页面正在加载"
+      : contents.isCurrentlyAudible() ? "页面正在播放媒体"
+      : downloadManager?.hasActiveDownload(contents.id) ? "页面正在下载"
+      : state?.reason || "等待后台休眠检查";
+    return {
+      tabId: tab.tabId, title: String(live ? contents.getTitle() : tab.browserState?.title || "网页标签").slice(0, 100),
+      host, pid: live ? contents.getOSProcessId() : null,
+      state: visible.has(tab.tabId) ? "active" : state?.state || "suspended",
+      keepRunning: tab.keepRunning === true, hasWebContents: Boolean(live), reason,
+      canSuspend: Boolean(live && !visible.has(tab.tabId) && !tab.keepRunning && !tab.formDirty),
+    };
+  });
+  return { sampledAt: new Date().toISOString(), counts: lifecycle.counts, processes, tabs,
+    privateKiB: processes.every(item => item.privateKiB !== null) ? processes.reduce((sum, item) => sum + item.privateKiB, 0) : null };
 }
 
 function getWebViewLifecycleManager() {
@@ -2738,8 +3445,12 @@ function getWebViewLifecycleManager() {
 }
 
 function scheduleLifecycleEnforcement(reason = "pool-limit") {
-  const timer = setTimeout(() => void getWebViewLifecycleManager().enforce(reason), 50);
-  timer.unref?.();
+  if (lifecycleEnforcementTimer) return;
+  lifecycleEnforcementTimer = setTimeout(() => {
+    lifecycleEnforcementTimer = undefined;
+    void getWebViewLifecycleManager().enforce(reason);
+  }, 50);
+  lifecycleEnforcementTimer.unref?.();
 }
 
 function safeMediaPermissionUrl(...values) {
@@ -2786,7 +3497,9 @@ function getBrowserSession(profileId = DEFAULT_BROWSER_PROFILE_ID) {
     .catch((error) => console.warn("Unable to apply system proxy:", error.message));
   const extensionsReady = ensureBrowserExtensionSession(profileId, targetSession)
     .catch((error) => console.warn(`Unable to restore browser extensions (${profileId}):`, error.message));
-  targetSession.readyPromise = Promise.all([proxyReady, extensionsReady]);
+  targetSession.readyPromise = Promise.all([proxyReady, extensionsReady]).then(() => {
+    targetSession.qiyeReadyAt = performance.now();
+  });
   browserSessions.set(profileId, targetSession);
   if (profileId === DEFAULT_BROWSER_PROFILE_ID) persistentSiteSession = targetSession;
   return targetSession;
@@ -3046,7 +3759,8 @@ async function repairSapSession(context = activeBrowserContext()) {
 
 function ensureSiteView(context = activeBrowserContext()) {
   if (!context) throw new Error("当前空间尚未初始化浏览现场");
-  if (context.view) return context.view;
+  if (liveViewContents(context.view)) return context.view;
+  if (context.view) destroySiteView(context);
   getBrowserSession(context.browserProfileId);
   context.runtimeState ||= new SessionRuntimeState("suspended");
   context.runtimeState.transition("restoring", "create-web-contents");
@@ -3063,6 +3777,42 @@ function ensureSiteView(context = activeBrowserContext()) {
     },
   });
   context.view = view;
+  const contents = view.webContents;
+  contents.on("focus", () => {
+    const workspace = workspaceBrowserContexts.get(context.workspaceId);
+    if (context.viewOwner !== "main" || context.workspaceId !== activeBrowserWorkspaceId ||
+        !splitMembers(workspace).includes(context) || workspace.activeTabId === context.tabId) return;
+    workspace.activeTabId = context.tabId;
+    context.lastActiveAt = new Date().toISOString();
+    getBrowserExtensionManager().selectTab(context.browserProfileId, contents);
+    emitWorkspaceBrowserState(workspace);
+  });
+  // Install before extension and navigation listeners: their callbacks can emit
+  // workspace snapshots while this native object is being destroyed.
+  contents.once("destroyed", () => {
+    if (context.view === view) {
+      removeTabFromBrowserSplit(context);
+      pageCapabilityOrchestrator.cancel(context.tabId);
+      pageTranslationController?.clear(context);
+      detachSiteViewFromOwner(context);
+      context.view = null;
+      context.formGuardReady = false;
+      context.formDirty = false;
+      context.navigationRequestId = (context.navigationRequestId || 0) + 1;
+      context.pendingNavigation = null;
+      context.pendingNavigationRequest = null;
+      context.browserState = { ...context.browserState, loading: false,
+        error: "页面已关闭，可重新打开或关闭页签", audible: false };
+      context.runtimeState?.transition("crashed", "web-contents-destroyed");
+      const workspace = workspaceBrowserContexts.get(context.workspaceId);
+      if (workspace?.tabs.get(context.tabId) === context) emitWorkspaceBrowserState(workspace);
+    }
+    userScriptEngine?.cleanup(contents);
+    pageResourceService?.clear(contents);
+    selectionActionService?.clear(contents);
+  });
+  context.formGuardReady = false;
+  context.formDirty = false;
   view.setBackgroundColor("#ffffff");
   if (context.navigationTraceId) {
     navigationPerformanceTracer.update(context.navigationTraceId, {
@@ -3086,11 +3836,7 @@ function ensureSiteView(context = activeBrowserContext()) {
     browserServices.contextMenus.popup(
       view.webContents,
       params,
-      {
-        workspaceId: context.workspaceId,
-        tabId: context.tabId,
-        url: view.webContents.getURL(),
-      },
+      context,
       browserOwnerWindow(context),
     );
   });
@@ -3118,7 +3864,6 @@ function ensureSiteView(context = activeBrowserContext()) {
     event.preventDefault();
     void browserServices.externalProtocol.open(url, browserOwnerWindow(context));
   });
-  const contents = view.webContents;
   browserExtensionTabSelectionNotifications.add(contents);
   getBrowserExtensionManager().addTab(context.browserProfileId, contents, browserOwnerWindow(context));
   browserExtensionTabSelectionNotifications.delete(contents);
@@ -3132,6 +3877,7 @@ function ensureSiteView(context = activeBrowserContext()) {
   contents.on("enter-html-full-screen", () => enterHtmlFullscreen(context));
   contents.on("leave-html-full-screen", () => leaveHtmlFullscreen(context));
   contents.on("dom-ready", () => {
+    if (context.browserState.loading) compactBrowserState({ loadPhase: "rendering" }, context);
     try {
       const hostname = new URL(contents.getURL()).hostname;
       if (isOfficialBilibiliHost(hostname)) {
@@ -3178,11 +3924,11 @@ function ensureSiteView(context = activeBrowserContext()) {
     compactBrowserState({
       loading: false,
       title: view.webContents.getTitle(),
-      url: view.webContents.getURL(),
+      url: context.browserState.navigationStopped ? context.browserState.url : view.webContents.getURL(),
       securityState: securityStateForUrl(view.webContents.getURL()),
     }, context);
     persistWorkspaceBrowserContext(context, {
-      currentURL: view.webContents.getURL(),
+      currentURL: context.browserState.navigationStopped ? context.browserState.url : view.webContents.getURL(),
     });
     void rememberBrowsingVisit(
       context,
@@ -3238,7 +3984,7 @@ function ensureSiteView(context = activeBrowserContext()) {
     if (pageTranslationController) pageTranslationController.clear(context);
     if (selectionActionService) selectionActionService.clear(view.webContents);
     compactBrowserState(
-      { loading: true, error: "", siteIssue: "" },
+      { loading: true, error: "", siteIssue: "", url: _url, loadPhase: "connecting", navigationStopped: false },
       context,
     );
     if (context.navigationTraceId) navigationPerformanceTracer.mark(context.navigationTraceId, "didStartNavigationAt");
@@ -3298,17 +4044,16 @@ function ensureSiteView(context = activeBrowserContext()) {
     }, context);
     context.runtimeState?.transition("crashed", "render-process-gone");
   });
-  view.webContents.once("destroyed", () => {
-    pageCapabilityOrchestrator.cancel(context.tabId);
-    userScriptEngine?.cleanup(view.webContents);
-    pageResourceService?.clear(view.webContents);
-  });
   return view;
 }
 
 async function activateWorkspaceBrowserContext(workspaceId, options = {}) {
   const activationSequence = ++workspaceBrowserActivationSequence;
   const state = await getState();
+  // Sync reconciles stored tabs, but must not turn a hidden page into a visible
+  // native overlay. Read visibility after awaiting state so a late sync cannot
+  // undo the user's navigation to a local page while that read was pending.
+  const shouldAttach = options.attach !== false && (!options.preserveVisibility || activeBrowserContext()?.viewOwner === "main");
   const id = String(workspaceId || state.activeWorkspaceId || "");
   const snapshot = getWorkspaceBrowserState(state, id, {
     defaultSites: DEFAULT_SITES,
@@ -3320,7 +4065,7 @@ async function activateWorkspaceBrowserContext(workspaceId, options = {}) {
 
   if (previous && previous.workspaceId !== id) {
     persistWorkspaceBrowserContext(previous);
-    detachSiteView(previous);
+    hideMainBrowserViews();
   }
 
   activeBrowserWorkspaceId = id;
@@ -3330,10 +4075,10 @@ async function activateWorkspaceBrowserContext(workspaceId, options = {}) {
   if (!context) {
     workspace.browserState = emptyBrowserState(id);
     syncActiveBrowserAliases(null);
-    mainWindow?.webContents.send("browser:state", workspace.browserState);
+    if (options.emitEmptyState !== false) mainWindow?.webContents.send("browser:state", workspace.browserState);
     return workspace.browserState;
   }
-  context.attachRequested = options.attach !== false;
+  context.attachRequested = shouldAttach;
   syncActiveBrowserAliases(context);
 
   if (context.detached) {
@@ -3367,7 +4112,7 @@ async function activateWorkspaceBrowserContext(workspaceId, options = {}) {
     );
   }
 
-  if (options.attach !== false && context.attachRequested) {
+  if (shouldAttach && context.attachRequested) {
     if (
       activationSequence !== workspaceBrowserActivationSequence ||
       activeBrowserWorkspaceId !== id
@@ -3442,22 +4187,33 @@ function ensureRuntimeTabView(tab, options = {}) {
   const httpReferrer = normalizeNavigationReferrer(targetURL, options.httpReferrer || tab.pendingHttpReferrer);
   tab.pendingHttpReferrer = "";
   const liveURL = view.webContents.getURL();
+  const pendingRequest = tab.pendingNavigationRequest;
+  // getURL can remain empty after loadURL starts. Selecting this same page
+  // during that interval must reuse the navigation instead of aborting it.
+  if (!options.forceURL && pendingRequest?.view === view && pendingRequest.targetURL === targetURL
+    && pendingRequest.requestId === tab.navigationRequestId && pendingRequest.promise === tab.pendingNavigation
+    && !tab.browserState.navigationStopped && !view.webContents.isDestroyed()) return tab;
   if (!liveURL || options.forceURL) {
+    const requestId = (tab.navigationRequestId || 0) + 1;
+    tab.navigationRequestId = requestId;
     compactBrowserState(
-      { loading: true, error: "", siteIssue: "", url: targetURL },
+      { loading: true, error: "", siteIssue: "", url: targetURL, loadStartedAt: Date.now(), loadPhase: "preparing", navigationStopped: false },
       tab,
     );
     const navigationView = view;
+    const request = { view: navigationView, targetURL, requestId, promise: null };
     const navigationPromise = waitForBrowserSession(tab.browserProfileId)
       .then(() => {
-        if (tab.view !== navigationView || navigationView.webContents.isDestroyed()) return null;
+        if (tab.navigationRequestId !== requestId || tab.view !== navigationView || navigationView.webContents.isDestroyed()) return null;
+        compactBrowserState({ loadPhase: "connecting" }, tab);
         if (tab.navigationTraceId) {
+          navigationPerformanceTracer.mark(tab.navigationTraceId, "sessionReadyAt");
           navigationPerformanceTracer.mark(tab.navigationTraceId, "loadUrlCalledAt");
         }
         return loadUrlAllowingRedirectAbort(navigationView.webContents, targetURL, { httpReferrer });
       })
       .catch((error) => {
-        if (tab.view !== navigationView || navigationView.webContents.isDestroyed()) return;
+        if (tab.navigationRequestId !== requestId || tab.view !== navigationView || navigationView.webContents.isDestroyed()) return;
         compactBrowserState(
           {
             loading: false,
@@ -3470,8 +4226,11 @@ function ensureRuntimeTabView(tab, options = {}) {
       })
       .finally(() => {
         if (tab.pendingNavigation === navigationPromise) tab.pendingNavigation = null;
+        if (tab.pendingNavigationRequest === request) tab.pendingNavigationRequest = null;
       });
+    request.promise = navigationPromise;
     tab.pendingNavigation = navigationPromise;
+    tab.pendingNavigationRequest = request;
   } else {
     compactBrowserState(
       {
@@ -3544,7 +4303,9 @@ async function selectBrowserTab(payload) {
     });
   }
   const previous = activeBrowserContext(workspace);
-  if (previous && previous !== tab) detachSiteView(previous);
+  const members = splitMembers(workspace);
+  if (members.length && !members.includes(tab)) clearBrowserSplit(workspace);
+  if (previous && previous !== tab && !members.includes(tab)) detachSiteView(previous);
   workspace.activeTabId = tab.tabId;
   tab.lastActiveAt = new Date().toISOString();
   if (tab.tabGroupId) {
@@ -3573,6 +4334,10 @@ async function selectBrowserTab(payload) {
     if (payload?.bounds) applySiteViewBounds(payload.bounds, tab);
   }
   ensureRuntimeTabView(tab);
+  if (members.includes(tab) && tab.viewOwner === "main") {
+    getBrowserExtensionManager().selectTab(tab.browserProfileId, tab.view.webContents);
+    liveViewContents(tab.view)?.focus();
+  }
   if (hadView && !tab.view.webContents.isLoading()) completeNavigationPerformanceTrace(tab);
   persistWorkspaceBrowserWorkspace(workspace);
   scheduleLifecycleEnforcement("tab-selected");
@@ -3642,7 +4407,7 @@ async function createRuntimeBrowserTab(workspace, input = {}) {
   if (input.activate !== false || !workspace.activeTabId) {
     workspace.activeTabId = tab.tabId;
   }
-  persistWorkspaceBrowserWorkspace(workspace);
+  if (input.persist !== false) persistWorkspaceBrowserWorkspace(workspace);
   return tab;
 }
 
@@ -3733,16 +4498,17 @@ async function rememberBrowsingVisit(context, rawUrl, title) {
   const url = sanitizeBrowsingHistoryUrl(rawUrl);
   if (!url) return;
   const state = await getState();
-  const id = `visit-${createHash("sha256").update(url).digest("hex").slice(0, 32)}`;
   const now = new Date().toISOString();
+  const scope = context?.workspaceId || state.activeWorkspaceId;
   const history = Array.isArray(state.browsingHistory) ? state.browsingHistory : [];
-  const existing = history.find((item) => item.id === id);
+  const existing = history.find(item => item.url === url && item.workspaceId === scope && localDay(item.lastVisitedAt) === localDay(now));
+  const id = existing?.id || `visit-${createHash("sha256").update(`${scope}\n${localDay(now)}\n${url}`).digest("hex").slice(0, 32)}`;
   const next = {
     id,
     type: "page",
     url,
     title: String(title || "").slice(0, 500),
-    workspaceId: context?.workspaceId || state.activeWorkspaceId,
+    workspaceId: scope,
     lastVisitedAt: now,
     updatedAt: now,
     useCount: Math.max(1, Number(existing?.useCount || 0) + 1),
@@ -3797,6 +4563,15 @@ async function openSearchInput(payload = {}) {
       target,
       externalResult,
     };
+  }
+  // An explicit address/history open is a foreground action. On a cold start
+  // the stored space exists but no browser space has been activated yet;
+  // otherwise openTransientBrowserTab would create a hidden background page
+  // whose load updates are never sent to the shell.
+  if (workspaceId !== activeBrowserWorkspaceId) {
+    // The next operation immediately selects a page. An intermediate empty
+    // event would ask the renderer to hide a view that is about to be attached.
+    await activateWorkspaceBrowserContext(workspaceId, { attach: false, restore: false, emitEmptyState: false });
   }
   const activeWorkspace = workspaceBrowserContexts.get(workspaceId) || null;
   const activeTab = activeBrowserContext(activeWorkspace);
@@ -3885,6 +4660,9 @@ async function showBrowser(payload) {
     await activateWorkspaceBrowserContext(workspaceId, {
       attach: false,
       restore: false,
+      // A site click immediately selects its page. An intermediate empty
+      // snapshot would hide the renderer route before the native page arrives.
+      emitEmptyState: false,
     });
   }
   const snapshot = getWorkspaceBrowserState(cachedState, workspaceId, {
@@ -3892,7 +4670,11 @@ async function showBrowser(payload) {
   });
   const workspace = ensureWorkspaceBrowserContext(workspaceId, snapshot);
   const siteId = storedSite?.workspaceId === workspaceId ? storedSite.id : null;
-  let tab = findDuplicateRuntimeTab(workspace, siteId, url);
+  const customerTarget = parseCustomerUrl(url);
+  let tab = customerTarget
+    ? [...workspace.tabs.values()].find(candidate => runtimeTabURL(candidate) === url
+      && candidate.browserProfileId === (storedSite?.browserProfileId || DEFAULT_BROWSER_PROFILE_ID))
+    : findDuplicateRuntimeTab(workspace, siteId, url);
   if (!tab) {
     tab = await createRuntimeBrowserTab(workspace, {
       siteId,
@@ -3900,6 +4682,7 @@ async function showBrowser(payload) {
       title: storedSite?.name || "",
       url,
       homeURL: url,
+      allowDuplicate: Boolean(customerTarget),
     });
   }
   if (tab.detached) {
@@ -4493,8 +5276,76 @@ async function openSiteById(siteId, bounds) {
   };
 }
 
+async function openSiteGroup(payload = {}) {
+  const plan = planSiteGroupOpen(await getState(), payload);
+  const result = {
+    workspaceId: plan.workspaceId,
+    groupId: plan.groupId,
+    opened: 0,
+    reused: 0,
+    deferred: 0,
+    skipped: plan.skipped,
+    errors: [],
+    tabIds: [],
+  };
+  if (!plan.sites.length) return {
+    ...result,
+    state: cachedState,
+    browserState: activeWorkspaceBrowserContext()?.browserState || emptyBrowserState(cachedState.activeWorkspaceId),
+  };
+  await switchStoredActiveWorkspace(plan.workspaceId, { deferPersist: true });
+  if (activeBrowserWorkspaceId !== plan.workspaceId) {
+    await activateWorkspaceBrowserContext(plan.workspaceId, {
+      attach: false, restore: false, emitEmptyState: false,
+    });
+  }
+  const workspace = ensureWorkspaceBrowserContext(plan.workspaceId,
+    getWorkspaceBrowserState(cachedState, plan.workspaceId, { defaultSites: DEFAULT_SITES }));
+  for (const site of plan.sites) {
+    try {
+      let tab = findDuplicateRuntimeTab(workspace, site.id, site.url);
+      if (tab) result.reused += 1;
+      else {
+        // Register the remaining pages without creating Chromium views. They
+        // load only when selected, and the whole batch is persisted once.
+        tab = await createRuntimeBrowserTab(workspace, {
+          siteId: site.id,
+          browserProfileId: site.browserProfileId || DEFAULT_BROWSER_PROFILE_ID,
+          title: site.name,
+          url: site.url,
+          homeURL: site.url,
+          activate: false,
+          persist: false,
+        });
+        result.opened += 1;
+      }
+      result.tabIds.push(tab.tabId);
+      const storedSite = cachedState.sites.find((item) => item.id === site.id);
+      if (storedSite) storedSite.lastOpenedAt = new Date().toISOString();
+    } catch {
+      result.errors.push({ siteId: site.id, name: site.name, message: "无法加入这个站点，请检查网址后重试" });
+    }
+  }
+  let nextBrowserState = browserStateForWorkspace(workspace);
+  if (result.tabIds.length) {
+    nextBrowserState = await selectBrowserTab({ tabId: result.tabIds[0], bounds: payload.bounds });
+    result.deferred = result.tabIds.filter((id) => !liveViewContents(workspace.tabs.get(id)?.view)).length;
+  } else persistWorkspaceBrowserWorkspace(workspace);
+  await persistState();
+  return { ...result, state: cachedState, browserState: nextBrowserState };
+}
+
 async function browserActionForContext(context, action, value) {
   if (!context?.view || context.view.webContents.isDestroyed()) {
+    if (context && isSafeWebUrl(context.browserState.url)) {
+      if (action === "reload") {
+        ensureRuntimeTabView(context, { url: context.browserState.url, forceURL: true });
+        if (context.detached && context.detachedWindow) attachSiteViewToDetached(context);
+        else attachSiteView(context);
+      } else if (action === "external") {
+        await shell.openExternal(context.browserState.url);
+      }
+    }
     return context?.browserState || null;
   }
   const contents = context.view.webContents;
@@ -4509,6 +5360,10 @@ async function browserActionForContext(context, action, value) {
     case "reload":
       {
         const currentUrl = contents.getURL();
+        if ((context.browserState.navigationStopped || !isSafeWebUrl(currentUrl) || (context.browserState.error && currentUrl !== context.browserState.url)) && isSafeWebUrl(context.browserState.url)) {
+          ensureRuntimeTabView(context, { url: context.browserState.url, forceURL: true });
+          break;
+        }
         const returnUrl = zohoDeskAuthReturnUrl(currentUrl);
         if (isZohoDeskTicketListUrl(currentUrl)) {
           const handled = await refreshZohoDeskTicketList(contents);
@@ -4527,7 +5382,12 @@ async function browserActionForContext(context, action, value) {
       }
       break;
     case "stop":
+      context.navigationRequestId = (context.navigationRequestId || 0) + 1;
+      context.pendingNavigation = null;
+      context.pendingNavigationRequest = null;
+      compactBrowserState({ loading: false, navigationStopped: true }, context);
       contents.stop();
+      if (context.navigationTraceId) completeNavigationPerformanceTrace(context);
       break;
     case "home":
       if (isSafeWebUrl(context.currentHomeUrl)) {
@@ -4558,7 +5418,11 @@ async function browserActionForContext(context, action, value) {
       contents.setZoomFactor(1);
       break;
     case "external":
-      if (isSafeWebUrl(contents.getURL())) await shell.openExternal(contents.getURL());
+      {
+        const targetUrl = context.browserState.loading || context.browserState.error || context.browserState.navigationStopped
+          ? context.browserState.url : contents.getURL();
+        if (isSafeWebUrl(targetUrl)) await shell.openExternal(targetUrl);
+      }
       break;
     case "toggle-mute":
       contents.setAudioMuted(!contents.isAudioMuted());
@@ -4691,6 +5555,7 @@ async function detachBrowserTab(payload) {
     };
   }
   await ensureRuntimeTabView(tab);
+  removeTabFromBrowserSplit(tab);
   const previous = activeBrowserContext(workspace);
   if (previous && previous !== tab) detachSiteView(previous);
   workspace.activeTabId = tab.tabId;
@@ -4700,6 +5565,7 @@ async function detachBrowserTab(payload) {
 
   const win = new BrowserWindow({
     ...detachedWindowOptions(payload?.windowBounds),
+    icon: APP_ICON,
     minWidth: 720,
     minHeight: 520,
     show: false,
@@ -4720,6 +5586,8 @@ async function detachBrowserTab(payload) {
     if (url !== win.webContents.getURL()) event.preventDefault();
   });
   win.on("resize", () => applyDetachedViewBounds(tab));
+  win.on("enter-full-screen", () => { applyDetachedViewBounds(tab); companionRuntimeService?.tick(); });
+  win.on("leave-full-screen", () => { applyDetachedViewBounds(tab); companionRuntimeService?.tick(); });
   win.on("close", (event) => {
     if (tab.detachedCloseMode) return;
     event.preventDefault();
@@ -4801,8 +5669,36 @@ async function closeBrowserTab(payload) {
   const found = findRuntimeTab(payload?.tabId || payload);
   if (!found) throw new Error("找不到要关闭的网页标签");
   const { workspace, tab } = found;
+  return tabCloseProtection.close(tab, async () => {
   if (payload?.force !== true) {
-    const protection = await runtimeTabProtection(tab);
+    let protection = await runtimeTabProtection(tab);
+    while (protection.timedOut === true && payload?.userInitiated === true) {
+      if (workspaceBrowserContexts.get(workspace.workspaceId) !== workspace || workspace.tabs.get(tab.tabId) !== tab) {
+        throw new Error("这个网页标签已关闭或所属空间已更新");
+      }
+      const owner = mainWindow && !mainWindow.isDestroyed() ? mainWindow : null;
+      const options = {
+        type: "warning",
+        title: "网页暂未响应",
+        message: "关闭检查已等待 3 秒，这个网页仍未响应",
+        detail: "可以继续等待网页恢复，或仅强制关闭这个页签。强制关闭会丢失此页未保存的内容；已保存的登录状态会保留。关闭后可在“最近关闭”中重新打开。",
+        buttons: ["继续等待", "强制关闭此页签", "取消"],
+        defaultId: 0,
+        cancelId: 2,
+        noLink: true,
+      };
+      const confirmation = owner
+        ? await dialog.showMessageBox(owner, options)
+        : await dialog.showMessageBox(options);
+      if (workspaceBrowserContexts.get(workspace.workspaceId) !== workspace || workspace.tabs.get(tab.tabId) !== tab) {
+        throw new Error("这个网页标签已关闭或所属空间已更新");
+      }
+      if (confirmation.response === 1) { protection = { protected: false }; break; }
+      if (confirmation.response !== 0) {
+        return { ...emitWorkspaceBrowserState(workspace), closeCancelled: true, closeBlockedReason: protection.reason };
+      }
+      protection = await runtimeTabProtection(tab);
+    }
     let decision = tabCloseDecision({
       protection,
       userInitiated: payload?.userInitiated === true,
@@ -4839,6 +5735,15 @@ async function closeBrowserTab(payload) {
       }
     }
   }
+  if (workspaceBrowserContexts.get(workspace.workspaceId) !== workspace || workspace.tabs.get(tab.tabId) !== tab) {
+    throw new Error("这个网页标签已关闭或所属空间已更新");
+  }
+  // Protection and confirmation can await user input. Read the latest display
+  // intent here: closing a hidden/background tab must not reveal a native view.
+  // attachRequested also preserves the browser route after its view crashes.
+  const revealFallback = workspace.workspaceId === activeBrowserWorkspaceId &&
+    workspace.activeTabId === tab.tabId && !tab.detached &&
+    (tab.viewOwner === "main" || tab.attachRequested === true);
   const orderedTabs = Array.from(workspace.tabs.values());
   const closedIndex = orderedTabs.findIndex((item) => item === tab);
   const recentlyClosed = rememberRecentlyClosedBrowserTab(workspace, tab, closedIndex);
@@ -4854,19 +5759,26 @@ async function closeBrowserTab(payload) {
   scheduleLifecycleEnforcement("tab-closed");
   const fallback = activeBrowserContext(workspace);
   if (
+    revealFallback &&
     workspace.workspaceId === activeBrowserWorkspaceId &&
     fallback &&
     !fallback.detached
   ) {
     fallback.attachRequested = true;
-    await ensureRuntimeTabView(fallback);
-    attachSiteView(fallback);
-    if (payload?.bounds) applySiteViewBounds(payload.bounds, fallback);
+    ensureRuntimeTabView(fallback);
+    if (workspaceBrowserContexts.get(workspace.workspaceId) === workspace &&
+        workspace.workspaceId === activeBrowserWorkspaceId &&
+        activeBrowserContext(workspace) === fallback &&
+        fallback.attachRequested && !fallback.detached) {
+      attachSiteView(fallback);
+      if (payload?.bounds) applySiteViewBounds(payload.bounds, fallback);
+    }
   }
   return {
     ...emitWorkspaceBrowserState(workspace),
     recentlyClosedId: recentlyClosed?.id || null,
   };
+  });
 }
 
 function rememberRecentlyClosedBrowserTab(workspace, tab, closedIndex) {
@@ -4877,9 +5789,7 @@ function rememberRecentlyClosedBrowserTab(workspace, tab, closedIndex) {
   const storedSite = cachedState.sites.find(
     (site) => site.id === tab.currentSiteId && site.workspaceId === workspace.workspaceId,
   );
-  const liveTitle = tab.view && !tab.view.webContents.isDestroyed()
-    ? tab.view.webContents.getTitle()
-    : "";
+  const liveTitle = liveViewContents(tab.view)?.getTitle() || "";
   const activeGroup = cachedState.tabGroups?.find(
     (group) =>
       group.id === tab.tabGroupId &&
@@ -4957,6 +5867,7 @@ async function restoreRecentlyClosedBrowserTab(payload = {}) {
   const restored = await selectBrowserTab({ tabId: tab.tabId, bounds: payload?.bounds });
   return {
     ...restored,
+    state: cachedState,
     restoredClosedId: record.id,
     restoredToOriginalGroup: Boolean(group),
   };
@@ -4979,37 +5890,32 @@ function localDateKey(date = new Date()) {
   return `${year}-${month}-${day}`;
 }
 
-function sendAutomationStatus(naixi) {
-  mainWindow?.webContents.send("automation:status", { naixi });
-}
-
 function getCheckinScheduler() {
   if (!checkinScheduler) checkinScheduler = new DailyCheckinScheduler({
     runners: {
       naixi: performNaixiCheckin,
-      nodeseek: async () => runNodeSeekCheckin({
+      nodeseek: async ({ signal }) => runNodeSeekCheckin({
         BrowserWindow,
+        signal,
         siteSession: await waitForBrowserSession(NODESEEK_BROWSER_PROFILE_ID),
-        onWindow: (win) => { nodeSeekCheckinWindow = win; },
+        onWindow: (win, previous) => { if (win || nodeSeekCheckinWindow === previous) nodeSeekCheckinWindow = win; },
       }),
     },
     getState,
     save: persistState,
-    publish: (id, config) => mainWindow?.webContents.send("automation:status", { [id]: config }),
+    publish: (id, config) => {
+      if (id === "naixi") traceCheckin("scheduler-published", { status: config.status });
+      mainWindow?.webContents.send("automation:status", { [id]: config });
+      const run = config.runs?.at(-1);
+      const key = run && `${run.timestamp}:${run.status}:${run.errorCode || ""}`;
+      if (run?.errorCode && diagnosticCheckinRuns.get(id) !== key) {
+        diagnosticCheckinRuns.set(id, key);
+        void getRuntimeDiagnostics().record({ type: "checkin", source: id, code: run.errorCode });
+      }
+    },
     onActive: (active) => usageTracker?.setBackgroundAutomation(active),
   });
   return checkinScheduler;
-}
-
-async function updateNaixiStatus(patch) {
-  const state = await getState();
-  state.automations.naixi = {
-    ...state.automations.naixi,
-    ...patch,
-  };
-  await persistState();
-  sendAutomationStatus(state.automations.naixi);
-  return state.automations.naixi;
 }
 
 async function inspectNaixiPage(contents) {
@@ -5056,7 +5962,10 @@ async function inspectNaixiPage(contents) {
   })()`);
 }
 
-async function performNaixiCheckin({ manual = false, source = "manual" } = {}) {
+async function performNaixiCheckin({ manual = false, source = "manual", signal } = {}) {
+  traceCheckin("runner-start");
+  // The scheduler is the only writer of final status, including cancelled runs.
+  const updateNaixiStatus = (patch) => { signal?.throwIfAborted(); traceCheckin("result-selected", { status: patch.status }); return patch; };
   const state = await getState();
   const config = state.automations.naixi;
   const today = localDateKey();
@@ -5075,7 +5984,11 @@ async function performNaixiCheckin({ manual = false, source = "manual" } = {}) {
     lastRunAt: startedAt,
   });
 
-  const siteSession = await waitForPersistentSiteSession();
+  traceCheckin("session-wait");
+  await waitForPersistentSiteSession();
+  traceCheckin("session-ready");
+  signal?.throwIfAborted();
+  traceCheckin("window-create-begin");
   automationWindow = new BrowserWindow({
     width: 1100,
     height: 760,
@@ -5088,23 +6001,44 @@ async function performNaixiCheckin({ manual = false, source = "manual" } = {}) {
       sandbox: true,
     },
   });
-  automationWindow.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
-  automationWindow.webContents.on("will-navigate", (event, url) => {
+  const win = automationWindow;
+  traceCheckin("window-created");
+  win.once("closed", () => traceCheckin("window-closed"));
+  win.webContents.once("destroyed", () => traceCheckin("contents-destroyed"));
+  win.webContents.on("render-process-gone", (_event, details) => traceCheckin("renderer-gone", { exitCode: details.exitCode }));
+  const abort = () => {
+    traceCheckin("abort-requested");
+    if (!win.isDestroyed()) {
+      traceCheckin("window-destroy-begin");
+      win.destroy();
+      traceCheckin("window-destroy-return");
+    }
+  };
+  signal?.addEventListener("abort", abort, { once: true });
+  let loadTimer;
+  win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  win.webContents.on("will-navigate", (event, url) => {
     if (!hasExpectedHost(url, "forum.naixi.net")) event.preventDefault();
   });
 
   try {
+    traceCheckin("load-begin");
     await Promise.race([
-      automationWindow.loadURL("https://forum.naixi.net/k_misign-sign.html"),
+      win.loadURL("https://forum.naixi.net/k_misign-sign.html"),
       new Promise((_, reject) =>
-        setTimeout(() => reject(new Error("签到页面加载超时")), 30000),
+        { loadTimer = setTimeout(() => reject(new Error("签到页面加载超时")), 30000); },
       ),
     ]);
+    traceCheckin("load-complete");
     await new Promise((resolve) => setTimeout(resolve, 1800));
-    if (!hasExpectedHost(automationWindow.webContents.getURL(), "forum.naixi.net")) {
+    traceCheckin("settle-complete");
+    signal?.throwIfAborted();
+    if (!hasExpectedHost(win.webContents.getURL(), "forum.naixi.net")) {
       throw new Error("签到页面跳转到了非奶昔论坛地址，已停止操作");
     }
-    let pageState = await inspectNaixiPage(automationWindow.webContents);
+    traceCheckin("inspect-begin");
+    let pageState = await inspectNaixiPage(win.webContents);
+    traceCheckin("inspect-complete", pageState);
 
     if (pageState.signed) {
       return updateNaixiStatus({
@@ -5137,23 +6071,11 @@ async function performNaixiCheckin({ manual = false, source = "manual" } = {}) {
       });
     }
 
-    const endpoint = new URL("https://forum.naixi.net/plugin.php");
-    endpoint.searchParams.set("id", "k_misign:sign");
-    endpoint.searchParams.set("operation", "qiandao");
-    endpoint.searchParams.set("formhash", pageState.formhash);
-    endpoint.searchParams.set("format", "empty");
-    endpoint.searchParams.set("inajax", "1");
-    endpoint.searchParams.set("ajaxtarget", "JD_sign");
-    const response = await siteSession.fetch(endpoint.toString(), {
-      method: "GET",
-      credentials: "include",
-      headers: {
-        accept: "*/*",
-        referer: "https://forum.naixi.net/k_misign-sign.html",
-        "x-requested-with": "XMLHttpRequest",
-      },
-    });
-    const responseText = (await response.text()).slice(0, 1200);
+    traceCheckin("submit-begin");
+    const response = await submitNaixiInPage(win.webContents, pageState.formhash, signal);
+    traceCheckin("submit-page-response", { httpStatus: response.status });
+    const responseText = response.text;
+    traceCheckin("submit-body");
     if (/验证码|seccode/i.test(responseText)) {
       return updateNaixiStatus({
         status: "needs-action",
@@ -5170,9 +6092,15 @@ async function performNaixiCheckin({ manual = false, source = "manual" } = {}) {
       throw new Error(`签到接口返回 HTTP ${response.status}`);
     }
 
-    await automationWindow.loadURL("https://forum.naixi.net/k_misign-sign.html");
+    signal?.throwIfAborted();
+    traceCheckin("verify-load-begin");
+    await win.loadURL("https://forum.naixi.net/k_misign-sign.html");
+    traceCheckin("verify-load-complete");
     await new Promise((resolve) => setTimeout(resolve, 1500));
-    pageState = await inspectNaixiPage(automationWindow.webContents);
+    signal?.throwIfAborted();
+    traceCheckin("verify-inspect-begin");
+    pageState = await inspectNaixiPage(win.webContents);
+    traceCheckin("verify-inspect-complete", pageState);
     const responseConfirmed = /签到成功|已经签到|今日已签/.test(responseText);
     if (pageState.signed || responseConfirmed) {
       return updateNaixiStatus({
@@ -5187,15 +6115,22 @@ async function performNaixiCheckin({ manual = false, source = "manual" } = {}) {
       message: "签到请求已发送，但页面没有返回可确认的成功状态",
     });
   } catch (error) {
+    traceCheckin("runner-error", { aborted: signal?.aborted === true });
     return updateNaixiStatus({
       status: "error",
       message: String(error?.message || "自动签到失败").slice(0, 300),
     });
   } finally {
-    if (automationWindow && !automationWindow.isDestroyed()) {
-      automationWindow.destroy();
+    traceCheckin("cleanup-begin");
+    clearTimeout(loadTimer);
+    signal?.removeEventListener("abort", abort);
+    if (!win.isDestroyed()) {
+      traceCheckin("window-destroy-begin");
+      win.destroy();
+      traceCheckin("window-destroy-return");
     }
-    automationWindow = undefined;
+    if (automationWindow === win) automationWindow = undefined;
+    traceCheckin("cleanup-complete");
   }
 }
 
@@ -5506,41 +6441,113 @@ function companionRuntimeContext() {
     minimized: Boolean(mainWindow?.isMinimized?.()),
     locked: companionSystemLocked,
     sleeping: companionSystemSleeping,
-    fullscreen: Boolean(mainWindow?.isFullScreen?.() || context?.htmlFullscreenActive),
+    fullscreen: Boolean(mainWindowFullscreen || context?.htmlFullscreenActive),
     screenSharing: Boolean(context?.screenSharingActive),
     backgroundAutomation: Boolean(checkinScheduler?.active.size || googleSyncMeta?.status === "syncing"),
     hostname,
   };
 }
 
-function companionPageWidgetSnapshot(runtime = companionRuntimeService?.snapshot(), options = {}) {
-  return normalizeCompanionWidgetSnapshot({
+function companionPageWidgetInput(runtime = companionRuntimeService?.snapshot(), options = {}) {
+  return {
     runtime: runtime || {},
     settings: cachedState?.uiSettings?.companion || {},
     weather: options.weather || weatherService?.status?.() || {},
-    ai: options.ai || {},
-    memory: options.memory || companionMemorySnapshot(),
+    ai: options.ai,
+    memory: options.memory,
     alertMessage: options.alertMessage || companionWidgetAlertMessage,
-  });
+  };
 }
 
-function companionMemorySnapshot(state = cachedState) {
+function companionPageWidgetSnapshot(runtime = companionRuntimeService?.snapshot(), options = {}) {
+  return normalizeCompanionWidgetSnapshot(companionPageWidgetInput(runtime, options));
+}
+
+async function commitConversationState(mutator) {
+  await getState();
+  for (;;) {
+    const pending = writeQueue;
+    await pending.catch(() => undefined);
+    if (pending === writeQueue) break;
+  }
+  // Validate the reviewed conversation against the latest state at the actual
+  // commit point. No await may separate this read, SQLite write and cache update.
+  const candidate = mutator(cachedState);
+  if (!candidate || typeof candidate.then === "function") throw new Error("对话状态修改必须同步完成");
+  const normalized = migrateState({ ...candidate, updatedAt: new Date().toISOString() }, { defaultSites: DEFAULT_SITES }).state;
+  getRecordSyncStore().commitState(normalized);
+  cachedState = normalized;
+  const snapshot = structuredClone(normalized);
+  const mirror = writeQueue.catch(() => undefined).then(() => mirrorCompatibilityState(snapshot));
+  writeQueue = mirror;
+  scheduleIncrementalGoogleSync();
+  await mirror;
+  return cachedState;
+}
+
+function getConversationService() {
+  if (!conversationService) conversationService = new ConversationService({
+    getState,
+    getDraftStore: getConversationDraftStore,
+    queueDraft: (operation) => {
+      companionMemoryWriteQueue = companionMemoryWriteQueue.catch(() => undefined).then(operation);
+      return companionMemoryWriteQueue;
+    },
+    mutate: (mutator) => {
+      companionMemoryWriteQueue = companionMemoryWriteQueue.catch(() => undefined).then(() => commitConversationState(mutator));
+      return companionMemoryWriteQueue;
+    },
+    generate: (id, question, context, options) => options.action === "summarize"
+      ? runCompanionPageSummary(id, context, options) : runCompanionAsk(id, question, context, options),
+    publicError: publicCompanionAIError,
+    notify: (thread) => {
+      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("companion:conversations-changed", { workspaceId: thread.workspaceId, conversationId: thread.id });
+      broadcastCompanionPageWidget(companionRuntimeService?.snapshot(), { conversationChanged: thread.workspaceId });
+    },
+  });
+  return conversationService;
+}
+
+async function handleConversationRequest(event, payload = {}, context = activeBrowserContext()) {
+  const service = getConversationService();
+  const sender = event.sender;
+  const remote = sender !== mainWindow?.webContents;
+  const scope = remote ? context?.workspaceId : conversationWorkspaceId(payload.workspaceId || cachedState.activeWorkspaceId);
+  const originalUrl = sender.getURL();
+  const stop = () => service.cancelOwner(sender.id);
+  const navigate = (_event, _url, inPlace, mainFrame) => { if (mainFrame && !inPlace) stop(); };
+  sender.once("destroyed", stop);
+  sender.on("did-start-navigation", navigate);
+  try {
+    const result = await service.run({ id: sender.id, send: value => {
+      if (sender.isDestroyed() || remote && sender.getURL() !== originalUrl) { stop(); return; }
+      sender.send("companion:chat-progress", value);
+    } }, { ...payload, workspaceId: scope }, context);
+    return { ...result, value: { ...result.value, memory: companionMemorySnapshot(await getState(), scope, result.value?.thread?.id) } };
+  } finally {
+    if (!sender.isDestroyed()) { sender.removeListener("destroyed", stop); sender.removeListener("did-start-navigation", navigate); }
+  }
+}
+
+function companionMemorySnapshot(state = cachedState, scope = null, conversationId = null) {
   const settings = normalizeCompanionSettings(state?.uiSettings?.companion);
+  const thread = scope ? getConversationService().current(state, scope, conversationId) : null;
   const messages = settings.memory.enabled
-    ? normalizeConversationMemory(state?.companionConversationEntries, { maxTurns: settings.memory.maxTurns })
+    ? scope ? (thread ? conversationMessages(state, thread.id) : []) : normalizeConversationMemory(state?.companionConversationEntries, { maxTurns: settings.memory.maxTurns })
     : [];
-  const facts = settings.memory.enabled ? normalizeMemoryFacts(state?.companionMemoryFacts) : [];
-  const last = messages.at(-1);
-  const lastFact = facts.at(-1);
+  const facts = settings.memory.enabled && (!scope || scope === "personal") ? normalizeMemoryFacts(state?.companionMemoryFacts) : [];
   return {
+    conversation: thread,
+    workspaceId: scope,
     enabled: settings.memory.enabled,
     syncEnabled: settings.memory.syncEnabled,
     autoCapture: settings.memory.autoCapture,
     maxTurns: settings.memory.maxTurns,
     count: messages.length,
     factCount: facts.length,
-    revision: settings.memory.enabled ? `${messages.length}:${last?.id || last?.createdAt || "empty"}:${facts.length}:${lastFact?.id || "empty"}` : "disabled",
-    messages: messages.slice(-200),
+    localDraftCount: getConversationDraftStore().countNonEmpty(scope),
+    revision: createHash("sha256").update(JSON.stringify({ thread, enabled: settings.memory.enabled, messages, facts })).digest("hex").slice(0, 32),
+    messages: messages.slice(-400),
     facts,
   };
 }
@@ -5619,34 +6626,65 @@ async function captureAutomaticCompanionMemory(requestId, question, answer) {
   }
 }
 
-async function runCompanionAsk(requestId, question) {
+async function runCompanionPageSummary(requestId, context = activeBrowserContext(), options = {}) {
+  const value = await summarizeCompanionPage({ contents: context?.view?.webContents, requestId, ...getCompanionAIServices(), confirm: confirmCompanionSensitivePage, signal: options.signal, onDelta: options.onDelta });
+  const summaryId = companionSummaryDrafts.remember(context.view.webContents.id, value);
+  if (options.persist === false) return { ...value, summaryId };
+  const memory = await appendCompanionConversation("总结当前网页", value.answer);
+  broadcastCompanionPageWidget(companionRuntimeService?.snapshot(), { memory });
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("companion:memory-updated", memory);
+  return { ...value, summaryId, memory };
+}
+
+function openCompanionSummaryDraft(summaryId, kind, contentsId = null) {
+  if (!mainWindow || mainWindow.isDestroyed()) throw new Error("主窗口不可用，请重新打开栖页");
+  const draft = companionSummaryDrafts.draft(summaryId, kind, contentsId);
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.webContents.send("companion:open-draft", { kind, draft });
+  mainWindow.focus();
+  return { opened: true, requiresConfirmation: true };
+}
+
+async function runCompanionAsk(requestId, question, context = activeBrowserContext(), options = {}) {
+  if (options.allowPageSummary !== false && isPageSummaryRequest(question)) {
+    return runCompanionPageSummary(requestId, context, options);
+  }
   let state = await getState();
   let settings = normalizeCompanionSettings(state.uiSettings?.companion);
-  const explicitMemory = settings.memory.enabled ? extractExplicitMemory(question) : "";
+  const personal = !options.workspaceId || options.workspaceId === "personal";
+  options.signal?.throwIfAborted();
+  const explicitMemory = settings.memory.enabled && personal ? extractExplicitMemory(question) : "";
   if (explicitMemory) {
     await upsertCompanionMemoryFact(explicitMemory, "explicit");
     state = await getState();
     settings = normalizeCompanionSettings(state.uiSettings?.companion);
   }
   const memoryEnabled = settings.memory.enabled;
-  const history = memoryEnabled ? state.companionConversationEntries : [];
-  const memoryFacts = memoryEnabled ? selectMemoryFactsForQuestion(state.companionMemoryFacts, question) : [];
+  const history = memoryEnabled ? options.history || state.companionConversationEntries : [];
+  const memoryFacts = memoryEnabled && personal ? selectMemoryFactsForQuestion(state.companionMemoryFacts, question) : [];
   const weatherService = await initializeWeatherService();
   const weatherQuestion = /天气|气温|温度|下雨|降雨|明天|后天|预报|风力|湿度/u.test(String(question || ""));
   if (weatherQuestion && weatherService.status().configured) {
-    await weatherService.refresh({ force: true }).catch(() => undefined);
+    await weatherService.refresh().catch(() => undefined);
   }
   const weather = weatherService.status();
   const weatherContext = weather.configured && weather.snapshot
     ? {
+        available: true,
+        queriedAt: new Date().toISOString(),
+        source: "Open-Meteo",
         city: weather.snapshot.city,
+        timezone: weather.snapshot.timezone,
+        fetchedAt: weather.snapshot.fetchedAt,
+        error: weather.error,
         observedAt: weather.snapshot.observedAt,
         current: { temperature: weather.snapshot.temperature, condition: weather.snapshot.condition },
         today: { date: weather.snapshot.todayDate, high: weather.snapshot.todayHigh, low: weather.snapshot.todayLow, condition: weather.snapshot.todayCondition, rainProbability: weather.snapshot.todayRainProbability },
         tomorrow: { date: weather.snapshot.tomorrowDate, high: weather.snapshot.tomorrowHigh, low: weather.snapshot.tomorrowLow, condition: weather.snapshot.tomorrowCondition, rainProbability: weather.snapshot.tomorrowRainProbability },
         stale: weather.snapshot.stale === true,
       }
-    : null;
+    : { available: false, configured: weather.configured, error: weather.error || { message: weather.configured ? "天气服务尚未返回数据，请稍后重试" : "请先在设置与数据中开启天气并填写城市" } };
   const value = await getCompanionAIServices().ai.run(requestId, "ask", {
     question,
     history,
@@ -5655,7 +6693,12 @@ async function runCompanionAsk(requestId, question) {
     memorySyncEnabled: settings.memory.syncEnabled,
     maxTurns: settings.memory.maxTurns,
     weatherContext,
-  });
+  }, { signal: options.signal, onDelta: options.onDelta });
+  options.signal?.throwIfAborted();
+  if (options.persist === false) {
+    if (personal && !explicitMemory && settings.memory.autoCapture && isPotentialAutoMemory(question)) void captureAutomaticCompanionMemory(requestId, question, value.answer);
+    return value;
+  }
   const memory = await appendCompanionConversation(question, value.answer);
   broadcastCompanionPageWidget(companionRuntimeService?.snapshot(), { memory });
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("companion:memory-updated", memory);
@@ -5668,10 +6711,12 @@ async function runCompanionAsk(requestId, question) {
 async function installCompanionPageWidget(context, options = {}) {
   const contents = context?.view?.webContents;
   if (!contents || contents.isDestroyed() || !isSafeWebUrl(contents.getURL())) return false;
+  const scope = context.workspaceId || "personal";
+  if (options.memory || options.conversationChanged === scope) options = { ...options, memory: companionMemorySnapshot(cachedState, scope) };
   try {
     return await contents.executeJavaScriptInIsolatedWorld(
       COMPANION_WIDGET_WORLD_ID,
-      [{ code: companionWidgetInstallScript(companionPageWidgetSnapshot(options.runtime, options)), url: "qiye-companion://page-widget" }],
+      [{ code: companionWidgetInstallScript(companionPageWidgetInput(options.runtime, options)), url: "qiye-companion://page-widget" }],
       true,
     );
   } catch {
@@ -5682,7 +6727,11 @@ async function installCompanionPageWidget(context, options = {}) {
 async function updateCompanionPageWidget(context, runtime, options = {}) {
   const contents = context?.view?.webContents;
   if (!contents || contents.isDestroyed() || !isSafeWebUrl(contents.getURL())) return false;
-  const snapshot = companionPageWidgetSnapshot(runtime, options);
+  const scope = context.workspaceId || "personal";
+  const snapshot = companionPageWidgetInput(runtime, {
+    ...options,
+    ...(options.memory || options.conversationChanged === scope ? { memory: companionMemorySnapshot(cachedState, scope) } : {}),
+  });
   try {
     const updated = await contents.executeJavaScriptInIsolatedWorld(
       COMPANION_WIDGET_WORLD_ID,
@@ -5807,7 +6856,7 @@ async function initializeWeatherService() {
   });
   weatherService.schedule();
   const initialWeatherStatus = weatherService.status();
-  if (initialWeatherStatus.configured && !initialWeatherStatus.snapshot) {
+  if (initialWeatherStatus.configured) {
     void weatherService.refresh().catch(() => undefined);
     emitWeatherStatus(weatherService.status());
   }
@@ -5815,7 +6864,12 @@ async function initializeWeatherService() {
 }
 
 function getCompanionAIServices() {
-  if (!companionAIService) companionAIService = new CompanionAIService({ translationService: getTranslationServices().service });
+  if (!companionAIService) companionAIService = new CompanionAIService({
+    translationService: getTranslationServices().service,
+    onActivity: (busy) => {
+      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("companion:ai-activity", { busy });
+    },
+  });
   if (!companionPageSummaryExtractor) companionPageSummaryExtractor = new CompanionPageSummaryExtractor();
   return { ai: companionAIService, extractor: companionPageSummaryExtractor };
 }
@@ -5840,6 +6894,15 @@ async function confirmCompanionSensitivePage(classification) {
 }
 
 function publicCompanionAIError(error) {
+  const conversationMessages = {
+    CONVERSATION_DELETED: "这段对话已在回收站，请先恢复后再继续提问",
+    CONVERSATION_ARCHIVED: "请先恢复归档对话，再继续提问",
+    CONVERSATION_NOT_FOUND: "当前空间中没有这段对话，请刷新列表",
+    CONVERSATION_LIMIT: "正常与归档对话已达 200 个，请先将不需要的对话移入回收站",
+    CONVERSATION_CONFLICT: "对话已变化，请重新打开后重试",
+    CONVERSATION_BUSY: "这段对话正在生成回答，请先停止再操作",
+  };
+  if (Object.hasOwn(conversationMessages, error?.code || "")) return { code: error.code, message: conversationMessages[error.code] };
   const code = {
     NOT_CONFIGURED: "AI_NOT_CONFIGURED",
     AUTH_REQUIRED: "AI_AUTH_FAILED",
@@ -5919,10 +6982,13 @@ async function mutateTaskState(mutator) {
   return { ...result, ...taskSnapshot(cachedState) };
 }
 
-async function markTaskCompleted(taskId) {
+async function markTaskCompleted(taskId, occurrenceAt) {
   const state = await getState();
   const task = state.localTasks.find((item) => item.id === String(taskId || ""));
   if (!task) return null;
+  if (task.recurrence?.frequency && task.recurrence.frequency !== "none") {
+    return mutateTaskState(current => setTaskOccurrenceInState(current, { taskId: task.id, occurrenceAt: occurrenceAt || task.startAt || task.dueAt, completed: true }));
+  }
   return mutateTaskState((current) => updateTaskInState(current, { id: task.id, status: "done" }));
 }
 
@@ -6207,7 +7273,8 @@ async function pendingReminders() {
     .map((task) => [task.id, task]));
   const now = new Date().toISOString();
   let candidate = state;
-  const taskReminders = state.taskReminders.map((reminder) => {
+  const rebuilt = state.localTasks.flatMap((task) => buildTaskReminders(task, state.taskReminders.filter((item) => item.taskId === task.id), { now }));
+  const taskReminders = rebuilt.map((reminder) => {
     const task = openTasks.get(reminder.taskId);
     if (!["pending", "snoozed"].includes(reminder.state) || !task || !isTaskReminderExpired(task, reminder, now)) {
       return reminder;
@@ -6251,6 +7318,7 @@ async function fireTaskReminder(reminderId) {
   const settings = state.taskSettings;
   if (!settings.remindersEnabled) return false;
   const now = new Date();
+  if (Date.parse(reminder.snoozedUntil || reminder.remindAt) > now.valueOf()) return false;
   if (isTaskReminderExpired(task, reminder, now.valueOf())) {
     cachedState = updateReminderInState(state, reminder.id, {
       state: "dismissed",
@@ -6291,9 +7359,9 @@ function taskRuntime() {
   appBackgroundService = new AppBackgroundService({ app });
   desktopNotificationService = new DesktopNotificationService({
     Notification,
-    icon: path.join(PROJECT_ROOT, "assets", "app-icon.png"),
+    icon: APP_ICON,
     onOpenTask: (taskId) => void openMainWindowForTask(taskId),
-    onComplete: (taskId) => void markTaskCompleted(taskId),
+    onComplete: (taskId, occurrenceAt) => void markTaskCompleted(taskId, occurrenceAt).catch(() => undefined),
     onSnooze: (reminderId, minutes) => void snoozeTaskReminder(reminderId, minutes),
     onOpenHabit: (habitId, localDate) => void openMainWindowForHabit(habitId, localDate),
     onCompleteHabit: (habitId, localDate) => void checkInHabitFromNotification(habitId, localDate, "completed"),
@@ -6310,7 +7378,7 @@ function taskRuntime() {
   trayService = new TrayService({
     Tray,
     Menu,
-    icon: path.join(PROJECT_ROOT, "assets", "app-icon.png"),
+    icon: APP_ICON,
     onOpen: () => void openMainWindowForTask(),
     onToday: () => void openMainWindowForTask(null, "week"),
     onAdd: () => void openMainWindowForTask("new", "week"),
@@ -6395,6 +7463,9 @@ function publicUserScript(script, state = cachedState) {
     approvedSites: (state?.userScriptPermissions || [])
       .filter((item) => item.scriptId === script.id && item.permission === "site")
       .map((item) => item.value),
+    blockedHosts: (state?.userScriptPermissions || [])
+      .filter((item) => item.scriptId === script.id && item.permission === "site-block")
+      .map((item) => item.value),
     sensitiveApprovedSites: (state?.userScriptPermissions || [])
       .filter((item) => item.scriptId === script.id && item.permission === "sensitive-site")
       .map((item) => item.value),
@@ -6404,11 +7475,46 @@ function publicUserScript(script, state = cachedState) {
   };
 }
 
+function getUserScriptEditorService() {
+  if (!userScriptEditorService) userScriptEditorService = createUserScriptEditorService({
+    getState, sources: getUserScriptServices().sources,
+    getDraftStore: () => {
+      if (!userScriptDraftStore) userScriptDraftStore = new UserScriptDraftStore({ filePath: path.join(app.getPath("userData"), "user-script-drafts.db") });
+      return userScriptDraftStore;
+    },
+  });
+  return userScriptEditorService;
+}
+
+function getUserScriptScopeService() {
+  if (!userScriptScopeService) userScriptScopeService = createUserScriptScopeService({
+    getState, commitLatest: commitUserScriptState, stopInstances: stopUserScriptInstances,
+  });
+  return userScriptScopeService;
+}
+
+function currentUserScriptHostname() {
+  try {
+    const url = new URL(activeUserScriptContext()?.view.webContents.getURL() || "");
+    return ["http:", "https:"].includes(url.protocol) ? url.hostname.toLowerCase() : "";
+  } catch { return ""; }
+}
+
+async function readUserScriptSettings(input) {
+  const settings = await getUserScriptScopeService().read(input);
+  return { ...settings, currentHostname: currentUserScriptHostname() };
+}
+
+async function changeUserScriptSettings(action, input) {
+  const result = await getUserScriptScopeService()[action](input);
+  return { ...result, settings: { ...result.settings, currentHostname: currentUserScriptHostname() }, snapshot: userScriptSnapshot() };
+}
+
 function userScriptSnapshot(state = cachedState) {
   const scripts = Array.isArray(state?.userScripts) ? state.userScripts : [];
   return {
     scripts: scripts.map((script) => publicUserScript(script, state)),
-    executions: (state?.userScriptExecutions || []).slice(-100).reverse(),
+    executions: (state?.userScriptExecutions || []).slice(-1000).reverse(),
     versions: (state?.userScriptVersions || []).map((item) => ({
       scriptId: item.scriptId,
       version: item.version,
@@ -6418,15 +7524,90 @@ function userScriptSnapshot(state = cachedState) {
   };
 }
 
-async function commitUserScriptState(mutator) {
-  const state = await getState();
-  const next = await mutator(state);
-  cachedState = next;
-  await persistState();
+async function commitUserScriptState(mutator, afterCommit = () => undefined) {
+  await getState();
+  for (;;) {
+    const pending = writeQueue;
+    await pending.catch(() => undefined);
+    if (pending === writeQueue) break;
+  }
+  // The candidate is derived and committed without yielding. Slow mirror I/O
+  // must never publish a snapshot over another domain's newer changes.
+  const next = mutator(cachedState);
+  if (!next || typeof next.then === "function") throw new Error("脚本状态修改必须同步完成");
+  const normalized = migrateState(next, { defaultSites: DEFAULT_SITES }).state;
+  getRecordSyncStore().commitState(normalized);
+  cachedState = normalized;
+  afterCommit();
+  const mirrorSnapshot = structuredClone(cachedState);
+  const mirror = writeQueue.catch(() => undefined).then(() => mirrorCompatibilityState(mirrorSnapshot));
+  writeQueue = mirror;
+  scheduleIncrementalGoogleSync();
+  await mirror;
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send("userscripts:changed", userScriptSnapshot(cachedState));
   }
   return { ok: true };
+}
+
+async function stopUserScriptInstances(scriptId, reason = "disabled") {
+  const stops = allRuntimeTabs().map(tab => {
+    const contents = liveViewContents(tab.view);
+    return contents && userScriptEngine ? userScriptEngine.stopScript(contents, scriptId, { reason }) : null;
+  }).filter(Boolean);
+  const results = await Promise.allSettled(stops);
+  return { requiresReload: results.some(result => result.status === "rejected" || result.value?.requiresReload),
+    cleanupFailed: results.some(result => result.status === "rejected" || (result.value?.stopped && result.value?.cleaned === false)) };
+}
+
+function userScriptPageContext(context) {
+  return { tabId: context.tabId, workspaceId: context.workspaceId, browserProfileId: context.browserProfileId,
+    persistentPartition: browserPartitionForProfile(context.browserProfileId) };
+}
+
+async function getUserScriptPageStatus() {
+  const state = await getState();
+  const context = activeUserScriptContext();
+  if (!context) return { hasPage: false, scripts: [] };
+  return getUserScriptServices().engine.getPageSnapshot(context.view.webContents, userScriptPageContext(context), state);
+}
+
+async function controlUserScriptPage(payload) {
+  const context = activeUserScriptContext();
+  if (!context || context.tabId !== payload?.tabId || context.view.webContents.id !== payload?.contentsId) throw new Error("当前网页已变化，请刷新脚本状态后重试");
+  const contents = context.view.webContents;
+  const engine = getUserScriptServices().engine;
+  const state = await getState();
+  const script = state.userScripts.find(item => item.id === payload.scriptId && !item.deletedAt);
+  if (!script) throw new Error("脚本已不存在，请刷新列表");
+  if (context !== activeUserScriptContext() || context.view?.webContents !== contents) throw new Error("当前网页已变化，请刷新脚本状态后重试");
+  if (payload.action === "stop") {
+    const result = await engine.stopScript(contents, script.id, { reason: "user-stopped", documentId: payload.documentId });
+    return { ...result, message: result.cleaned
+      ? "已停止可管理的脚本资源。原有网页修改可能仍保留，需要时可停用并刷新。"
+      : result.reason || "权限与请求已撤销，页面资源清理未确认，请保存工作后刷新网页。" };
+  }
+  if (payload.action !== "disable-reload") throw new Error("不支持的脚本操作");
+  let timer;
+  try {
+    const protection = await Promise.race([runtimeTabProtection(context), new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error("网页没有及时响应；请先保存工作并处理该网页，再重试。脚本未停用，页面未刷新。")), 8000);
+    })]);
+    if (protection.protected) throw new Error(`暂不能刷新：${protection.reason}。请先保存或关闭相关内容。`);
+  } finally { clearTimeout(timer); }
+  const current = await engine.getPageSnapshot(contents, userScriptPageContext(context));
+  if (context !== activeUserScriptContext() || context.view?.webContents !== contents || current.documentId !== payload.documentId) throw new Error("当前网页已变化，本次未作更改");
+  let stopped;
+  await commitUserScriptState(latest => {
+    if (context !== activeUserScriptContext() || context.view?.webContents !== contents || context.formDirty || engine.getDocumentId(contents) !== payload.documentId) throw new Error("页面或输入已变化，本次未刷新，请重新核对");
+    return updateUserScriptEnabled(latest, script.id, false).state;
+  }, () => { stopped = stopUserScriptInstances(script.id, "disabled"); });
+  await stopped;
+  if (context !== activeUserScriptContext() || context.view?.webContents !== contents || contents.isDestroyed() || engine.getDocumentId(contents) !== payload.documentId || context.formDirty || contents.isLoading()) {
+    return { snapshot: userScriptSnapshot(), reloaded: false, message: "脚本已停用。页面或输入已变化，未自动刷新，请保存工作后手动刷新。" };
+  }
+  contents.reload();
+  return { snapshot: userScriptSnapshot(), reloaded: true, message: "脚本已停用，当前网页正在刷新。" };
 }
 
 function getUserScriptServices() {
@@ -6438,8 +7619,8 @@ function getUserScriptServices() {
     getState,
     updateState: commitUserScriptState,
     recordExecution: async (execution) => {
-      const state = await getState();
-      const result = appendUserScriptExecution(state, execution);
+      await getState();
+      const result = appendUserScriptExecution(cachedState, execution);
       cachedState = result.state;
       scheduleUserScriptMetricsPersist();
       if (mainWindow && !mainWindow.isDestroyed()) {
@@ -6457,11 +7638,12 @@ function getUserScriptServices() {
         const notification = new Notification({
           title: "网页脚本已自动暂停",
           body: `${result.script.name}：${result.script.disabledReason}`.slice(0, 500),
-          icon: path.join(PROJECT_ROOT, "assets", "app-icon.png"),
+          icon: APP_ICON,
         });
         notification.on("click", () => void openMainWindowForTask());
         notification.show();
       }
+      if (result.autoDisabled) void stopUserScriptInstances(result.script.id, "auto-disabled").catch(() => undefined);
     },
     openTab: async (runtime, payload) => {
       if (!isSafeWebUrl(payload?.url)) throw new Error("脚本请求打开的网址无效");
@@ -6490,7 +7672,7 @@ function getUserScriptServices() {
       const notification = new Notification({
         title,
         body,
-        icon: path.join(PROJECT_ROOT, "assets", "app-icon.png"),
+        icon: APP_ICON,
       });
       notification.on("click", () => void openMainWindowForTask());
       notification.show();
@@ -6535,6 +7717,8 @@ async function maybeOfferUserScriptInstall(context, rawUrl) {
   if (url.protocol !== "https:" || !/\.user\.js$/i.test(url.pathname)) return;
   if (context.lastOfferedUserScriptUrl === url.toString()) return;
   context.lastOfferedUserScriptUrl = url.toString();
+  const owner = mainWindow?.webContents;
+  if (!owner || owner.isDestroyed()) return;
   try {
     const state = await getState();
     const existing = state.userScripts.find((script) =>
@@ -6549,11 +7733,13 @@ async function maybeOfferUserScriptInstall(context, rawUrl) {
       previousHash: existing?.sourceHash || null,
       previousSourceCode: existing?.sourceCode,
       previousScript: existing,
+      owner: owner.id,
     });
-    if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send("userscripts:review-ready", review);
+    if (mainWindow?.webContents === owner && !owner.isDestroyed()) {
+      owner.send("userscripts:review-ready", review);
     }
   } catch (error) {
+    if (error?.code === "USERSCRIPT_SOURCE_CANCELLED") return;
     if (mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.webContents.send("browser:notice", {
         title: "无法检查用户脚本",
@@ -6565,6 +7751,103 @@ async function maybeOfferUserScriptInstall(context, rawUrl) {
 }
 
 function registerIpc() {
+  quickTools = createQuickTools({ electron: require('electron'), root: PROJECT_ROOT, icon: APP_ICON,
+    getMainWindow: () => mainWindow,
+    getTarget: () => {
+      const focused = BrowserWindow.getFocusedWindow();
+      for (const workspace of workspaceBrowserContexts.values()) for (const tab of workspace.tabs.values()) {
+        if (tab.detachedWindow === focused && tab.view && !tab.view.webContents.isDestroyed()) return tab.view.webContents;
+      }
+      const current = activeBrowserContext();
+      return current?.attached && current.viewOwner === 'main' ? current.view?.webContents || null : null;
+    },
+    getTargetOwner: contents => {
+      for (const workspace of workspaceBrowserContexts.values()) for (const tab of workspace.tabs.values()) {
+        if (tab.view?.webContents === contents) return browserOwnerWindow(tab);
+      }
+      return mainWindow;
+    },
+    getMail: getMailCodeService, getDownloads: () => getBrowserServices().downloads,
+  });
+  function requireMainFrame(event) {
+    requireSiteLibraryMainFrame(event, mainWindow);
+  }
+  bookmarkSyncController = registerBookmarkSyncIpc({ ipcMain, app, shell, safeStorage, getMainWindow: () => mainWindow });
+  function customerReturnTabForSender(event) {
+    if (event.sender === mainWindow?.webContents) { requireMainFrame(event); return activeBrowserContext(); }
+    const found = detachedTabForSender(event.sender);
+    if (!found || event.senderFrame !== event.sender.mainFrame) throw new Error("只有栖页界面可以返回来源页面");
+    return found.tab;
+  }
+  ipcMain.handle("customer-return:get", event => customerReturnService.snapshot(customerReturnTabForSender(event)));
+  ipcMain.handle("customer-return:open", async (event, input) => {
+    const target = customerReturnTabForSender(event);
+    if (!target || target.tabId !== input?.targetTabId) return { ok: false, message: "当前标签已变化，请在客户资料页重新操作。" };
+    let source;
+    try { source = customerReturnService.sourceForReturn(target); }
+    catch (error) { return { ok: false, message: error.message }; }
+    const snapshot = await selectBrowserTab({ tabId: source.tabId });
+    if (!source.detached) { mainWindow?.show(); mainWindow?.focus(); }
+    mainWindow?.webContents.send("customer-shortcuts:opened", { state: cachedState, browserState: snapshot });
+    return { ok: true };
+  });
+  registerRuntimeLocationIpc({ ipcMain, app, shell, getMainWindow: () => mainWindow });
+  registerReleaseCleanupIpc({ ipcMain, app, shell, getMainWindow: () => mainWindow });
+  ipcMain.handle("media:library", async (event, input) => {
+    if (event.sender !== mainWindow?.webContents || (event.senderFrame && event.senderFrame !== event.sender.mainFrame)) throw new Error("只有栖页主界面可以操作下载与资料");
+    const context = activeBrowserContext();
+    const captured = { contents: context?.view?.webContents, workspaceId: context?.workspaceId || "personal" };
+    await getState();
+    const service = getMediaLibraryService();
+    if (!mediaOwners.has(event.sender)) {
+      mediaOwners.add(event.sender);
+      event.sender.once("destroyed", () => service.cancelOwner(event.sender.id));
+      event.sender.on("did-start-navigation", (_event, _url, inPlace, mainFrame) => { if (mainFrame && !inPlace) service.cancelOwner(event.sender.id); });
+    }
+    return service.handle({ id: event.sender.id, send: value => { if (!event.sender.isDestroyed()) event.sender.send("media:summary-progress", value); } }, input, captured);
+  });
+  dataSafetyService = registerDataSafetyIpc({
+    ipcMain, dialog, app, getMainWindow: () => mainWindow, getState,
+    stateErrorLogPath: () => `${dataFilePath()}.errors.log`,
+    getRuntimeDiagnostics: () => getRuntimeDiagnostics().snapshot(),
+    commitState: (next, { expectedDigest }) => runGoogleSyncOperation(async () => {
+      if (checkinScheduler?.active.size) throw new Error("请先停止正在运行的签到检查，再重新预览恢复");
+      for (;;) {
+        const pending = writeQueue;
+        await pending;
+        if (pending === writeQueue) break;
+      }
+      {
+        if (backupStateDigest(cachedState) !== expectedDigest) throw new Error("预览后数据已变化，请重新选择备份并预览");
+        if (checkinScheduler?.active.size) throw new Error("请先停止正在运行的签到检查，再重新预览恢复");
+        const normalized = migrateState(next, { defaultSites: DEFAULT_SITES }).state;
+        getRecordSyncStore().commitState(normalized);
+        cachedState = normalized;
+        conversationService?.cancelAll();
+        companionAIService?.cancelAll();
+        desktopNotificationService?.closeAll();
+        managedPopupService?.closeAll();
+        for (const tab of allRuntimeTabs()) {
+          closeDetachedWindow(tab, "close");
+          destroySiteView(tab);
+        }
+        workspaceBrowserContexts.clear();
+        workspaceBrowserActivationSequence += 1;
+        activeBrowserWorkspaceId = null;
+        syncActiveBrowserAliases(null);
+        writeQueue = writeQueue.then(() => mirrorCompatibilityState(normalized));
+        scheduleIncrementalGoogleSync();
+      }
+      await writeQueue;
+      await activateWorkspaceBrowserContext(cachedState.activeWorkspaceId);
+      companionRuntimeService?.updateSettings(cachedState.uiSettings?.companion || {});
+      weatherService?.updateSettings(cachedState.uiSettings?.companion?.weather || {});
+      await refreshTaskRuntimeSettings();
+      mainWindow?.webContents.send("state:changed", cachedState);
+      mainWindow?.webContents.send("companion:memory-updated", companionMemorySnapshot(cachedState));
+      return cachedState;
+    }),
+  });
   ipcMain.handle("ui-actions:list", async () => uiActionRegistry.snapshot({}));
   ipcMain.handle("ui-actions:audit", async () => createUIActionAuditReport());
   ipcMain.handle("shortcuts:get", async (_event, platform) =>
@@ -6590,6 +7873,15 @@ function registerIpc() {
   ipcMain.handle("shortcuts:dispatch", async (_event, request) =>
     shortcutDispatcher.authorize(await getState(), request));
   ipcMain.handle("companion:get-runtime", async () => (await initializeCompanionRuntime()).snapshot());
+  ipcMain.handle("companion:toggle-page-panel", async (event) => {
+    if (event.sender !== mainWindow?.webContents) return { ok: false };
+    const context = activeBrowserContext();
+    const contents = context?.view?.webContents;
+    if (!contents || contents.isDestroyed() || !isSafeWebUrl(contents.getURL())) return { ok: false, reason: "no-page" };
+    if (!(await installCompanionPageWidget(context))) return { ok: false, reason: "unavailable" };
+    const result = await contents.executeJavaScriptInIsolatedWorld(COMPANION_WIDGET_WORLD_ID, [{code: "globalThis.__qiyeXiaoxuWidget?.togglePanel()"}], true);
+    return { ok: true, open: result === true };
+  });
   ipcMain.handle("companion:action", async (_event, payload) => {
     return performCompanionRuntimeAction(String(payload?.action || ""), payload || {});
   });
@@ -6606,6 +7898,43 @@ function registerIpc() {
   });
   ipcMain.handle("companion:cancel-weather", async () => { weatherService?.cancel(); return { ok: true }; });
   ipcMain.handle("companion:ai-status", async () => getCompanionAIServices().ai.status());
+  ipcMain.handle("companion:conversations", async (event, input = {}) => {
+    requireMainFrame(event);
+    const service = getConversationService();
+    if (["draft-get", "draft-set", "draft-move"].includes(input.action)) return service.draft(input.action, input);
+    if (input.action === "list") return service.list(input);
+    if (input.action === "detail") return service.detail(await getState(), conversationWorkspaceId(input.workspaceId), input.id);
+    if (!["create", "update", "select", "delete", "restore"].includes(input.action)) throw new Error("无效的对话操作");
+    return service.manage(input.action, input);
+  });
+  const exportConversation = require("./companion/conversation-export.cjs").createConversationExporter({
+    getState, isBusy: id => getConversationService().busy.has(id),
+    selectFile: ({ fileName, format }) => dialog.showSaveDialog(mainWindow, {
+      title: "导出当前对话", defaultPath: path.join(app.getPath("documents"), fileName),
+      filters: [{ name: format === "markdown" ? "Markdown 文档" : "TXT 文本", extensions: [format === "markdown" ? "md" : "txt"] }],
+      properties: ["createDirectory", "showOverwriteConfirmation"],
+    }),
+  });
+  ipcMain.handle("companion:export-conversation", async (event, input) => {
+    requireMainFrame(event);
+    return exportConversation(input);
+  });
+  ipcMain.handle("history:query", async (event, input = {}) => {
+    if (event.sender !== mainWindow?.webContents) throw new Error("只能从栖页查看历史");
+    return queryBrowsingHistory((await getState()).browsingHistory, input);
+  });
+  ipcMain.handle("search:library", async (event, input = {}) => {
+    if (event.sender !== mainWindow?.webContents) throw new Error("只能从栖页搜索");
+    const state = await getState();
+    const query = String(input.query || "").trim().slice(0, 200);
+    if (!query) return { history: [], conversations: [], media: [] };
+    const mediaStore = getMediaLibraryStore();
+    const media = ["video", "offline"].flatMap(kind => mediaStore.listItems({ query, kind, status: "completed", limit: 5 }).items)
+      .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt)).slice(0, 5);
+    return { history: queryBrowsingHistory(state.browsingHistory, { query, limit: 5 }).items,
+      conversations: state.uiSettings.companion.memory.enabled ? listConversations(state, { query, archived: "all", limit: 5 }).items : [],
+      media };
+  });
   ipcMain.handle("companion:page-widget-action", async (event, request) => {
     const context = runtimeTabForWebContentsId(event.sender.id);
     if (
@@ -6618,24 +7947,40 @@ function registerIpc() {
     }
     const action = String(request?.action || "");
     try {
-      const runtime = (await initializeCompanionRuntime()).snapshot();
+      if (action === "cancel") return { ok: true, cancelled: getConversationService().cancel(event.sender.id, request?.payload?.requestId) };
+      if (action === "conversation.new") {
+        await getConversationService().manage("create", { workspaceId: context.workspaceId });
+        return { ok: true, value: { memory: companionMemorySnapshot(await getState(), context.workspaceId) } };
+      }
+      if (action === "conversation.open") {
+        mainWindow?.show();
+        mainWindow?.webContents.send("companion:open-conversations", { workspaceId: context.workspaceId });
+        return { ok: true };
+      }
+      const runtimeService = await initializeCompanionRuntime();
       if (action === "status") {
         const weather = (await initializeWeatherService()).status();
         const ai = await getCompanionAIServices().ai.status();
-        return { ok: true, value: companionPageWidgetSnapshot(runtime, { weather, ai }) };
+        // Fullscreen may change while weather or AI configuration is loading.
+        // Sample at reply time so a late status cannot undo the newer broadcast.
+        return { ok: true, value: companionPageWidgetSnapshot(runtimeService.snapshot(), { weather, ai, memory: companionMemorySnapshot(cachedState, context.workspaceId) }) };
       }
       if (action === "weather.refresh") {
         const service = await initializeWeatherService();
         await service.refresh({ force: true });
         const ai = await getCompanionAIServices().ai.status();
-        return { ok: true, value: companionPageWidgetSnapshot(runtime, { weather: service.status(), ai }) };
+        return { ok: true, value: companionPageWidgetSnapshot(runtimeService.snapshot(), { weather: service.status(), ai }) };
       }
       if (action === "ask") {
         const question = String(request?.payload?.question || "").trim().slice(0, 4_000);
         if (!question) return { ok: false, error: { code: "INVALID_INPUT", message: "请输入想问小序的问题" } };
-        const requestId = `page-widget-${event.sender.id}-${Date.now()}`;
-        const value = await runCompanionAsk(requestId, question);
-        return { ok: true, value };
+        return handleConversationRequest(event, { ...request.payload, question, action: isPageSummaryRequest(question) ? "summarize" : "ask" }, context);
+      }
+      if (action === "summarize") {
+        return handleConversationRequest(event, { ...request.payload, question: "总结当前网页", action: "summarize" }, context);
+      }
+      if (action === "summary.draft") {
+        return { ok: true, value: openCompanionSummaryDraft(request?.payload?.summaryId, request?.payload?.kind, event.sender.id) };
       }
       return { ok: false, error: { code: "WIDGET_ACTION_UNSUPPORTED", message: "当前小序操作尚未开放" } };
     } catch (error) {
@@ -6645,27 +7990,55 @@ function registerIpc() {
       return { ok: false, error: publicCompanionAIError(error) };
     }
   });
-  ipcMain.handle("companion:ask", async (_event, payload) => {
-    try {
-      return { ok: true, value: await runCompanionAsk(payload?.requestId, payload?.question) };
-    } catch (error) { return { ok: false, error: publicCompanionAIError(error) }; }
+  ipcMain.handle("companion:ask", async (event, payload) => {
+    if (event.sender !== mainWindow?.webContents) return { ok: false, error: { code: "INVALID_SENDER", message: "操作窗口无效" } };
+    return handleConversationRequest(event, payload, null);
   });
   ipcMain.handle("companion:get-memory", async () => companionMemorySnapshot(await getState()));
+  ipcMain.handle("companion:edit-memory-fact", async (event, input) => {
+    if (event.sender !== mainWindow?.webContents) return { ok: false, error: { code: "INVALID_SENDER", message: "只能在设置中编辑记忆" } };
+    try {
+      companionMemoryEpoch += 1;
+      companionMemoryWriteQueue = companionMemoryWriteQueue.catch(() => undefined).then(async () => {
+        const current = await getState();
+        const companionMemoryFacts = editMemoryFact(current.companionMemoryFacts, input);
+        return commitStateCandidate({ ...current, companionMemoryFacts });
+      });
+      const state = await companionMemoryWriteQueue;
+      const memory = companionMemorySnapshot(state);
+      broadcastCompanionPageWidget(companionRuntimeService?.snapshot(), { memory });
+      mainWindow.webContents.send("companion:memory-updated", memory);
+      return { ok: true, state, memory };
+    } catch (error) {
+      return { ok: false, error: { code: error?.code || "MEMORY_EDIT_FAILED", message: error?.message || "记忆修改失败" } };
+    }
+  });
+  ipcMain.handle("companion:summary-draft", async (event, input) => {
+    if (event.sender !== mainWindow?.webContents) return { ok: false, error: { message: "操作窗口无效" } };
+    try { return { ok: true, value: openCompanionSummaryDraft(input?.summaryId, input?.kind) }; }
+    catch (error) { return { ok: false, error: { message: error?.message || "无法创建草稿" } }; }
+  });
   ipcMain.handle("companion:clear-memory", async () => {
+    conversationService?.cancelAll();
+    companionAIService?.cancelAll();
     companionMemoryEpoch += 1;
-    const before = await getState();
-    const conversationIds = (before.companionConversationEntries || []).map((item) => item.id).filter(Boolean);
-    const factIds = (before.companionMemoryFacts || []).map((item) => item.id).filter(Boolean);
+    let threadIds;
+    let conversationIds;
+    let factIds;
     companionMemoryWriteQueue = companionMemoryWriteQueue.catch(() => undefined).then(async () => {
       const current = await getState();
-      return commitStateCandidate({ ...current, companionConversationEntries: [], companionMemoryFacts: [] });
+      threadIds = (current.companionConversations || []).map(item => item.id);
+      conversationIds = (current.companionConversationEntries || []).map(item => item.id).filter(Boolean);
+      factIds = (current.companionMemoryFacts || []).map(item => item.id).filter(Boolean);
+      const drafts = getConversationDraftStore();
+      return commitStateCandidate({ ...current, companionConversations: [], companionConversationEntries: [], companionMemoryFacts: [] }, { beforeCommit: () => drafts.clearAll() });
     });
     const state = await companionMemoryWriteQueue;
-    await Promise.all([
-      appendGoogleTombstones("companionConversationEntries", conversationIds),
-      appendGoogleTombstones("companionMemoryFacts", factIds),
-    ]);
-    const memory = companionMemorySnapshot(state);
+    // These updates share one metadata file and must merge in sequence.
+    await appendGoogleTombstones("companionConversations", threadIds);
+    await appendGoogleTombstones("companionConversationEntries", conversationIds);
+    await appendGoogleTombstones("companionMemoryFacts", factIds);
+    const memory = { ...companionMemorySnapshot(state), draftsCleared: true };
     broadcastCompanionPageWidget(companionRuntimeService?.snapshot(), { memory });
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("companion:memory-updated", memory);
     return { ok: true, state, memory };
@@ -6685,18 +8058,9 @@ function registerIpc() {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("companion:memory-updated", memory);
     return { ok: true, state, memory };
   });
-  ipcMain.handle("companion:summarize-page", async (_event, payload) => {
-    const context = activeBrowserContext();
-    const contents = context?.view?.webContents;
-    if (!contents || contents.isDestroyed()) return { ok: false, error: { code: "PAGE_CONTEXT_UNAVAILABLE", message: "当前没有可总结的网页" } };
-    const classification = classifyPageForAI(contents.getURL());
-    if (!classification.allowed) return { ok: false, error: { code: "PAGE_SUMMARY_NOT_ALLOWED", message: "登录、授权、支付或密码页面不能发送给 DeepSeek" } };
-    if (!await confirmCompanionSensitivePage(classification)) return { ok: false, error: { code: "USER_CANCELLED", message: "已取消网页总结" } };
-    try {
-      const extracted = await getCompanionAIServices().extractor.extract(contents, { maxCharacters: 15_000 });
-      const value = await getCompanionAIServices().ai.run(payload?.requestId, "summarize", { page: { ...extracted, url: classification.safeUrl } });
-      return { ok: true, value, meta: { characterCount: extracted.characterCount, truncated: extracted.truncated, sensitive: classification.sensitive } };
-    } catch (error) { return { ok: false, error: publicCompanionAIError(error) }; }
+  ipcMain.handle("companion:summarize-page", async (event, payload) => {
+    if (event.sender !== mainWindow?.webContents) return { ok: false, error: { code: "INVALID_SENDER", message: "操作窗口无效" } };
+    return handleConversationRequest(event, { ...payload, question: "总结当前网页", action: "summarize" });
   });
   ipcMain.handle("companion:explain-selection", async () => {
     const context = activeBrowserContext();
@@ -6704,11 +8068,83 @@ function registerIpc() {
     const shown = await getTranslationServices().selection.queryCurrentSelection(context.view.webContents, context);
     return shown ? { ok: true } : { ok: false, error: { code: "SELECTION_UNAVAILABLE", message: "请先在网页中选择文字" } };
   });
-  ipcMain.handle("companion:cancel-ai", async (_event, requestId) => ({ ok: true, cancelled: getCompanionAIServices().ai.cancel(requestId) }));
+  ipcMain.handle("companion:cancel-ai", async (event, requestId) => ({ ok: true, cancelled: getConversationService().cancel(event.sender.id, requestId) }));
+  ipcMain.handle("customer-shortcuts:list", async (event, query) => {
+    requireMainFrame(event);
+    return customerShortcuts(await getState(), query, getInteractionStore().preferences());
+  });
+  ipcMain.handle("customer-context:scan", async (event, input) => {
+    requireMainFrame(event);
+    return getCustomerContextService().scan(input);
+  });
+  ipcMain.handle("customer-context:open", async (event, input) => {
+    requireMainFrame(event);
+    return getCustomerContextService().open(input);
+  });
+  ipcMain.handle("customer-context:credentials", async (event, input) => {
+    requireMainFrame(event);
+    return getCustomerContextService().credentials(input);
+  });
+  ipcMain.handle("customer-context:reveal", async (event, input) => {
+    requireMainFrame(event);
+    return getCustomerContextService().secret({ ...input, action: 'reveal' });
+  });
+  ipcMain.handle("customer-context:copy", async (event, input) => {
+    requireMainFrame(event);
+    return getCustomerContextService().secret({ ...input, action: 'copy' });
+  });
+  ipcMain.handle("customer-shortcuts:pin", async (event, input) => {
+    requireMainFrame(event);
+    if (typeof input?.pinned !== "boolean") throw new Error("置顶选项无效");
+    const target = requireCustomerShortcut(await getState(), input);
+    getInteractionStore().updateCustomer(target, { pinned: input.pinned });
+    return { ok: true };
+  });
+  ipcMain.handle("customer-shortcuts:update-aliases", async (event, input) => {
+    requireMainFrame(event);
+    const target = requireCustomerShortcut(await getState(), input);
+    return { ok: true, ...getInteractionStore().updateCustomer(target, { aliases: input.aliases }) };
+  });
+  ipcMain.handle("form-draft:get", (event, key) => { requireMainFrame(event); return getInteractionStore().getDraft(key); });
+  ipcMain.handle("form-draft:save", (event, input) => { requireMainFrame(event); return getInteractionStore().saveDraft(input); });
+  registerEnglishIpc({
+    ipcMain,
+    requireTrusted: event => { if (!englishWindowController?.isTrusted(event)) requireMainFrame(event); },
+    getStore: getEnglishLearningStore, getReview: getEnglishReviewService,
+    getAIStatus: () => getCompanionAIServices().ai.status(), getWindows: getEnglishWindows,
+    imports: getEnglishImports(), notifyChanged: notifyEnglishChanged,
+    openMainSettings: async () => {
+      if (!mainWindow || mainWindow.isDestroyed()) createMainWindow();
+      const target = mainWindow;
+      if (target.isMinimized()) target.restore();
+      target.show(); target.focus();
+      if (target.webContents.isLoadingMainFrame()) await new Promise((resolve, reject) => {
+        const cleanup = () => { clearTimeout(timer); target.webContents.removeListener("did-finish-load", finish); target.removeListener("closed", fail); };
+        const finish = () => { cleanup(); resolve(); };
+        const fail = () => { cleanup(); reject(new Error("主窗口尚未准备好，请稍后再试。")); };
+        const timer = setTimeout(fail, 20_000);
+        target.webContents.once("did-finish-load", finish); target.once("closed", fail);
+      });
+      const opened = await target.webContents.executeJavaScript("Promise.resolve(appInitialization).then(() => navigateTo('settings?section=translation&panel=translation'))");
+      return { opened: opened !== false };
+    },
+  });
+  ipcMain.handle("customer-shortcuts:save", async (event, input) => {
+    requireMainFrame(event);
+    const result = await getSiteLibraryEditService().handle(event.sender.id, "add", customerSiteInput(input));
+    mainWindow.webContents.send("sites:changed", { sites: cachedState.sites });
+    return { existed: result.existed, site: result.site };
+  });
+  ipcMain.handle("customer-shortcuts:open", async (event, input) => {
+    requireMainFrame(event);
+    return openCustomerShortcut(input);
+  });
   ipcMain.handle("state:get", async () => {
     const state = await getState();
     return {
       ...state,
+      companionConversationCount: state.companionConversationEntries?.length || 0,
+      companionConversationEntries: [],
       timelineEvents: [],
       habits: [],
       habitCheckIns: [],
@@ -6728,6 +8164,7 @@ function registerIpc() {
       ? normalizeCompanionSettings(result.uiSettings.companion)
       : null;
     if (companionSettings) {
+      if (!companionSettings.memory.enabled) conversationService?.cancelAll();
       cachedState.companionConversationEntries = normalizeConversationMemory(
         cachedState.companionConversationEntries,
         { maxTurns: companionSettings.memory.maxTurns },
@@ -6746,13 +8183,9 @@ function registerIpc() {
     }
     return { state: cachedState, uiSettings: result.uiSettings };
   });
-  ipcMain.handle("sites:organize", async (_event, input) => {
-    const state = await getState();
-    const siteLibrary = changeSiteLibrary(state, input);
-    const result = updateUiSettingsInState(state, { siteLibrary }, { defaultSites: DEFAULT_SITES });
-    cachedState = result.state;
-    await persistState();
-    return { state: cachedState, siteLibrary };
+  ipcMain.handle("sites:organize", (event, input) => {
+    requireMainFrame(event);
+    return getSiteLibraryEditService().handle(event.sender.id, "organize", input);
   });
   ipcMain.handle("search:get-state", async () => {
     const state = await getState();
@@ -6809,90 +8242,49 @@ function registerIpc() {
     );
     return { state: cachedState, workspace: result.workspace, browserState };
   });
-  ipcMain.handle("sites:add", async (_event, input) => {
-    const state = await getState();
-    const result = addSiteToState(state, input, { defaultSites: DEFAULT_SITES });
-    cachedState = result.state;
-    if (result.existed) {
-      return { state: cachedState, site: result.site, existed: true };
-    }
-    await persistState();
-    return { state: cachedState, site: result.site, existed: false };
+  ipcMain.handle("sites:add", (event, input) => {
+    requireMainFrame(event);
+    return getSiteLibraryEditService().handle(event.sender.id, "add", input);
   });
-  ipcMain.handle("sites:update", async (_event, input) => {
-    const state = await getState();
-    const previous = state.sites.find(
-      (site) => site.id === String(input?.id || ""),
-    );
-    const result = updateSiteInState(state, input, {
-      defaultSites: DEFAULT_SITES,
-    });
-    cachedState = result.state;
-    const previousContext = previous
-      ? workspaceBrowserContexts.get(previous.workspaceId)
-      : null;
-    const affectedTabs = previousContext
-      ? Array.from(previousContext.tabs.values()).filter(
-          (tab) => tab.currentSiteId === result.site.id,
-        )
-      : [];
-    if (previous.workspaceId !== result.site.workspaceId) {
-      for (const tab of affectedTabs) {
-        await closeBrowserTab({ tabId: tab.tabId });
-      }
-    } else if (previous.url !== result.site.url) {
-      for (const tab of affectedTabs) {
-        tab.currentHomeUrl = result.site.url;
-        compactBrowserState({ homeURL: result.site.url }, tab);
-      }
-      if (previousContext) persistWorkspaceBrowserWorkspace(previousContext);
-    }
-    await persistState();
-    return { state: cachedState, site: result.site };
+  ipcMain.handle("sites:update", (event, input) => {
+    requireMainFrame(event);
+    return getSiteLibraryEditService().handle(event.sender.id, "update", input);
   });
-  ipcMain.handle("sites:delete", async (_event, siteId) => {
-    const state = await getState();
-    const site = state.sites.find((item) => item.id === String(siteId || ""));
-    if (!site) throw new Error("找不到要删除的站点");
-    if (site.source === "built-in") {
-      throw new Error("内置站点不能删除，可以取消置顶");
-    }
-    const result = deleteSiteFromState(state, siteId, {
-      defaultSites: DEFAULT_SITES,
-    });
-    cachedState = result.state;
-    const context = workspaceBrowserContexts.get(site.workspaceId);
-    const affectedTabs = context
-      ? Array.from(context.tabs.values()).filter(
-          (tab) => tab.currentSiteId === site.id,
-        )
-      : [];
-    for (const tab of affectedTabs) {
-      await closeBrowserTab({ tabId: tab.tabId });
-    }
-    await persistState();
-    await appendGoogleTombstones("sites", site.id);
-    return { state: cachedState };
+  ipcMain.handle("sites:delete", (event, siteId) => {
+    requireMainFrame(event);
+    return getSiteLibraryEditService().handle(event.sender.id, "delete", siteId);
   });
-  ipcMain.handle("sites:reorder", async (_event, input) => {
-    const state = await getState();
-    const result = moveSiteInState(state, input, { defaultSites: DEFAULT_SITES });
-    cachedState = result.state;
-    if (result.moved) await persistState();
-    return { state: cachedState, site: result.site, moved: result.moved };
+  ipcMain.handle("sites:reorder", (event, input) => {
+    requireMainFrame(event);
+    return getSiteLibraryEditService().handle(event.sender.id, "reorder", input);
   });
-  ipcMain.handle("sites:toggle-pin", async (_event, siteId) => {
-    const state = await getState();
-    const result = setSitePinnedInState(state, siteId, undefined, {
-      defaultSites: DEFAULT_SITES,
-    });
-    cachedState = result.state;
-    await persistState();
-    return { state: cachedState, site: result.site };
+  ipcMain.handle("sites:move", (event, input) => {
+    requireMainFrame(event);
+    return getSiteLibraryEditService().handle(event.sender.id, "move", input);
+  });
+  ipcMain.handle("sites:toggle-pin", (event, siteId) => {
+    requireMainFrame(event);
+    return getSiteLibraryEditService().handle(event.sender.id, "pin", siteId);
+  });
+  ipcMain.handle("sites:batch-edit", (event, input) => {
+    requireMainFrame(event);
+    return getSiteLibraryEditService().handle(event.sender.id, "batch", input);
+  });
+  ipcMain.handle("sites:undo-edit", (event, undoId) => {
+    requireMainFrame(event);
+    return getSiteLibraryEditService().handle(event.sender.id, "undo", undoId);
+  });
+  ipcMain.handle("sites:get-edit-undo", (event) => {
+    requireMainFrame(event);
+    return getSiteLibraryEditService().handle(event.sender.id, "get-undo");
   });
   ipcMain.handle("sites:open", (_event, payload) =>
     openSiteById(payload?.siteId || payload, payload?.bounds),
   );
+  ipcMain.handle("sites:open-group", (event, payload) => {
+    requireMainFrame(event);
+    return openSiteGroup(payload);
+  });
   ipcMain.handle("chrome:profiles", () => listChromeProfiles());
   ipcMain.handle("chrome:import", (_event, profileId) =>
     importChromeBookmarks(String(profileId || "")),
@@ -7120,10 +8512,18 @@ function registerIpc() {
   });
   ipcMain.handle("browser:open-input", (_event, payload) => openSearchInput(payload));
   ipcMain.on("browser:hide", () => {
-    detachSiteView(activeBrowserContext());
+    hideMainBrowserViews();
     scheduleLifecycleEnforcement("browser-hidden");
   });
   ipcMain.on("browser:bounds", (_event, bounds) => applySiteViewBounds(bounds));
+  ipcMain.handle("browser:split", (event, input) => {
+    requireMainFrame(event);
+    return browserSplitAction(input);
+  });
+  ipcMain.on("browser:resize-active", (event, active) => {
+    if (event.sender !== mainWindow?.webContents || typeof active !== "boolean") return;
+    setSidebarResizing(active);
+  });
   ipcMain.handle("browser:action", (_event, payload) =>
     browserAction(payload?.action, payload?.value),
   );
@@ -7194,9 +8594,10 @@ function registerIpc() {
   ipcMain.handle("browser:close-tab", (_event, payload) =>
     closeBrowserTab(payload),
   );
-  ipcMain.handle("browser:restore-closed-tab", (_event, payload) =>
-    restoreRecentlyClosedBrowserTab(payload),
-  );
+  ipcMain.handle("browser:restore-closed-tab", (event, payload) => {
+    requireMainFrame(event);
+    return restoreRecentlyClosedBrowserTab(payload);
+  });
   ipcMain.handle("browser:detach-tab", (_event, payload) =>
     detachBrowserTab(payload),
   );
@@ -7206,7 +8607,15 @@ function registerIpc() {
   ipcMain.handle("browser:focus-detached-tab", (_event, payload) =>
     focusDetachedBrowserTab(payload),
   );
+  ipcMain.on("browser:form-guard", (event, payload) => {
+    if (event.senderFrame !== event.sender.mainFrame || typeof payload?.dirty !== "boolean") return;
+    const tab = allRuntimeTabs().find(item => item.view?.webContents === event.sender);
+    if (!tab) return;
+    tab.formGuardReady = true;
+    tab.formDirty = payload.dirty;
+  });
   ipcMain.handle("browser:get-lifecycle", () => lifecycleSnapshot());
+  ipcMain.handle("browser:get-resources", () => browserResourceSnapshot());
   ipcMain.handle("browser:get-navigation-performance", () => navigationPerformanceTracer.snapshot());
   ipcMain.handle("browser:set-keep-running", async (_event, payload) => {
     const found = findRuntimeTab(payload?.tabId);
@@ -7221,8 +8630,11 @@ function registerIpc() {
     const found = findRuntimeTab(payload?.tabId);
     if (!found) throw new Error("找不到网页标签");
     if (visibleRuntimeTabIds().has(found.tab.tabId)) throw new Error("当前显示的页面不能休眠");
-    const protection = await runtimeTabProtection(found.tab);
+    const checkedView = found.tab.view;
+    if (!checkedView) return lifecycleSnapshot();
+    const protection = await getWebViewLifecycleManager().checkProtection(found.tab, checkedView);
     if (protection.protected) throw new Error(`页面暂不能休眠：${protection.reason}`);
+    if (found.tab.view !== checkedView) throw new Error("页面状态已改变，请重试");
     await suspendRuntimeTab(found.tab, "manual");
     emitWorkspaceBrowserState(found.workspace);
     return lifecycleSnapshot();
@@ -7311,6 +8723,9 @@ function registerIpc() {
       id: payload?.taskId,
       status: payload?.status,
     })),
+  );
+  ipcMain.handle("tasks:set-occurrence", (_event, payload) =>
+    mutateTaskState((state) => setTaskOccurrenceInState(state, payload)),
   );
   ipcMain.handle("tasks:snooze", (_event, payload) =>
     snoozeTaskReminder(payload?.reminderId, payload?.minutes),
@@ -7410,17 +8825,24 @@ function registerIpc() {
   });
   ipcMain.handle("timeline:page-draft", () => currentPageTimelineDraft());
   ipcMain.handle("timeline:export", (_event, payload) => exportTimelineYear(payload));
-  ipcMain.handle("userscripts:list", async () => userScriptSnapshot(await getState()));
-  ipcMain.handle("userscripts:review-pasted", (_event, payload) =>
-    getUserScriptServices().sources.review({
+  registerUserScriptManagementIpc({ ipcMain, requireMainFrame, editor: getUserScriptEditorService,
+    sources: () => getUserScriptServices().sources, pageStatus: getUserScriptPageStatus, controlPage: controlUserScriptPage,
+    settings: { read: readUserScriptSettings, save: input => changeUserScriptSettings("save", input), revoke: input => changeUserScriptSettings("revoke", input) } });
+  const scriptReview = (event, input, options = {}) => {
+    requireMainFrame(event);
+    return getUserScriptServices().sources.review(input, { ...options, owner: event.sender.id });
+  };
+  ipcMain.handle("userscripts:list", async (event) => { requireMainFrame(event); return userScriptSnapshot(await getState()); });
+  ipcMain.handle("userscripts:review-pasted", (event, payload) =>
+    scriptReview(event, {
       sourceType: "pasted",
       sourceCode: payload?.sourceCode,
       workspaceIds: payload?.workspaceIds,
       browserProfileIds: payload?.browserProfileIds,
     }),
   );
-  ipcMain.handle("userscripts:review-created", (_event, payload) =>
-    getUserScriptServices().sources.review({
+  ipcMain.handle("userscripts:review-created", (event, payload) =>
+    scriptReview(event, {
       sourceType: "createdInApp",
       sourceCode: payload?.sourceCode,
       name: payload?.name,
@@ -7428,15 +8850,16 @@ function registerIpc() {
       browserProfileIds: payload?.browserProfileIds,
     }),
   );
-  ipcMain.handle("userscripts:review-remote", (_event, payload) =>
-    getUserScriptServices().sources.review({
+  ipcMain.handle("userscripts:review-remote", (event, payload) =>
+    scriptReview(event, {
       sourceType: "remoteUrl",
       sourceUrl: payload?.sourceUrl,
       workspaceIds: payload?.workspaceIds,
       browserProfileIds: payload?.browserProfileIds,
-    }),
+    }, { requestId: payload?.requestId }),
   );
-  ipcMain.handle("userscripts:review-local-file", async () => {
+  ipcMain.handle("userscripts:review-local-file", async (event) => {
+    requireMainFrame(event);
     const result = await dialog.showOpenDialog(mainWindow, {
       title: "选择本地 UserScript",
       properties: ["openFile"],
@@ -7450,64 +8873,73 @@ function registerIpc() {
     if (!/\.user\.js$|\.js$/i.test(filePath)) throw new Error("请选择 .user.js 或 .js 文件");
     const stat = await fsp.stat(filePath);
     if (stat.size > 1_048_576) throw new Error("本地用户脚本不能超过 1 MB");
-    return getUserScriptServices().sources.review({
+    return scriptReview(event, {
       sourceType: "localFile",
       sourceUrl: filePath,
       sourceCode: await fsp.readFile(filePath, "utf8"),
     });
   });
-  ipcMain.handle("userscripts:confirm-install", async (_event, reviewToken) => {
-    const review = getUserScriptServices().sources.consume(reviewToken);
+  ipcMain.handle("userscripts:confirm-install", async (event, reviewToken) => {
+    requireMainFrame(event);
+    const review = getUserScriptServices().sources.consume(reviewToken, { owner: event.sender.id });
     if (!review.script.compatibility?.compatible) throw new Error("脚本存在不兼容能力，不能安装");
-    const state = await getState();
-    const existing = review.updateOf
-      ? state.userScripts.find((script) => script.id === review.updateOf)
-      : null;
-    const result = upsertUserScript(state, {
-      ...review.script,
-      id: review.updateOf || review.script.id,
-      sourceType: existing?.sourceType || review.script.sourceType,
-      sourceUrl: existing?.sourceUrl || review.script.sourceUrl,
-      enabled: existing?.enabled === true,
-      createdAt: existing?.createdAt || review.script.createdAt,
-      deletedAt: null,
-    });
-    cachedState = result.state;
-    await persistState();
-    mainWindow?.webContents.send("userscripts:changed", userScriptSnapshot(cachedState));
-    return { ...userScriptSnapshot(cachedState), installed: publicUserScript(result.script, cachedState) };
+    let result, stopping;
+    await commitUserScriptState(state => {
+      assertReviewCurrent(review, state);
+      const existing = review.updateOf ? state.userScripts.find(script => script.id === review.updateOf) : null;
+      result = upsertUserScript(state, { ...existing, ...review.script,
+        id: review.updateOf || review.script.id, sourceType: existing?.sourceType || review.script.sourceType,
+        sourceUrl: existing?.sourceUrl || review.script.sourceUrl, enabled: existing?.enabled === true,
+        createdAt: existing?.createdAt || review.script.createdAt, tagIds: existing?.tagIds || [], deletedAt: null,
+        ...(existing ? { runtimeStats: existing.runtimeStats, lastRunAt: existing.lastRunAt,
+          errorCount: existing.errorCount, lastError: existing.lastError, disabledReason: existing.disabledReason } : {}) });
+      return result.state;
+    }, () => { if (review.updateOf) stopping = stopUserScriptInstances(review.updateOf, "updated"); });
+    await stopping;
+    let draft, warning;
+    if (review.edited) {
+      try { draft = await getUserScriptEditorService().clearCommittedDraft({ id: review.updateOf, baseHash: review.baseHash,
+        sourceHash: review.script.sourceHash, expectedRevision: review.editorDraftRevision }); }
+      catch { warning = "新版本已保存，本机草稿未清理；下次编辑时请核对。"; }
+    }
+    return { ...userScriptSnapshot(cachedState), installed: publicUserScript(result.script, cachedState), draft, warning };
   });
-  ipcMain.handle("userscripts:set-enabled", async (_event, payload) => {
-    const state = await getState();
-    const result = updateUserScriptEnabled(state, payload?.scriptId, payload?.enabled);
-    cachedState = result.state;
-    await persistState();
-    mainWindow?.webContents.send("userscripts:changed", userScriptSnapshot(cachedState));
-    return { ...userScriptSnapshot(cachedState), script: publicUserScript(result.script, cachedState) };
+  ipcMain.handle("userscripts:set-enabled", async (event, payload) => {
+    requireMainFrame(event);
+    let result, stopping;
+    await commitUserScriptState(state => { result = updateUserScriptEnabled(state, payload?.scriptId, payload?.enabled); return result.state; },
+      () => { if (!result.script.enabled) stopping = stopUserScriptInstances(result.script.id); });
+    const stopped = await stopping;
+    return { ...userScriptSnapshot(cachedState), script: publicUserScript(result.script, cachedState), requiresReload: stopped?.requiresReload, cleanupFailed: stopped?.cleanupFailed };
   });
-  ipcMain.handle("userscripts:set-site-approved", async (_event, payload) => {
+  ipcMain.handle("userscripts:set-site-approved", async (event, payload) => {
+    requireMainFrame(event);
     const context = activeUserScriptContext();
     if (!context) throw new Error("当前没有可授权的网站页面");
     const sensitive = isSensitiveUserScriptUrl(context.view.webContents.getURL());
     if (sensitive.blocked) throw new Error(`敏感页面不允许启用脚本：${sensitive.reason}`);
     const hostname = new URL(context.view.webContents.getURL()).hostname;
-    const state = await getState();
-    const result = updateBuiltInSiteApproval(state, payload?.scriptId, hostname, payload?.approved);
-    cachedState = result.state;
-    await persistState();
-    mainWindow?.webContents.send("userscripts:changed", userScriptSnapshot(cachedState));
+    let result, stopping;
+    await commitUserScriptState(state => { result = updateBuiltInSiteApproval(state, payload?.scriptId, hostname, payload?.approved); return result.state; },
+      () => { if (!payload?.approved) stopping = stopUserScriptInstances(result.script.id); });
+    await stopping;
     return { ...userScriptSnapshot(cachedState), script: publicUserScript(result.script, cachedState), hostname };
   });
-  ipcMain.handle("userscripts:set-sensitive-site-approved", async (_event, payload) => {
+  ipcMain.handle("userscripts:set-sensitive-site-approved", async (event, payload) => {
+    requireMainFrame(event);
     const context = activeUserScriptContext();
     if (!context) throw new Error("当前没有可授权的网站页面");
-    const url = context.view.webContents.getURL();
+    const contents = context.view.webContents;
+    const url = contents.getURL();
     const sensitive = isSensitiveUserScriptUrl(url);
     if (sensitive.sensitiveType !== "login") throw new Error("当前页面不是可高级授权的普通登录页");
     const hostname = new URL(url).hostname.toLowerCase();
     const state = await getState();
     const script = state.userScripts.find((item) => item.id === String(payload?.scriptId || ""));
     if (!script || script.sourceType === "builtIn") throw new Error("仅第三方用户脚本支持登录页高级授权");
+    const baseScript = userScriptReviewBase(script);
+    const engine = getUserScriptServices().engine;
+    const documentId = (await engine.getPageSnapshot(contents, userScriptPageContext(context), state)).documentId;
     if (payload?.approved === true) {
       const confirmation = await dialog.showMessageBox(browserOwnerWindow(context), {
         type: "warning",
@@ -7522,29 +8954,33 @@ function registerIpc() {
       });
       if (confirmation.response !== 1 || confirmation.checkboxChecked !== true) throw new Error("未完成登录页高级授权确认");
     }
-    const result = updateSensitiveSiteApproval(state, script.id, hostname, payload?.approved);
-    cachedState = result.state;
-    await persistState();
-    mainWindow?.webContents.send("userscripts:changed", userScriptSnapshot(cachedState));
+    let result, stopping;
+    await commitUserScriptState(latest => {
+      if (payload?.approved === true) {
+        assertReviewCurrent({ updateOf: script.id, baseScript }, latest);
+        if (context !== activeUserScriptContext() || context.view?.webContents !== contents || contents.isDestroyed() || engine.getDocumentId(contents) !== documentId || contents.getURL() !== url) throw new Error("确认期间登录页面已变化，请重新核对后授权");
+      }
+      result = updateSensitiveSiteApproval(latest, script.id, hostname, payload?.approved); return result.state;
+    },
+      () => { if (!payload?.approved) stopping = stopUserScriptInstances(script.id); });
+    await stopping;
     return { ...userScriptSnapshot(cachedState), script: publicUserScript(result.script, cachedState), hostname };
   });
-  ipcMain.handle("userscripts:remove", async (_event, scriptId) => {
-    const state = await getState();
-    const result = removeUserScript(state, scriptId);
-    cachedState = result.state;
-    await persistState();
-    mainWindow?.webContents.send("userscripts:changed", userScriptSnapshot(cachedState));
+  ipcMain.handle("userscripts:remove", async (event, scriptId) => {
+    requireMainFrame(event);
+    let stopping;
+    await commitUserScriptState(state => removeUserScript(state, scriptId).state,
+      () => { stopping = stopUserScriptInstances(scriptId, "deleted"); });
+    await stopping;
     return userScriptSnapshot(cachedState);
   });
-  ipcMain.handle("userscripts:restore", async (_event, scriptId) => {
-    const state = await getState();
-    const result = restoreUserScript(state, scriptId);
-    cachedState = result.state;
-    await persistState();
-    mainWindow?.webContents.send("userscripts:changed", userScriptSnapshot(cachedState));
+  ipcMain.handle("userscripts:restore", async (event, scriptId) => {
+    requireMainFrame(event);
+    await commitUserScriptState(state => restoreUserScript(state, scriptId).state);
     return userScriptSnapshot(cachedState);
   });
-  ipcMain.handle("userscripts:rollback", async (_event, payload) => {
+  ipcMain.handle("userscripts:rollback", async (event, payload) => {
+    requireMainFrame(event);
     const state = await getState();
     const script = state.userScripts.find((item) => item.id === String(payload?.scriptId || ""));
     const version = (state.userScriptVersions || []).find((item) =>
@@ -7560,17 +8996,21 @@ function registerIpc() {
       cancelId: 0,
     });
     if (confirmation.response !== 1) throw new Error("已取消脚本回滚");
-    const result = rollbackUserScriptVersion(state, script.id, version.sourceHash);
-    cachedState = result.state;
-    await persistState();
-    mainWindow?.webContents.send("userscripts:changed", userScriptSnapshot(cachedState));
+    let stopping;
+    await commitUserScriptState(latest => {
+      if (latest.userScripts.find(item => item.id === script.id)?.sourceHash !== script.sourceHash) throw new Error("确认期间脚本已变化，请重新核对后回滚");
+      return rollbackUserScriptVersion(latest, script.id, version.sourceHash).state;
+    }, () => { stopping = stopUserScriptInstances(script.id, "updated"); });
+    await stopping;
     return userScriptSnapshot(cachedState);
   });
-  ipcMain.handle("userscripts:set-localhost-approved", async (_event, payload) => {
+  ipcMain.handle("userscripts:set-localhost-approved", async (event, payload) => {
+    requireMainFrame(event);
     const state = await getState();
     const script = state.userScripts.find((item) => item.id === String(payload?.scriptId || ""));
     const hostname = String(payload?.hostname || "").toLowerCase().replace(/^\[|\]$/g, "");
     if (!script) throw new Error("找不到用户脚本");
+    const baseScript = userScriptReviewBase(script);
     if (!script.connects.some((value) => value === hostname || value === `[${hostname}]`)) {
       throw new Error("脚本未声明这个本机 @connect 范围");
     }
@@ -7588,18 +9028,26 @@ function registerIpc() {
       });
       if (confirmation.response !== 1 || confirmation.checkboxChecked !== true) throw new Error("未完成本机访问高级授权确认");
     }
-    const result = updateLocalhostConnectApproval(state, script.id, hostname, payload?.approved);
-    cachedState = result.state;
-    await persistState();
-    mainWindow?.webContents.send("userscripts:changed", userScriptSnapshot(cachedState));
+    let stopping;
+    await commitUserScriptState(latest => {
+      if (payload?.approved === true) {
+        assertReviewCurrent({ updateOf: script.id, baseScript }, latest);
+        if (!latest.userScripts.find(item => item.id === script.id).connects.some(value => value === hostname || value === `[${hostname}]`)) throw new Error("脚本的本机访问范围已变化，请重新核对");
+      }
+      return updateLocalhostConnectApproval(latest, script.id, hostname, payload?.approved).state;
+    },
+      () => { if (!payload?.approved) stopping = stopUserScriptInstances(script.id); });
+    await stopping;
     return userScriptSnapshot(cachedState);
   });
-  ipcMain.handle("userscripts:check-update", async (_event, scriptId) => {
+  ipcMain.handle("userscripts:check-update", async (event, payload) => {
+    requireMainFrame(event);
+    const scriptId = typeof payload === "string" ? payload : payload?.scriptId;
     const state = await getState();
     const script = state.userScripts.find((item) => item.id === String(scriptId || ""));
     const updateUrl = resolveUserScriptUpdateUrl(script);
     if (!script || !updateUrl) throw new Error("这个脚本没有可检查的 HTTPS 更新地址");
-    return getUserScriptServices().sources.review({
+    return scriptReview(event, {
       sourceType: "remoteUrl",
       sourceUrl: updateUrl,
       workspaceIds: script.workspaceIds,
@@ -7609,13 +9057,16 @@ function registerIpc() {
       previousHash: script.sourceHash,
       previousSourceCode: script.sourceCode,
       previousScript: script,
+      requestId: payload?.requestId,
     });
   });
-  ipcMain.handle("userscripts:commands", () => {
+  ipcMain.handle("userscripts:commands", (event) => {
+    requireMainFrame(event);
     const context = activeUserScriptContext();
     return context ? getUserScriptServices().engine.commandsFor(context.view.webContents.id) : [];
   });
-  ipcMain.handle("userscripts:execute-command", (_event, payload) => {
+  ipcMain.handle("userscripts:execute-command", (event, payload) => {
+    requireMainFrame(event);
     const context = activeUserScriptContext();
     if (!context) throw new Error("当前没有可执行脚本命令的页面");
     return getUserScriptServices().engine.executeCommand(
@@ -7624,7 +9075,8 @@ function registerIpc() {
       payload?.commandId,
     );
   });
-  ipcMain.handle("userscripts:run-restore-copy", async () => {
+  ipcMain.handle("userscripts:run-restore-copy", async (event) => {
+    requireMainFrame(event);
     const state = await getState();
     const script = state.userScripts.find((item) => item.id === "builtin-restore-copy");
     const context = activeUserScriptContext();
@@ -7653,6 +9105,28 @@ function registerIpc() {
       actionId: payload?.actionId,
     });
     return { ...result, state: await getState() };
+  });
+  ipcMain.handle("assistants:logs-delete-preview", async (_event, request) =>
+    executionLogCleanup.preview(await getState(), request),
+  );
+  ipcMain.handle("assistants:logs-delete-confirm", async (_event, token) => {
+    await getState();
+    for (;;) {
+      const pending = writeQueue;
+      await pending;
+      if (pending === writeQueue) break;
+    }
+    // Commit the latest cache without normalizing away running tasks.
+    // Fingerprints exclude records created or changed after the preview.
+    const result = executionLogCleanup.remove(cachedState, token);
+    getRecordSyncStore().commitState(result.state);
+    cachedState = result.state;
+    const snapshot = structuredClone(cachedState);
+    let mirrorWarning = false;
+    writeQueue = writeQueue.then(() => mirrorCompatibilityState(snapshot)).catch(() => { mirrorWarning = true; });
+    await writeQueue;
+    mainWindow?.webContents.send("state:changed", cachedState);
+    return { deleted: result.deleted, mirrorWarning };
   });
   ipcMain.handle("assistants:logs", async () => {
     const state = await getState();
@@ -7688,11 +9162,28 @@ function registerIpc() {
     updateNaixiAutomationSettings(settings),
   );
   ipcMain.handle("automation:run-checkin", (_event, id) => getCheckinScheduler().run(id, { manual: true }));
+  ipcMain.handle("automation:cancel-checkin", (_event, id) => ({ cancelled: getCheckinScheduler().cancel(id) }));
   ipcMain.handle("automation:update-checkin", (_event, id, settings) => getCheckinScheduler().update(id, settings));
 }
 
+const nativeBackgroundCache = new WeakMap();
+function applyNativeBackground(state = cachedState) {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  const palette = backgroundPalette(state?.uiSettings?.backgroundColor);
+  const key = `${palette.canvas}:${palette.overlay}`;
+  if (nativeBackgroundCache.get(mainWindow) === key) return;
+  mainWindow.setBackgroundColor(palette.canvas);
+  if (process.platform === "win32" || process.platform === "linux") {
+    mainWindow.setTitleBarOverlay({ color: palette.overlay, symbolColor: "#56605d" });
+  }
+  nativeBackgroundCache.set(mainWindow, key);
+}
+
 function createMainWindow() {
+  mainWindowFullscreen = false;
+  const palette = backgroundPalette(cachedState?.uiSettings?.backgroundColor);
   mainWindow = new BrowserWindow({
+    icon: APP_ICON,
     width: CAPTURE_WIDTH,
     height: CAPTURE_HEIGHT,
     minWidth: 1060,
@@ -7700,10 +9191,10 @@ function createMainWindow() {
     show: false,
     autoHideMenuBar: true,
     title: "栖页",
-    backgroundColor: "#f2f0eb",
+    backgroundColor: palette.canvas,
     titleBarStyle: "hidden",
     titleBarOverlay: {
-      color: "#f8f7f4",
+      color: palette.overlay,
       symbolColor: "#56605d",
       height: MAIN_TITLE_TAB_ROW_HEIGHT,
     },
@@ -7719,27 +9210,53 @@ function createMainWindow() {
     if (isSafeWebUrl(url)) void shell.openExternal(url);
     return { action: "deny" };
   });
+  mainWindow.webContents.on("did-start-loading", endSidebarResize);
+  mainWindow.webContents.on("render-process-gone", endSidebarResize);
+  const englishOwnerId = mainWindow.webContents.id;
+  mainWindow.webContents.on("render-process-gone", () => { englishReviewService?.cancelOwner(englishOwnerId); englishImportService?.clearOwner(englishOwnerId); });
   mainWindow.webContents.on("will-navigate", (event, url) => {
     if (url !== mainWindow.webContents.getURL()) event.preventDefault();
   });
+  mainWindow.webContents.once("did-finish-load", () => {
+    // Prepare the default identity after the shell loads. Navigation still waits
+    // for proxy and extension setup, so first-page content scripts are preserved.
+    setImmediate(() => {
+      if (!mainWindow || mainWindow.isDestroyed() || isQuitting) return;
+      void waitForPersistentSiteSession().catch((error) => {
+        console.warn("Unable to warm browser session:", error?.message || error);
+      });
+    });
+  });
   mainWindow.on("resize", () => applySiteViewBounds(siteViewBounds));
+  // On Windows these events can precede isFullScreen() reflecting the change.
+  // The event direction is authoritative for visibility during that transition.
+  mainWindow.on("enter-full-screen", () => { mainWindowFullscreen = true; applySiteViewBounds(siteViewBounds); companionRuntimeService?.tick(); });
+  mainWindow.on("leave-full-screen", () => { mainWindowFullscreen = false; applySiteViewBounds(siteViewBounds); companionRuntimeService?.tick(); });
   mainWindow.on("focus", () => { updateUsageEligibility(); companionRuntimeService?.tick(); });
   mainWindow.on("blur", () => {
+    endSidebarResize();
     updateUsageEligibility();
     companionRuntimeService?.tick();
     void usageTracker?.flush().catch(() => undefined);
   });
   mainWindow.on("minimize", () => { updateUsageEligibility(); companionRuntimeService?.tick(); });
-  mainWindow.on("restore", () => { updateUsageEligibility(); companionRuntimeService?.tick(); });
-  mainWindow.on("show", () => { updateUsageEligibility(); companionRuntimeService?.tick(); });
+  mainWindow.on("restore", () => { applySiteViewBounds(siteViewBounds); updateUsageEligibility(); companionRuntimeService?.tick(); });
+  mainWindow.on("show", () => { applySiteViewBounds(siteViewBounds); updateUsageEligibility(); companionRuntimeService?.tick(); });
   mainWindow.on("hide", () => {
+    endSidebarResize();
     updateUsageEligibility();
     void usageTracker?.flush().catch(() => undefined);
     scheduleIncrementalGoogleSync(1_500);
   });
+  let closeDraftPreparation;
+  let closeDraftApproved = false;
+  const draftCloseWindow = mainWindow;
   mainWindow.on("close", (event) => {
+    const approvedClose = closeDraftApproved;
+    closeDraftApproved = false;
     if (appBackgroundService?.shouldHideOnClose(cachedState?.taskSettings, isQuitting)) {
       event.preventDefault();
+      void mediaDraftShutdownGuard.flush(mainWindow);
       managedPopupService?.closeAll();
       destroyAllWorkspaceBrowserViews();
       mainWindow.hide();
@@ -7747,12 +9264,35 @@ function createMainWindow() {
       trayService?.ensure({ paused });
       return;
     }
+    if (!quitDraftsApproved && !approvedClose) {
+      // Closing the main window must not quit other independent windows.
+      // Retain this exact window and its views until its drafts are durable.
+      event.preventDefault();
+      if (!closeDraftPreparation) {
+        closeDraftPreparation = Promise.resolve().then(() => mediaDraftShutdownGuard.flush(draftCloseWindow)).then(saved => {
+          if (!saved || draftCloseWindow.isDestroyed()) return;
+          closeDraftApproved = true;
+          draftCloseWindow.close();
+        }).catch(() => undefined).finally(() => { closeDraftPreparation = undefined; });
+      }
+      return;
+    }
     managedPopupService?.closeAll();
     destroyAllWorkspaceBrowserViews();
   });
   mainWindow.on("closed", () => {
+    endSidebarResize();
+    englishReviewService?.cancelOwner(englishOwnerId);
+    englishImportService?.clearOwner(englishOwnerId);
+    traceCheckin("main-window-closed");
     destroyAllWorkspaceBrowserViews();
+    mainWindowFullscreen = false;
     mainWindow = undefined;
+  });
+  const scriptOwnerId = mainWindow.webContents.id;
+  mainWindow.webContents.on("destroyed", () => userScriptSourceService?.cancelOwner(scriptOwnerId));
+  mainWindow.webContents.on("did-start-navigation", (_event, _url, isInPlace, isMainFrame) => {
+    if (isMainFrame && !isInPlace) userScriptSourceService?.cancelOwner(scriptOwnerId);
   });
   mainWindow.once("ready-to-show", async () => {
     const state = await getState();
@@ -7762,7 +9302,123 @@ function createMainWindow() {
     if (!CAPTURE_PATH) return;
     setTimeout(async () => {
       try {
-        if (CAPTURE_ROUTE === "site") {
+        if (CAPTURE_ROUTE === "minimize-bounds-probe" && TEST_USER_DATA) {
+          const assert = require("node:assert/strict");
+          await mainWindow.webContents.executeJavaScript("appInitialization");
+          await showBrowser({url: TAB_PROBE_BASE_URL, workspaceId:"personal", bounds:siteViewBounds});
+          const tab = activeBrowserContext();
+          await waitForRuntimeTabNavigation(tab);
+          await mainWindow.webContents.executeJavaScript(`showSession(${JSON.stringify(tabSummary(tab, tab.tabId))})`);
+          const pause = () => new Promise(resolve => setTimeout(resolve, 350));
+          const waitForLayout = async (maximized, label) => {
+            let last;
+            let previous;
+            const sameBounds = (left, right) => ["x", "y", "width", "height"].every(key => left[key] === right[key]);
+            for (let attempt = 0; attempt < 100; attempt++) {
+              const renderer = await mainWindow.webContents.executeJavaScript("({visibility:document.visibilityState,width:innerWidth,height:innerHeight,bounds:browserBounds()})");
+              last = { maximized: mainWindow.isMaximized(), minimized: mainWindow.isMinimized(),
+                content: mainWindow.getContentBounds(), view: tab.view.getBounds(), cached: { ...siteViewBounds }, renderer };
+              // Native maximize and the renderer's resize/IPC run separately.
+              // Observe their agreement instead of recording a pre-resize view
+              // as the baseline; never force a measurement back through IPC.
+              const ready = last.maximized === maximized && !last.minimized && renderer.visibility === "visible"
+                && renderer.width === last.content.width && renderer.height === last.content.height
+                && sameBounds(last.view, renderer.bounds) && sameBounds(last.cached, renderer.bounds);
+              const signature = ready ? JSON.stringify(last) : null;
+              if (signature && signature === previous) return last.view;
+              previous = signature;
+              await new Promise(resolve => setTimeout(resolve, 30));
+            }
+            assert.fail(`${label}: window and renderer layout did not settle: ${JSON.stringify(last)}`);
+          };
+          await waitForLayout(false, "initial window");
+          const contents = liveViewContents(tab.view);
+          const id = contents.id;
+          await contents.executeJavaScript("document.querySelector('input').value = 'unsaved fixture'; window.fixtureIdentity = 'same-document'");
+          const initial = tab.view.getBounds();
+          const cycles = [];
+          for (let index = 0; index < 3; index++) {
+            mainWindow.minimize();
+            await pause();
+            const minimized = {content:mainWindow.getContentBounds(),view:tab.view.getBounds(),cached:{...siteViewBounds}};
+            mainWindow.restore();
+            await waitForLayout(false, `normal restore ${index + 1}`);
+            cycles.push({minimized,restored:tab.view.getBounds()});
+          }
+          console.log(JSON.stringify({minimizeBoundsProbe:{initial,cycles}}));
+          for (const cycle of cycles) assert.deepEqual(cycle.restored, initial);
+          // Deterministically exercise a transient native resize before Windows
+          // reports minimized=true; ordinary minimize timing varies by desktop.
+          const getContentBounds = mainWindow.getContentBounds;
+          try {
+            mainWindow.getContentBounds = () => ({x:0,y:0,width:0,height:0});
+            mainWindow.emit("resize");
+          } finally {
+            mainWindow.getContentBounds = getContentBounds;
+          }
+          mainWindow.emit("restore");
+          await waitForLayout(false, "transient native resize");
+          assert.deepEqual(tab.view.getBounds(), initial, "transient native dimensions must not replace the renderer layout");
+          mainWindow.maximize();
+          const maximized = await waitForLayout(true, "maximized baseline");
+          assert.ok(maximized.width >= initial.width);
+          for (let index = 0; index < 3; index++) {
+            mainWindow.minimize();
+            await pause();
+            mainWindow.restore();
+            await waitForLayout(true, `maximized restore ${index + 1}`);
+            assert.deepEqual(tab.view.getBounds(), maximized, "maximized window restores its full viewport");
+          }
+          mainWindow.unmaximize();
+          await waitForLayout(false, "unmaximized window");
+          assert.deepEqual(tab.view.getBounds(), initial);
+          assert.equal(liveViewContents(tab.view).id, id);
+          assert.deepEqual(await contents.executeJavaScript("[document.querySelector('input').value,window.fixtureIdentity]"), ["unsaved fixture","same-document"]);
+          console.log(JSON.stringify({ minimizeBoundsProbeVerified: { initial, maximized, normalCycles: 3, maximizedCycles: 3, documentPreserved: true } }));
+        } else if (CAPTURE_ROUTE === "tab-destroyed-close-probe" && TEST_USER_DATA) {
+          const assert = require("node:assert/strict");
+          assert.ok(isSafeWebUrl(TAB_PROBE_BASE_URL));
+          const closed = [];
+          for (const mode of ["active", "background", "detached"]) {
+            await showBrowser({ url: `${TAB_PROBE_BASE_URL}/${mode}`, workspaceId: "personal", bounds: siteViewBounds });
+            const workspace = activeWorkspaceBrowserContext();
+            const tab = activeBrowserContext(workspace);
+            await waitForRuntimeTabNavigation(tab);
+            if (mode === "background") {
+              await showBrowser({ url: `${TAB_PROBE_BASE_URL}/neighbor`, workspaceId: "personal", bounds: siteViewBounds });
+              await waitForRuntimeTabNavigation(activeBrowserContext(workspace));
+            }
+            if (mode === "detached") await detachBrowserTab({ tabId: tab.tabId });
+            const contents = tab.view.webContents;
+            await new Promise(resolve => { contents.once("destroyed", resolve); contents.close(); });
+            // Electron may retain the View while its webContents getter is empty.
+            const snapshot = browserStateForWorkspace(workspace);
+            assert.equal(snapshot.tabs.find(item => item.tabId === tab.tabId).webContentsId, null);
+            assert.equal(snapshot.tabs.find(item => item.tabId === tab.tabId).loading, false);
+            detachSiteView();
+            const result = await mainWindow.webContents.executeJavaScript(
+              `window.siteNest.closeBrowserTab(${JSON.stringify(tab.tabId)})`,
+            );
+            assert.ok(!result.tabs.some(item => item.tabId === tab.tabId));
+            assert.ok(!workspace.tabs.has(tab.tabId));
+            closed.push(mode);
+          }
+          const survivor = activeBrowserContext();
+          if (survivor) {
+            detachSiteView(survivor);
+            survivor.formGuardReady = true;
+            survivor.formDirty = false;
+            assert.equal(await suspendRuntimeTab(survivor, "close-regression"), true);
+            await ensureRuntimeTabView(survivor);
+            await waitForRuntimeTabNavigation(survivor);
+            attachSiteView(survivor);
+            assert.ok(tabSummary(survivor, survivor.tabId).webContentsId);
+            await closeBrowserTab({ tabId: survivor.tabId, force: true });
+          }
+          await writeQueue;
+          assert.equal(activeWorkspaceBrowserContext().tabs.size, 0);
+          console.log(JSON.stringify({ destroyedTabCloseProbe: { closed, restored: true, empty: true } }));
+        } else if (CAPTURE_ROUTE === "site") {
           await mainWindow.webContents.executeJavaScript(
             "showSite(appState.sites[0])",
           );
@@ -7806,6 +9462,7 @@ function createMainWindow() {
           };
           app.on("web-contents-created", observe);
           const capturePhase = async () => {
+            if (fixture) console.log(JSON.stringify({ nodeSeekCaptureStage: `start-${phase}` }));
             const contents = activeBrowserContext()?.view?.webContents;
             if (!contents) throw new Error("没有建立 NodeSeek 测试页签");
             await new Promise((resolve) => {
@@ -7844,12 +9501,16 @@ function createMainWindow() {
               error: context.browserState.error,
             });
             if (fixture && phase === "initial") {
+              console.log(JSON.stringify({ nodeSeekCaptureStage: "warning-screenshot-start" }));
               await fsp.mkdir(path.dirname(path.resolve(CAPTURE_PATH)), { recursive: true });
-              await fsp.writeFile(`${path.resolve(CAPTURE_PATH)}.warning.png`, (await mainWindow.webContents.capturePage()).toPNG());
+              const toolbar = await mainWindow.webContents.capturePage({ x: 0, y: 0, width: mainWindow.getContentBounds().width, height: Math.ceil(notice.bottom) });
+              await fsp.writeFile(`${path.resolve(CAPTURE_PATH)}.warning.png`, toolbar.toPNG());
+              console.log(JSON.stringify({ nodeSeekCaptureStage: "warning-screenshot-end" }));
             }
           };
           try {
             await mainWindow.webContents.executeJavaScript("showSite({ ...appState.sites[0], url: 'https://www.nodeseek.com/' })");
+            if (fixture) console.log(JSON.stringify({ nodeSeekCaptureStage: "page-opened" }));
             await capturePhase();
             for (const nextPhase of ["toolbar-refresh", "toolbar-refresh-again"]) {
               phase = nextPhase;
@@ -7866,6 +9527,20 @@ function createMainWindow() {
             await fsp.writeFile(`${path.resolve(CAPTURE_PATH)}.json`, JSON.stringify(probe, null, 2));
             console.log(JSON.stringify({ nodeSeekRefreshProbe: probe }));
           }
+          if (fixture) {
+            // Only toolbar pixels are needed by this regression. On Windows /
+            // Electron 44, capturing the resized native child can reject with
+            // UnknownVizError and then terminate in Viz (0xC0000005). Keep the
+            // real toolbar image and all three live child-DOM/identity samples;
+            // do not request a native-child screenshot in this isolated probe.
+            const context = activeBrowserContext();
+            const bounds = context.view.getBounds();
+            console.log(JSON.stringify({ nodeSeekCaptureStage: "toolbar-screenshot-start" }));
+            const toolbar = await mainWindow.webContents.capturePage({ x: 0, y: 0, width: mainWindow.getContentBounds().width, height: bounds.y });
+            await fsp.writeFile(path.resolve(CAPTURE_PATH), toolbar.toPNG());
+            console.log(JSON.stringify({ nodeSeekCaptureStage: "screenshots-complete" }));
+            return;
+          }
         } else if (
           CAPTURE_ROUTE === "nodeseek-login" ||
           CAPTURE_ROUTE === "nodeseek-reset"
@@ -7878,6 +9553,19 @@ function createMainWindow() {
             await browserAction("reset-site-session");
             await new Promise((resolve) => setTimeout(resolve, 3500));
           }
+        } else if (CAPTURE_ROUTE === "media-library" && TEST_USER_DATA) {
+          const result = await mainWindow.webContents.executeJavaScript(`(async () => {
+            await appInitialization;
+            document.querySelector('[data-route="media"]').click();
+            await window.siteNestMediaLibrary.activate('media');
+            const result = await window.siteNest.mediaLibrary({ action: 'list', kind: 'download', limit: 5 });
+            return { route: currentRoute, total: result.total, available: typeof window.siteNestMediaLibrary?.openItem === 'function',
+              visiblePages: [...document.querySelectorAll('.local-page.is-visible')].map(page => page.dataset.page),
+              mediaVisible: document.getElementById('mediaPage').getBoundingClientRect().height > 0 };
+          })()`);
+          if (result.route !== "media" || result.available !== true || result.mediaVisible !== true || result.visiblePages.length !== 1 || result.visiblePages[0] !== "media") throw new Error("Media library packaged smoke failed");
+          console.log(`QIYE_MEDIA_LIBRARY_SMOKE=${JSON.stringify(result)}`);
+          await new Promise(resolve => setTimeout(resolve, 300));
         } else if (CAPTURE_ROUTE === "bookmarks") {
           await mainWindow.webContents.executeJavaScript(
             "navigateTo('bookmarks')",
@@ -7972,6 +9660,48 @@ function createMainWindow() {
             cpuUserMs: Math.round(cpu.user / 1000 * 100) / 100,
             cpuSystemMs: Math.round(cpu.system / 1000 * 100) / 100,
           }}));
+        } else if (CAPTURE_ROUTE === "companion-workflow-probe" && process.env.QIYE_TEST_USER_DATA) {
+          await upsertCompanionMemoryFact("我住在上海", "explicit");
+          await upsertCompanionMemoryFact("我喜欢阅读", "explicit");
+          const summaryId = companionSummaryDrafts.remember(-1, { answer: "文章总结内容", source: { title: "测试文章", url: "https://example.com/article" } });
+          const probe = await mainWindow.webContents.executeJavaScript(`(async () => {
+            appState = await window.siteNest.getState();
+            companionMemoryView = await window.siteNest.getCompanionMemory();
+            renderAll();
+            showSettingsSection('notifications', 'companion');
+            const original = companionMemoryView.facts.find(fact => fact.content === '我住在上海');
+            dom.companionMemorySearch.value = '上海';
+            dom.companionMemorySearch.dispatchEvent(new Event('input', { bubbles: true }));
+            const filtered = dom.companionMemoryFacts.querySelectorAll('article').length;
+            dom.companionMemoryFacts.querySelector('.companion-memory-fact-actions button').click();
+            dom.companionMemoryFacts.querySelector('textarea').value = '我现在住在杭州';
+            const originalConfirm = window.confirm;
+            window.confirm = () => true;
+            dom.companionMemoryFacts.querySelector('.companion-memory-editor .primary-button').click();
+            for (let index = 0; index < 40; index += 1) {
+              await new Promise(resolve => setTimeout(resolve, 50));
+              if (!dom.companionMemoryFacts.querySelector('textarea')) break;
+            }
+            window.confirm = originalConfirm;
+            const memory = await window.siteNest.getCompanionMemory();
+            const corrected = memory.facts.find(fact => fact.id === original.id);
+            const stale = await window.siteNest.editCompanionMemoryFact({ ...original, content: '不应覆盖', expectedUpdatedAt: original.updatedAt, expectedContent: original.content, confirmReplace: true });
+            const before = await window.siteNest.getState();
+            const recordsBefore = (await window.siteNest.getTimeline({ year: new Date().getFullYear(), trackId: 'personal' })).events.length;
+            closeAllModals(false);
+            await window.siteNest.openCompanionSummaryDraft(${JSON.stringify(summaryId)}, 'timeline');
+            await new Promise(resolve => setTimeout(resolve, 100));
+            const recordDraft = { title: dom.timelineEventTitle.value, workspace: dom.timelineEventWorkspace.value, url: dom.timelineSourceUrl.value, summary: dom.timelineSummary.value };
+            closeModal(dom.timelineEventModal, false);
+            await window.siteNest.openCompanionSummaryDraft(${JSON.stringify(summaryId)}, 'task');
+            await new Promise(resolve => setTimeout(resolve, 100));
+            const taskDraft = { title: dom.taskTitle.value, workspace: dom.taskWorkspace.value, notes: dom.taskNotes.value, newId: dom.taskId.value, reminders: taskFormPayload().reminderOffsets.length };
+            const after = await window.siteNest.getState();
+            const recordsAfter = (await window.siteNest.getTimeline({ year: new Date().getFullYear(), trackId: 'personal' })).events.length;
+            await new Promise(resolve => setTimeout(resolve, 400));
+            return { filtered, corrected: corrected.content, sameId: corrected.id === original.id, updated: corrected.updatedAt !== original.updatedAt, facts: memory.facts.length, staleRejected: stale.error?.code === 'MEMORY_CONFLICT', recordDraft, taskDraft, noAutoSave: before.localTasks.length === after.localTasks.length && recordsBefore === recordsAfter };
+          })()`);
+          console.log(JSON.stringify({ companionWorkflowProbe: probe }));
         } else if (["settings", "settings-popup", "settings-translation", "settings-tasks", "settings-memory", "settings-diagnostics", "settings-companion"].includes(CAPTURE_ROUTE)) {
           await mainWindow.webContents.executeJavaScript("navigateTo('settings')");
           await new Promise((resolve) => setTimeout(resolve, 700));
@@ -8284,6 +10014,20 @@ function createMainWindow() {
             };
           })()`);
           const before = await inspectWidget();
+          const clickHeader = () => mainWindow.webContents.executeJavaScript(`(async () => {
+            const trigger = document.getElementById('globalCompanionTrigger'); trigger.click();
+            for(let i=0;i<100 && trigger.disabled;i++) await new Promise(resolve=>setTimeout(resolve,20));
+            if(trigger.disabled) throw new Error('Header toggle timeout');
+          })()`);
+          await clickHeader();
+          const headerOpened = (await inspectWidget()).panelOpen;
+          await clickHeader();
+          const headerClosed = !(await inspectWidget()).panelOpen;
+          const weatherFixture = {configured:true,status:'ready',snapshot:{city:'上海',temperature:26}};
+          await updateCompanionPageWidget(context, {state:'idle'}, {weather:weatherFixture});
+          const weatherBeforeMemory = (await inspectWidget()).weatherText;
+          await updateCompanionPageWidget(context, {state:'idle'}, {weather:weatherFixture,memory:{enabled:true,messages:[],revision:'after-dialog'}});
+          const weatherAfterMemory = (await inspectWidget()).weatherText;
           const probeWidget = async (action, payload = {}) => {
             const value = await context.view.webContents.executeJavaScriptInIsolatedWorld(
               COMPANION_WIDGET_WORLD_ID,
@@ -8353,7 +10097,7 @@ function createMainWindow() {
             pageSearchValue: document.getElementById('pageSearch')?.value || '',
             activeElementId: document.activeElement?.id || ''
           })`, true);
-          const companionResult = { shell, before, opened, idle, breathing, focused, fullscreen, happy, finalOpen, remembered, conversationPreview, askPane, typed, hitTargets, pageEvents };
+          const companionResult = { shell, before, headerOpened, headerClosed, weatherBeforeMemory, weatherAfterMemory, opened, idle, breathing, focused, fullscreen, happy, finalOpen, remembered, conversationPreview, askPane, typed, hitTargets, pageEvents };
           console.log(JSON.stringify({ companionDiscoverabilityProbe: companionResult }));
           await new Promise((resolve) => setTimeout(resolve, 100));
         } else if (CAPTURE_ROUTE === "browser-toolbar") {
@@ -8372,32 +10116,136 @@ function createMainWindow() {
             workspaceId: 'personal'
           })`);
           await new Promise((resolve) => setTimeout(resolve, 900));
+        } else if (CAPTURE_ROUTE === "browser-load-feedback-probe") {
+          const assert = require("node:assert/strict");
+          if (!TEST_USER_DATA || !isSafeWebUrl(TAB_PROBE_BASE_URL)) throw new Error("Isolated user data and fixture URL required");
+          await mainWindow.webContents.executeJavaScript("appInitialization");
+          mainWindow.webContents.setBackgroundThrottling(false);
+          const waitUntil = async (predicate, description) => {
+            const deadline = Date.now() + 7000;
+            while (!(await predicate())) {
+              if (Date.now() > deadline) throw new Error(`Loading feedback timeout: ${description}`);
+              await new Promise(resolve => setTimeout(resolve, 30));
+            }
+          };
+          const readNotice = () => mainWindow.webContents.executeJavaScript(`(() => {
+            const element = dom.browserSiteNotice;
+            return { hidden: element.hidden, text: element.textContent, route: currentRoute, browserClass: dom.browserPage.className,
+              bottom: element.getBoundingClientRect().bottom,
+              frameTop: dom.webviewFrame.getBoundingClientRect().top,
+              width: element.getBoundingClientRect().width,
+              actions: [...element.querySelectorAll('button')].map(button => button.dataset.browserRecovery) };
+          })()`);
+          const browserSession = await waitForBrowserSession(DEFAULT_BROWSER_PROFILE_ID);
+          const previousReady = browserSession.readyPromise;
+          let releaseSession;
+          browserSession.readyPromise = new Promise(resolve => { releaseSession = resolve; });
+          const pendingUrl = new URL("/recover?private_parameter=fixture-secret", TAB_PROBE_BASE_URL).toString();
+          const openedExternally = [];
+          const originalOpenExternal = shell.openExternal;
+          shell.openExternal = async value => { openedExternally.push(value); };
+          try {
+            await mainWindow.webContents.executeJavaScript(`showSite(${JSON.stringify({ id: "loading-fixture", url: pendingUrl, name: "加载测试", workspaceId: "personal" })})`);
+            const tab = activeBrowserContext();
+            assert.equal(tab.browserState.loadPhase, "preparing");
+            // Exercise the real one-shot timer without waiting eight seconds in
+            // every integration run. The clock threshold is unit-tested too.
+            compactBrowserState({ loadStartedAt: Date.now() - 7200 }, tab);
+            assert.equal((await readNotice()).hidden, true);
+            await waitUntil(async () => !(await readNotice()).hidden, "slow notice timer");
+            const slow = await readNotice();
+            assert.match(slow.text, /浏览身份/);
+            assert.match(slow.browserClass, /is-visible/);
+            assert.ok(slow.width >= 500 && slow.bottom > 80, JSON.stringify(slow));
+            assert.deepEqual(slow.actions, ["stop", "external"]);
+            await waitUntil(() => tab.view.getBounds().y >= slow.bottom - 1, "native view shifted beneath notice");
+            await mainWindow.webContents.executeJavaScript("document.querySelector('[data-browser-recovery=external]').click()");
+            await waitUntil(() => openedExternally.length === 1, "external recovery");
+            assert.equal(openedExternally[0], pendingUrl);
+            await mainWindow.webContents.executeJavaScript("document.querySelector('[data-browser-recovery=stop]').click()");
+            await waitUntil(() => tab.browserState.navigationStopped, "stop before session ready");
+            releaseSession();
+            await new Promise(resolve => setTimeout(resolve, 200));
+            assert.equal(tab.view.webContents.getURL(), "", "A cancelled setup must not later start a network navigation");
+            assert.equal(tab.browserState.loading, false);
+            assert.match((await readNotice()).text, /已停止加载/);
+            await mainWindow.webContents.executeJavaScript("document.querySelector('[data-browser-recovery=reload]').click()");
+            await waitUntil(() => tab.view.webContents.getURL() === pendingUrl && !tab.browserState.loading, "retry reaches intended page");
+            await waitUntil(async () => (await readNotice()).hidden, "success clears feedback");
+            assert.match(await tab.view.webContents.executeJavaScript("document.body.innerText"), /Recovered page/);
+            const failedUrl = new URL("/fail?private_parameter=do-not-show", TAB_PROBE_BASE_URL).toString();
+            await navigateBrowserContextToTarget(tab, { url: failedUrl, kind: "url" });
+            await waitUntil(() => Boolean(tab.browserState.error), "network failure");
+            await waitUntil(async () => (await readNotice()).text.includes("网页加载失败"), "visible failure");
+            const failure = await readNotice();
+            assert.doesNotMatch(failure.text, /private_parameter|do-not-show/);
+            assert.deepEqual(failure.actions, ["reload", "external"]);
+            await waitUntil(() => tab.view.getBounds().y >= failure.bottom - 1, "failure native geometry");
+            mainWindow.setSize(1060, 700);
+            await mainWindow.webContents.executeJavaScript("document.getElementById('sidebarResizeHandle').dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }))");
+            await new Promise(resolve => setTimeout(resolve, 300));
+            const narrow = await readNotice();
+            assert.ok(narrow.bottom <= tab.view.getBounds().y + 1, JSON.stringify({ narrow, native: tab.view.getBounds() }));
+            assert.equal(narrow.hidden, false, JSON.stringify({ failure, narrow, loading: tab.browserState.loading, errorCode: String(tab.browserState.error || "").match(/ERR_[A-Z_]+/)?.[0] || "none" }));
+            assert.ok(narrow.width >= 500, JSON.stringify({ narrow, native: tab.view.getBounds(), window: mainWindow.getContentBounds() }));
+            console.log(`QIYE_BROWSER_LOAD_FEEDBACK=${JSON.stringify({ sessionStopCancelled: true, retryRecovered: true, slow, failure, narrow, nativeTop: tab.view.getBounds().y, externalTargetMatched: true })}`);
+          } finally {
+            releaseSession();
+            browserSession.readyPromise = previousReady;
+            shell.openExternal = originalOpenExternal;
+          }
         } else if (CAPTURE_ROUTE === "navigation-performance-probe") {
           if (!isSafeWebUrl(TAB_PROBE_BASE_URL)) {
             throw new Error("QIYE_TAB_PROBE_BASE_URL is required for navigation-performance-probe");
           }
+          await mainWindow.webContents.executeJavaScript("appInitialization");
+          // Keep the measurement surface drawing when the desktop app covers
+          // this test window. Production background throttling is unchanged.
+          mainWindow.webContents.setBackgroundThrottling(false);
+          const sessionPrewarmed = Boolean(browserSessions.get(DEFAULT_BROWSER_PROFILE_ID)?.qiyeReadyAt);
           await activateWorkspaceBrowserContext("personal", { attach: false, restore: false });
-          const workspace = activeWorkspaceBrowserContext();
           const samples = [];
           for (let index = 0; index < 5; index += 1) {
             const url = new URL(`/navigation-performance?run=${index}`, TAB_PROBE_BASE_URL).toString();
-            const tab = await createRuntimeBrowserTab(workspace, {
-              url,
-              homeURL: url,
-              title: `导航性能 ${index + 1}`,
-              activate: true,
-              allowDuplicate: true,
-            });
             const startedAt = performance.now();
-            await selectBrowserTab({ tabId: tab.tabId, bounds: siteViewBounds });
+            // Exercise the renderer's real opening path so the native view is
+            // visible. Selecting only in main leaves the shell on its home page.
+            await mainWindow.webContents.executeJavaScript(`showSite(${JSON.stringify({
+              id: `navigation-fixture-${index}`, url, name: `导航性能 ${index + 1}`, workspaceId: "personal",
+            })})`);
             const returnedAt = performance.now();
+            const tab = activeBrowserContext();
+            tab.view.webContents.setBackgroundThrottling(false);
             const traceDeadline = Date.now() + 5_000;
             while (!tab.lastNavigationTrace && Date.now() < traceDeadline) {
               await new Promise((resolve) => setTimeout(resolve, 20));
             }
+            // Chromium publishes paint entries asynchronously after load events.
+            const pageTiming = await tab.view.webContents.executeJavaScript(`new Promise(resolve => {
+              const deadline = performance.now() + 2000;
+              const sample = () => {
+                const paint = performance.getEntriesByName('first-contentful-paint')[0];
+                if (!paint && performance.now() < deadline) { setTimeout(sample, 20); return; }
+                const navigation = performance.getEntriesByType('navigation')[0];
+                resolve({
+                  firstContentfulPaintMs: paint?.startTime ?? null,
+                  visibility: document.visibilityState,
+                  viewportWidth: innerWidth,
+                  viewportHeight: innerHeight,
+                  dnsMs: navigation ? navigation.domainLookupEnd - navigation.domainLookupStart : null,
+                  connectMs: navigation ? navigation.connectEnd - navigation.connectStart : null,
+                  responseWaitMs: navigation ? navigation.responseStart - navigation.requestStart : null,
+                });
+              };
+              sample();
+            })`);
             samples.push({
               selectReturnMs: Math.max(0, returnedAt - startedAt),
               trace: tab.lastNavigationTrace,
+              pageTiming,
+              viewOwner: tab.viewOwner,
+              viewBounds: tab.view.getBounds(),
+              frameCount: tab.view.webContents.mainFrame.framesInSubtree.length,
             });
             // First paint is measured above, but cleanup must honor the normal loading close guard.
             const measuredContents = tab.view?.webContents;
@@ -8413,7 +10261,150 @@ function createMainWindow() {
             }
             await closeBrowserTab({ tabId: tab.tabId, bounds: siteViewBounds });
           }
-          console.log(`QIYE_NAVIGATION_PERFORMANCE=${JSON.stringify({ samples, summary: navigationPerformanceTracer.summary() })}`);
+          console.log(`QIYE_NAVIGATION_PERFORMANCE=${JSON.stringify({ sessionPrewarmed, samples, summary: navigationPerformanceTracer.summary() })}`);
+        } else if (CAPTURE_ROUTE === "execution-log-cleanup-probe") {
+          const assert = require("node:assert/strict");
+          const at = value => new Date(value).toISOString();
+          getCheckinScheduler().stop();
+          const state = await getState();
+          for (const config of Object.values(state.automations)) config.enabled = false;
+          state.assistantExecutionLogs = [
+            { id: "remove-a", timestamp: at("2026-09-01T00:00:00"), assistantName: "隔离助手", actionName: "本地测试", status: "success", summary: "可删除的测试记录" },
+            { id: "keep-a", timestamp: at("2026-08-31T23:59:59"), status: "success" },
+          ];
+          state.userScriptExecutions = [
+            { id: "remove-s", scriptId: state.userScripts[0].id, startedAt: at("2026-09-02T10:00:00"), finishedAt: at("2026-09-02T23:59:59.999"), status: "success" },
+            { id: "keep-running", scriptId: state.userScripts[0].id, startedAt: at("2026-09-01T10:00:00"), status: "running" },
+          ];
+          state.automations.naixi.lastSuccessDate = "2026-09-02";
+          state.automations.naixi.lastAttemptDate = "2026-09-02";
+          state.automations.naixi.runs = [{ timestamp: at("2026-09-01T12:00:00"), status: "success" }];
+          state.automations.nodeseek.runs = [];
+          cachedState = migrateState(state, { defaultSites: DEFAULT_SITES }).state;
+          await persistState();
+          const beforeLength = (await fsp.readFile(dataFilePath(), "utf8")).length;
+          const ui = await mainWindow.webContents.executeJavaScript(`(async () => {
+            navigateTo('automations:logs'); await loadExecutionLogs();
+            dom.executionLogStartDate.value = '2026-09-01';
+            dom.executionLogEndDate.value = '2026-09-02';
+            dom.executionLogStartDate.dispatchEvent(new Event('change'));
+            dom.executionLogEndDate.dispatchEvent(new Event('change'));
+            const original = window.confirm;
+            const confirmations = [];
+            try {
+              window.confirm = message => { confirmations.push(message); return false; };
+              await deleteExecutionLogRange();
+              const canceled = (await window.siteNest.getExecutionLogs()).logs.length;
+              window.confirm = message => { confirmations.push(message); return true; };
+              dom.deleteExecutionLogRange.click();
+              for (let i = 0; i < 60 && dom.deleteExecutionLogRange.disabled; i++) await new Promise(r => setTimeout(r, 50));
+              return { canceled, remaining: (await window.siteNest.getExecutionLogs()).logs.length, confirmations, page: executionLogPage };
+            } finally { window.confirm = original; }
+          })()`);
+          assert.equal(ui.canceled, 5); assert.equal(ui.remaining, 2); assert.equal(ui.page, 1);
+          assert.equal(ui.confirmations.length, 2); assert.match(ui.confirmations[1], /3 条执行记录/);
+          const disk = getRecordSyncStore().readState();
+          assert.deepEqual(disk.assistantExecutionLogs.map(item => item.id), ["keep-a"]);
+          assert.deepEqual(disk.userScriptExecutions.map(item => item.id), ["keep-running"]);
+          assert.equal(disk.automations.naixi.runs.length, 0);
+          assert.equal(disk.automations.naixi.lastSuccessDate, "2026-09-02");
+          assert.equal(disk.automations.naixi.lastAttemptDate, "2026-09-02");
+          const mirrorText = await fsp.readFile(dataFilePath(), "utf8");
+          assert.ok(mirrorText.length < beforeLength);
+          const mirror = JSON.parse(mirrorText);
+          assert.deepEqual(mirror.assistantExecutionLogs, disk.assistantExecutionLogs);
+          assert.deepEqual(mirror.userScriptExecutions, disk.userScriptExecutions);
+          console.log(JSON.stringify({ executionLogCleanupProbe: { deleted: 3, canceled: ui.canceled, remaining: ui.remaining, diskVerified: true, mirrorVerified: true } }));
+        } else if (CAPTURE_ROUTE === "execution-log-cleanup-reopen") {
+          const assert = require("node:assert/strict");
+          const state = await getState();
+          assert.deepEqual(state.assistantExecutionLogs.map(item => item.id), ["keep-a"]);
+          assert.deepEqual(state.userScriptExecutions.map(item => item.id), ["keep-running"]);
+          assert.equal(state.automations.naixi.runs.length, 0);
+          assert.equal(state.automations.naixi.lastSuccessDate, "2026-09-02");
+          console.log(JSON.stringify({ executionLogCleanupReopened: true }));
+        } else if (CAPTURE_ROUTE === "daily-essentials-probe") {
+          const assert = require("node:assert/strict");
+          const ui = await mainWindow.webContents.executeJavaScript(`(async () => {
+            const start = new Date(); start.setHours(14, 0, 0, 0);
+            const added = await window.siteNest.addTask({ title: '每日复盘 · 单次完成验证', startAt: start.toISOString(), dueAt: start.toISOString(), recurrence: { frequency: 'daily' }, reminderOffsets: [0] });
+            applyTaskSnapshot(added); navigateTo('plan');
+            openTaskDetail(added.task, null, start.toISOString());
+            const before = dom.taskDetailStatusAction.textContent;
+            dom.taskDetailStatusAction.click();
+            for (let i = 0; i < 60 && !taskForId(added.task.id)?.completedOccurrences?.[start.toISOString()]; i++) await new Promise(r => setTimeout(r, 50));
+            const done = await window.siteNest.getTasks();
+            const task = done.tasks.find(item => item.id === added.task.id);
+            return { id: task.id, at: start.toISOString(), before, after: dom.taskDetailStatusAction.textContent, status: task.status, completed: Boolean(task.completedOccurrences?.[start.toISOString()]), laterReminder: done.reminders.some(item => item.taskId === task.id && item.occurrenceAt > start.toISOString()) };
+          })()`);
+          assert.equal(ui.before, "完成本次"); assert.equal(ui.after, "撤销本次完成", JSON.stringify(ui));
+          assert.equal(ui.status, "todo"); assert.equal(ui.completed, true); assert.equal(ui.laterReminder, true);
+          assert.ok(getRecordSyncStore().readState().localTasks.find(item => item.id === ui.id).completedOccurrences[ui.at]);
+          const artifactDir = process.env.QIYE_TEST_ARTIFACT_DIR ? path.resolve(process.env.QIYE_TEST_ARTIFACT_DIR) : null;
+          if (artifactDir) {
+            await fsp.mkdir(artifactDir, { recursive: true });
+            await new Promise(resolve => setTimeout(resolve, 350));
+            await fsp.writeFile(path.join(artifactDir, "single-occurrence.png"), (await mainWindow.webContents.capturePage()).toPNG());
+          }
+          const url = new URL("/resources", TAB_PROBE_BASE_URL).toString();
+          await mainWindow.webContents.executeJavaScript(`(async () => {
+            closeTaskDetail();
+            const added = await window.siteNest.addSite({ name: '未提交表单 · 隔离验证', url: ${JSON.stringify(url)}, workspaceId: 'personal' });
+            appState = added.state; await showSite(added.site);
+          })()`);
+          const tab = activeBrowserContext();
+          await waitForRuntimeTabNavigation(tab);
+          const contents = tab.view.webContents;
+          await contents.executeJavaScript("document.body.innerHTML = '<form onsubmit=\"event.preventDefault()\"><textarea id=\"draft\"></textarea><button>提交</button></form>'; document.querySelector('textarea').focus()");
+          await contents.insertText("local-test-only");
+          for (let i = 0; i < 40 && !tab.formDirty; i++) await new Promise(resolve => setTimeout(resolve, 50));
+          assert.equal(tab.formDirty, true);
+          await contents.executeJavaScript("document.querySelector('form').requestSubmit()");
+          assert.equal(tab.formDirty, true, "a prevented/failed submit must not clear the guard");
+          const backgroundUrl = new URL("/background-guard", TAB_PROBE_BASE_URL).toString();
+          const other = await createRuntimeBrowserTab(activeWorkspaceBrowserContext(), { url: backgroundUrl, title: "可回收的测试网页", activate: false });
+          await ensureRuntimeTabView(other, { url: backgroundUrl, forceURL: true });
+          await waitForRuntimeTabNavigation(other);
+          await selectBrowserTab({ tabId: other.tabId, bounds: siteViewBounds });
+          await getWebViewLifecycleManager().updateSettings({ mode: "saver", inactiveMinutes: 0 });
+          assert.ok(tab.view && !contents.isDestroyed());
+          const protectedState = browserResourceSnapshot().tabs.find(item => item.tabId === tab.tabId);
+          assert.match(protectedState.reason, /用户输入/); assert.equal(protectedState.canSuspend, false);
+          const resourcesUI = await mainWindow.webContents.executeJavaScript(`(async () => {
+            navigateTo('settings?section=browsing&panel=memory');
+            await refreshBrowserResources();
+            // Entering the panel already starts an async refresh. Wait for that
+            // sample rather than assuming it completes within a fixed 250 ms.
+            for (let i = 0; i < 100 && !document.getElementById('browserResourceTotal').textContent.includes('MiB'); i++) await new Promise(r => setTimeout(r, 50));
+            const total = document.getElementById('browserResourceTotal').textContent;
+            const rows = document.querySelectorAll('.browser-resource-row').length;
+            const armed = Boolean(browserResourceTimer);
+            document.querySelector('.titlebar-companion-trigger').dataset.state = 'idle';
+            const color = getComputedStyle(document.querySelector('.titlebar-companion-trigger .companion-orb')).backgroundImage;
+            return { total, rows, armed, color };
+          })()`);
+          assert.match(resourcesUI.total, /MiB/); assert.ok(resourcesUI.rows >= 2); assert.equal(resourcesUI.armed, true);
+          assert.match(resourcesUI.color, /companion-emerald\.png/);
+          if (artifactDir) {
+            await new Promise(resolve => setTimeout(resolve, 350));
+            await fsp.writeFile(path.join(artifactDir, "resource-panel.png"), (await mainWindow.webContents.capturePage()).toPNG());
+            const headerBounds = await mainWindow.webContents.executeJavaScript(`(() => {
+              const rect = document.querySelector('.titlebar-center').getBoundingClientRect();
+              return {x:Math.floor(rect.x),y:0,width:Math.ceil(rect.width),height:38};
+            })()`);
+            await fsp.writeFile(path.join(artifactDir, "companion-header.png"), (await mainWindow.webContents.capturePage(headerBounds)).toPNG());
+          }
+          const stopped = await mainWindow.webContents.executeJavaScript("setSettingsCardExpanded(document.getElementById('browserMemorySettings'), false); new Promise(r => queueMicrotask(() => r(!browserResourceTimer)))");
+          assert.equal(stopped, true);
+          await contents.loadURL(url);
+          await new Promise(resolve => setTimeout(resolve, 250));
+          assert.equal(tab.formDirty, false);
+          await contents.executeJavaScript("document.body.innerHTML = '<input id=\"synthetic\">'; document.querySelector('input').dispatchEvent(new Event('input', { bubbles: true }))");
+          assert.equal(tab.formDirty, false);
+          const metrics = browserResourceSnapshot();
+          assert.ok(metrics.privateKiB > 0);
+          assert.ok(!JSON.stringify(metrics).includes("local-test-only"));
+          console.log(JSON.stringify({ dailyEssentialsProbe: { occurrence: ui.completed, laterReminder: ui.laterReminder, dirtyProtected: true, resetOnNavigation: true, pollingStops: stopped, resourceRows: resourcesUI.rows } }));
         } else if (CAPTURE_ROUTE === "resource-lifecycle-probe") {
           if (!isSafeWebUrl(TAB_PROBE_BASE_URL)) {
             throw new Error("QIYE_TAB_PROBE_BASE_URL is required for resource-lifecycle-probe");
@@ -8897,6 +10888,14 @@ GM_registerMenuCommand('标记页面', () => { document.body.dataset.menuCommand
             url: added.site.url,
             bounds: siteViewBounds,
           });
+          // This probe exits directly after capture. Finish navigation and its
+          // queued JSON mirror writes before the parent verifies saved tabs.
+          await waitForRuntimeTabNavigation(siteCopy);
+          for (;;) {
+            const pending = writeQueue;
+            await pending;
+            if (pending === writeQueue) break;
+          }
           console.log(
             JSON.stringify({
               workspaceTabsDuplicateProbe: {
@@ -9086,6 +11085,129 @@ GM_registerMenuCommand('标记页面', () => { document.body.dataset.menuCommand
               },
             }),
           );
+        } else if (CAPTURE_ROUTE === "timeline-presentation-probe" && TEST_USER_DATA) {
+          await require("../test/fixtures/timeline-presentation-probe.cjs")(mainWindow, process.env.QIYE_TEST_ARTIFACT_DIR);
+        } else if (CAPTURE_ROUTE === "timeline-navigation-probe" && TEST_USER_DATA && isSafeWebUrl(TAB_PROBE_BASE_URL)) {
+          getCheckinScheduler().stop();
+          await activateWorkspaceBrowserContext("personal", { attach: false, restore: false });
+          await openTransientBrowserTab("personal", new URL("/background", TAB_PROBE_BASE_URL).toString(), { background: false });
+          const context = activeBrowserContext();
+          await mainWindow.webContents.executeJavaScript(`(async () => {
+            navigateTo('plan');
+            currentTaskView = 'timeline';
+            renderPlan();
+            applyTimelineSnapshot(await window.siteNest.updateTimelineSettings({
+              selectedTrackId: 'personal', selectedYear: 2026, viewMode: 'timeline',
+              trackViews: { personal: { selectedYear: 2026, selectedMonth: 9, scope: 'year', zoom: 1 } }
+            }));
+          })()`);
+          const clickMonth = async (month, drag = false) => {
+            const point = await mainWindow.webContents.executeJavaScript(`(() => {
+              const button = document.querySelector('[data-timeline-month="${month}"]');
+              button.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
+              const rect = button.getBoundingClientRect();
+              return { x: Math.round(rect.x + rect.width / 2), y: Math.round(rect.y + rect.height / 2) };
+            })()`);
+            mainWindow.webContents.sendInputEvent({ type: "mouseMove", ...point });
+            mainWindow.webContents.sendInputEvent({ type: "mouseDown", button: "left", clickCount: 1, ...point });
+            await new Promise((resolve) => setTimeout(resolve, 25));
+            if (drag) mainWindow.webContents.sendInputEvent({ type: "mouseMove", x: point.x - 90, y: point.y, modifiers: ["leftButtonDown"] });
+            mainWindow.webContents.sendInputEvent({ type: "mouseUp", button: "left", clickCount: 1, x: point.x - (drag ? 90 : 0), y: point.y });
+            await new Promise((resolve) => setTimeout(resolve, 140));
+            return mainWindow.webContents.executeJavaScript(`({
+              month: timelineTrackView().selectedMonth, scope: timelineTrackView().scope,
+              active: Number(dom.timelineMonthNav.querySelector('.is-active')?.dataset.timelineMonth),
+              days: document.querySelectorAll('.timeline-waveform-label--day').length,
+              dragging: dom.timelineMonthNav.classList.contains('is-dragging')
+            })`);
+          };
+          const months = [];
+          for (const month of [8, 9, 1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 9]) months.push(await clickMonth(month));
+          await mainWindow.webContents.executeJavaScript("dom.timelineMonthNav.style.maxWidth = '380px'; dom.timelineMonthNav.scrollLeft = 0");
+          const afterDrag = await clickMonth(8, true);
+          const scrolledAfterDrag = await mainWindow.webContents.executeJavaScript("dom.timelineMonthNav.scrollLeft > 0");
+          const afterDragClick = await clickMonth(10);
+          await mainWindow.webContents.executeJavaScript(`document.querySelector('[data-timeline-month="2"]').focus()`);
+          mainWindow.webContents.focus();
+          mainWindow.webContents.sendInputEvent({ type: "keyDown", keyCode: "Return" });
+          mainWindow.webContents.sendInputEvent({ type: "char", keyCode: "\r" });
+          mainWindow.webContents.sendInputEvent({ type: "keyUp", keyCode: "Return" });
+          await new Promise((resolve) => setTimeout(resolve, 140));
+          const keyboardMonth = await mainWindow.webContents.executeJavaScript("timelineTrackView().selectedMonth");
+          const timelineEditing = await mainWindow.webContents.executeJavaScript(`(async () => {
+            const zoomMonths = [];
+            await setTimelineTrackView({ selectedMonth: 9, scope: 'year' });
+            for (const fraction of [.1, .5, .9]) {
+              for (const deltaY of [-120, 120]) {
+                const scroller = document.querySelector('.timeline-waveform-scroll');
+                const rect = scroller.getBoundingClientRect();
+                scroller.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY, clientX: rect.left + rect.width * fraction }));
+                const expected = deltaY < 0 ? 'month' : 'year';
+                for (let i = 0; i < 50 && (timelineTrackView().scope !== expected || timelineScaleChangePending); i += 1) await new Promise(r => setTimeout(r, 20));
+                zoomMonths.push({ month: timelineTrackView().selectedMonth, scope: timelineTrackView().scope });
+              }
+            }
+            openTimelineEventModal(null, { startDate: '2026-09-10' });
+            dom.timelineEventTitle.value = 'Local date validation';
+            const initial = { startType: dom.timelineStartDate.type, endType: dom.timelineEndDate.type, end: timelineEventFormPayload().endDate, valid: dom.timelineEventForm.checkValidity() };
+            dom.timelineEndDate.value = '2026-09-09';
+            dom.timelineEndDate.dispatchEvent(new Event('input', { bubbles: true }));
+            const rejectsEarlierEnd = !dom.timelineEndDate.checkValidity();
+            dom.timelineEndDate.value = '2026-09-11';
+            dom.timelineEndDate.dispatchEvent(new Event('input', { bubbles: true }));
+            const acceptsLaterEnd = dom.timelineEndDate.checkValidity();
+            const dateTypes = [];
+            for (const precision of ['month', 'year', 'day']) {
+              dom.timelineDatePrecision.value = precision;
+              dom.timelineDatePrecision.dispatchEvent(new Event('change', { bubbles: true }));
+              dateTypes.push([dom.timelineStartDate.type, dom.timelineEndDate.type]);
+            }
+            dom.timelineOngoing.click();
+            const ongoing = { disabled: dom.timelineEndDate.disabled, end: timelineEventFormPayload().endDate };
+            dom.timelineOngoing.click();
+            const reenabled = !dom.timelineEndDate.disabled && dom.timelineEndDate.type === 'date';
+            dom.timelineDatePrecision.value = 'year';
+            dom.timelineDatePrecision.dispatchEvent(new Event('change', { bubbles: true }));
+            dom.timelineStartDate.value = '2';
+            dom.timelineEndDate.value = '10';
+            dom.timelineStartDate.dispatchEvent(new Event('input', { bubbles: true }));
+            const numericYearOrder = dom.timelineEndDate.checkValidity();
+            closeModal(dom.timelineEventModal);
+            return { zoomMonths, initial, rejectsEarlierEnd, acceptsLaterEnd, dateTypes, ongoing, reenabled, numericYearOrder };
+          })()`);
+          await writeQueue;
+          const hiddenBeforeSync = context.viewOwner === "none";
+          // Exercise the real local apply path, without contacting Drive or using real accounts.
+          await applyIncrementalSyncResult({ state: cachedState });
+          const hiddenAfterSync = context.viewOwner === "none";
+          const routeAfterSync = await mainWindow.webContents.executeJavaScript("currentRoute");
+          if (process.env.QIYE_TEST_ARTIFACT_DIR) {
+            await mainWindow.webContents.executeJavaScript(`(async () => {
+              dom.timelineMonthNav.style.maxWidth = '';
+              for (const [date, title, direction, level] of [
+                ['2026-09-02', '记录一件日常小事', 'neutral', 1],
+                ['2026-09-10', '完成阶段目标', 'positive', 4],
+                ['2026-09-18', '遇到需要处理的问题', 'negative', 2],
+                ['2026-09-25', '记录新的进展', 'neutral', 3]
+              ]) await window.siteNest.addTimelineEvent({ title, startDate: date, trackId: 'personal', workspaceId: 'personal', impactDirection: direction, impactLevel: level });
+              await setTimelineTrackView({ selectedMonth: 9, scope: 'month' });
+              dom.timelineMonthNav.scrollIntoView({ block: 'center', behavior: 'instant' });
+              if (timelineState.events.length !== 4 || timelineTrackView().scope !== 'month') throw new Error('Trend preview did not settle');
+              await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            })()`);
+            const artifactDir = path.resolve(process.env.QIYE_TEST_ARTIFACT_DIR);
+            await fsp.mkdir(artifactDir, { recursive: true });
+            await fsp.writeFile(path.join(artifactDir, "timeline-trend.png"), (await mainWindow.webContents.capturePage()).toPNG());
+            await mainWindow.webContents.executeJavaScript("openTimelineEventModal(null, { startDate: '2026-09-10' })");
+            await new Promise(resolve => setTimeout(resolve, 350));
+            await fsp.writeFile(path.join(artifactDir, "timeline-form.png"), (await mainWindow.webContents.capturePage()).toPNG());
+            await mainWindow.webContents.executeJavaScript("closeModal(dom.timelineEventModal)");
+          }
+          await selectBrowserTab({ tabId: context.tabId });
+          await writeQueue;
+          await applyIncrementalSyncResult({ state: cachedState });
+          const visibleAfterSync = context.viewOwner === "main";
+          console.log(JSON.stringify({ timelineNavigationProbe: { months, afterDrag, afterDragClick, scrolledAfterDrag, keyboardMonth, timelineEditing, hiddenBeforeSync, hiddenAfterSync, routeAfterSync, visibleAfterSync } }));
         } else if (CAPTURE_ROUTE === "timeline-probe") {
           let pageDraft = null;
           if (isSafeWebUrl(TAB_PROBE_BASE_URL)) {
@@ -9161,6 +11283,7 @@ GM_registerMenuCommand('标记页面', () => { document.body.dataset.menuCommand
               }
               return false;
             };
+            await setTimelineTrackView({ selectedMonth: 8, scope: 'year' });
             const monthScroller = document.querySelector('.timeline-waveform-scroll');
             const monthRect = monthScroller.getBoundingClientRect();
             monthScroller.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: -120, clientX: monthRect.left + monthRect.width * .65 }));
@@ -9300,6 +11423,7 @@ GM_registerMenuCommand('标记页面', () => { document.body.dataset.menuCommand
           })()`);
           console.log(JSON.stringify({ checkinSettingsProbe: result }));
         } else if (CAPTURE_ROUTE === "browser-extension-probe") {
+          console.log("Extension probe: starting isolated toolbar checks");
           if (!EXTENSION_PROBE_PATH || !TAB_PROBE_BASE_URL) {
             throw new Error("Browser extension probe requires fixture path and URL");
           }
@@ -9307,11 +11431,13 @@ GM_registerMenuCommand('标记页面', () => { document.body.dataset.menuCommand
           await targetSession.readyPromise;
           const layer = ElectronChromeExtensions.fromSession(targetSession);
           let popupCreated = false;
-          layer?.once("browser-action-popup-created", () => { popupCreated = true; });
+          let diagnosticPopup;
+          layer?.once("browser-action-popup-created", (popup) => { popupCreated = true; diagnosticPopup = popup; });
           const imported = await getBrowserExtensionManager().importDirectory(
             DEFAULT_BROWSER_PROFILE_ID,
             EXTENSION_PROBE_PATH,
           );
+          console.log("Extension probe: fixture imported");
           await mainWindow.webContents.executeJavaScript(`showSite({
             id: 'browser-extension-fixture',
             name: 'Extension fixture',
@@ -9336,13 +11462,222 @@ GM_registerMenuCommand('标记页面', () => { document.body.dataset.menuCommand
             };
           })()`);
           await new Promise((resolve) => setTimeout(resolve, 500));
+          const popupContents = diagnosticPopup?.browserWindow?.webContents;
+          console.log("Extension probe: toolbar popup created");
+          if (!popupContents || popupContents.isDestroyed()) throw new Error("Extension test popup unavailable");
+          await new Promise((resolve, reject) => {
+            const timer = setTimeout(() => reject(new Error("Extension F12 did not open DevTools")), 5000);
+            popupContents.once("devtools-opened", () => { clearTimeout(timer); resolve(); });
+            popupContents.emit("before-input-event", { preventDefault() {} }, { type: "keyDown", key: "F12" });
+          });
+          const devToolsOpened = popupContents.isDevToolsOpened();
+          console.log("Extension probe: DevTools opened");
+          // Dispose through the popup's guarded lifecycle rather than separately
+          // closing the inspector and its native owner.
+          diagnosticPopup.destroy();
+          console.log("Extension probe: popup teardown completed");
+          // An occluded shell otherwise suspends the two animation frames used
+          // by openGeneralInput. This setting belongs only to the capture probe.
+          mainWindow.webContents.setBackgroundThrottling(false);
+          mainWindow.show();
+          await mainWindow.webContents.executeJavaScript(`openGeneralInput(${JSON.stringify(TAB_PROBE_BASE_URL)})`);
+          console.log("Extension probe: checking shell appearance");
+          const overlayColors = [];
+          const setOverlay = mainWindow.setTitleBarOverlay.bind(mainWindow);
+          mainWindow.setTitleBarOverlay = (options) => { overlayColors.push(options.color); return setOverlay(options); };
+          const appearanceProbe = await mainWindow.webContents.executeJavaScript(`(async () => {
+            const card = settingsPanelCard('appearance');
+            const preset = card.querySelector('#backgroundPreset');
+            const waitSaved = async (color) => {
+              for (let i=0; i<100; i++) {
+                if (!preset.disabled && appState.uiSettings.backgroundColor === color) return;
+                await new Promise(resolve => setTimeout(resolve,30));
+              }
+              throw new Error('Background setting was not saved');
+            };
+            preset.value = '#e7edf6';
+            preset.dispatchEvent(new Event('change', {bubbles:true}));
+            await waitSaved('#e7edf6');
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            const applied = document.documentElement.style.getPropertyValue('--canvas');
+            const surfaces = Object.fromEntries(['.titlebar', '.sidebar', '.browser-toolbar', '.address-field', '.browser-page'].map(selector =>
+              [selector, getComputedStyle(document.querySelector(selector)).backgroundColor]));
+            return {applied, surfaces};
+          })()`);
+          const appearanceImage = await mainWindow.webContents.capturePage();
+          await fsp.writeFile(`${path.resolve(CAPTURE_PATH)}.appearance.png`, appearanceImage.toPNG());
+          appearanceProbe.reset = await mainWindow.webContents.executeJavaScript(`(async () => {
+            const card = settingsPanelCard('appearance');
+            card.querySelector('#resetBackground').click();
+            for (let i=0; i<100; i++) {
+              if (!card.querySelector('#backgroundPreset').disabled && appState.uiSettings.backgroundColor === '') {
+                return !document.documentElement.style.getPropertyValue('--canvas') && getComputedStyle(document.querySelector('.browser-toolbar')).backgroundColor === 'rgb(250, 249, 247)';
+              }
+              await new Promise(resolve => setTimeout(resolve,30));
+            }
+            return false;
+          })()`);
+          mainWindow.setTitleBarOverlay = setOverlay;
+          appearanceProbe.overlayColors = overlayColors;
           console.log(JSON.stringify({ browserExtensionProbe: {
             imported: imported.extensions.length,
             status: imported.extensions[0]?.status,
             pageMarker,
             popupCreated,
+            devToolsOpened,
+            appearanceProbe,
             ...toolbar,
           } }));
+        } else if (CAPTURE_ROUTE === "data-safety-main-probe") {
+          if (!process.env.QIYE_TEST_USER_DATA) throw new Error("Data safety probe requires isolated test data");
+          const probeStep = (step) => console.log(JSON.stringify({ dataSafetyProbeStep: step }));
+          probeStep("start");
+          await mainWindow.webContents.executeJavaScript("appInitialization");
+          probeStep("renderer-ready");
+          checkinScheduler?.stop();
+          const backupFile = path.join(app.getPath("userData"), "main-probe.qiyebackup");
+          const password = "isolated-main-probe-password";
+          await mainWindow.webContents.executeJavaScript(`window.siteNest.addTask({ title: '主进程恢复测试', notes: '备份中的原文', reminderOffsets: [] })`);
+          const targetId = cachedState.localTasks.find((item) => item.title === "主进程恢复测试").id;
+          cachedState.automations.naixi.enabled = true;
+          await persistState();
+          await dataSafetyService.exportFile(backupFile, password);
+          probeStep("exported");
+          const server = require("node:http").createServer((_request, response) => {
+            response.writeHead(200, { "Content-Type": "text/html" });
+            response.end("<title>Restore lifecycle probe</title><input value='unsaved-form'><p id='counter'>0</p><script>setInterval(()=>document.getElementById('counter').textContent=String(Number(document.getElementById('counter').textContent)+1),50)</script>");
+          });
+          await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+          try {
+            const url = `http://127.0.0.1:${server.address().port}/restore`;
+            await mainWindow.webContents.executeJavaScript(`openGeneralInput(${JSON.stringify(url)})`);
+            probeStep("old-page-opened");
+            const oldContents = allRuntimeTabs().find((tab) => tab.view)?.view.webContents;
+            if (!oldContents) throw new Error("Restore probe did not create its old webpage");
+            await oldContents.session.cookies.set({ url, name: "restore-preserved", value: "fixture-cookie" });
+            await mainWindow.webContents.executeJavaScript(`window.siteNest.updateTask({ id: ${JSON.stringify(targetId)}, notes: '恢复前的修改' })`);
+            await new Promise((resolve) => setTimeout(resolve, 300));
+            const buttons = await mainWindow.webContents.executeJavaScript(`(() => {
+              navigateTo('settings', { section: 'data', panel: 'local-data' });
+              return ['exportEncryptedBackupButton', 'previewEncryptedBackupButton', 'exportSafeDiagnosticsButton'].map(id => {
+                const element = document.getElementById(id); return { id, visible: Boolean(element && element.getBoundingClientRect().width && element.getBoundingClientRect().height) };
+              });
+            })()`);
+            await writeQueue;
+            probeStep("settings-mounted");
+            const preview = await dataSafetyService.previewFile(backupFile, password);
+            probeStep("previewed");
+            const oldSession = oldContents.session;
+            const restored = await mainWindow.webContents.executeJavaScript(`window.siteNest.restoreEncryptedBackup({ previewId: ${JSON.stringify(preview.previewId)}, password: ${JSON.stringify(password)} })`);
+            probeStep("restored");
+            const cookies = await oldSession.cookies.get({ name: "restore-preserved" });
+            const primary = getRecordSyncStore().readState();
+            console.log(JSON.stringify({ dataSafetyMainProbe: { buttons, restored: restored.restored,
+              notes: primary.localTasks.find((item) => item.id === targetId)?.notes,
+              paused: Object.values(primary.automations).every((config) => config.enabled === false),
+              scriptsPaused: primary.userScripts.every((script) => script.enabled === false),
+              oldPageDestroyed: oldContents.isDestroyed(), cookiePreserved: cookies.some((cookie) => cookie.value === "fixture-cookie"),
+              recoveryExists: Boolean(await fsp.stat(restored.recoveryPath).catch(() => null)), cacheMatchesDatabase: backupStateDigest(cachedState) === backupStateDigest(primary) } }));
+          } finally {
+            // On a failed assertion/restore the old Chromium page may still hold a
+            // keep-alive connection. End fixture sockets so the real error can surface.
+            server.closeAllConnections();
+            await new Promise((resolve) => server.close(resolve));
+            probeStep("fixture-server-closed");
+          }
+        } else if (CAPTURE_ROUTE === "sync-race-probe") {
+          if (!process.env.QIYE_TEST_USER_DATA) throw new Error("Sync race probe requires isolated test data");
+          await mainWindow.webContents.executeJavaScript("appInitialization");
+          await mainWindow.webContents.executeJavaScript(`(async () => {
+            await window.siteNest.addTask({ title: '远端并发任务', notes: '初始备注', reminderOffsets: [] });
+            await window.siteNest.addTask({ title: '本机并发任务', notes: '初始备注', reminderOffsets: [] });
+          })()`);
+          const remoteId = cachedState.localTasks.find((item) => item.title === "远端并发任务").id;
+          const localId = cachedState.localTasks.find((item) => item.title === "本机并发任务").id;
+          const peer = new RecordSyncStore(path.join(app.getPath("userData"), "race-peer.db"), { deviceName: "Race peer" });
+          try {
+            peer.initialize(structuredClone(cachedState));
+            peer.applySnapshot({ ...getRecordSyncStore().createSnapshot(), id: "shared-baseline" });
+            const changed = peer.readState();
+            changed.localTasks.find((item) => item.id === remoteId).notes = "远端合并内容";
+            peer.commitState(changed);
+            const batch = new IncrementalSyncEngine({ store: peer })._operationBatch(peer.pendingOperations());
+            let releaseManifest;
+            let enteredManifest;
+            const gate = new Promise((resolve) => { releaseManifest = resolve; });
+            const entered = new Promise((resolve) => { enteredManifest = resolve; });
+            const drive = {
+              status: async () => ({ signedIn: true, email: "isolated-test@example.test", drive: { status: "ready" } }),
+              healthCheck: async () => ({ ok: true }), getStartPageToken: async () => "fixture-token",
+              listAppDataFiles: async () => [{ id: "remote-batch", name: "qiye-operations-fixture.json" }],
+              readAppDataJson: async () => batch,
+              writeAppDataJson: async (name) => {
+                if (name === "qiye-sync-manifest-v1.json") { enteredManifest(); await gate; }
+                return { fileId: name };
+              },
+            };
+            const syncing = runGoogleSyncOperation(() => getIncrementalSyncEngine().sync(drive, { fullScan: true }));
+            await entered;
+            const cacheBeforeEdit = cachedState.localTasks.find((item) => item.id === remoteId).notes;
+            const queuedBackup = path.join(app.getPath("userData"), "queued-restore.qiyebackup");
+            await dataSafetyService.exportFile(queuedBackup, "queued-restore-test-password");
+            const preview = await dataSafetyService.previewFile(queuedBackup, "queued-restore-test-password");
+            let restoreSettled = false;
+            const restoring = dataSafetyService.restore(preview.previewId, "queued-restore-test-password")
+              .then(() => { restoreSettled = true; return "unexpected-success"; }, (error) => { restoreSettled = true; return error.message; });
+            await new Promise((resolve) => setTimeout(resolve, 250));
+            const restoreWaitedForSync = !restoreSettled;
+            try {
+              await mainWindow.webContents.executeJavaScript(`window.siteNest.updateTask({ id: ${JSON.stringify(localId)}, notes: '网络等待期间本机编辑' })`);
+            } finally { releaseManifest(); }
+            const synced = await syncing;
+            const staleRestoreMessage = await restoring;
+            await applyIncrementalSyncResult(synced);
+            const final = getRecordSyncStore().readState();
+            console.log(JSON.stringify({ syncRaceProbe: { cacheBeforeEdit, restoreWaitedForSync, staleRestoreMessage,
+              remoteNotes: final.localTasks.find((item) => item.id === remoteId).notes,
+              localNotes: final.localTasks.find((item) => item.id === localId).notes,
+              returnedLocalNotes: synced.state.localTasks.find((item) => item.id === localId).notes,
+              cacheMatchesDatabase: backupStateDigest(cachedState) === backupStateDigest(final) } }));
+          } finally { peer.close(); }
+        } else if (CAPTURE_ROUTE === "sync-conflict-probe") {
+          if (!process.env.QIYE_TEST_USER_DATA) throw new Error("Conflict probe requires isolated test data");
+          await mainWindow.webContents.executeJavaScript("appInitialization");
+          await mainWindow.webContents.executeJavaScript(`window.siteNest.addTask({ title: '冲突测试日程', notes: '共同版本', workspaceId: 'personal', reminderOffsets: [] })`);
+          const target = cachedState.localTasks.find((item) => item.title === "冲突测试日程");
+          const peer = new RecordSyncStore(path.join(app.getPath("userData"), "conflict-peer.db"), { deviceName: "另一台测试电脑" });
+          try {
+            peer.initialize(structuredClone(cachedState));
+            const remoteState = structuredClone(cachedState);
+            remoteState.localTasks.find((item) => item.id === target.id).notes = "另一设备更新的备注";
+            peer.commitState(remoteState);
+            target.notes = "本机更新的备注";
+            await persistState();
+            await applyIncrementalSyncResult(getRecordSyncStore().applyRemoteOperations(peer.pendingOperations()));
+            const before = await mainWindow.webContents.executeJavaScript(`(async () => {
+              await resolveGoogleConflict('details');
+              const modal = document.getElementById('googleConflictReviewModal');
+              const diff = modal.querySelector('table').textContent;
+              const actions = [...modal.querySelectorAll('.sync-conflict-review-actions button')].map(button => button.textContent);
+              [...modal.querySelectorAll('.sync-conflict-review-actions button')].find(button => button.textContent === '保留另一设备').click();
+              for (let n = 0; n < 100 && !modal.textContent.includes('没有待处理冲突'); n++) await new Promise(resolve => setTimeout(resolve, 50));
+              return { diff, actions, completed: modal.textContent.includes('没有待处理冲突') };
+            })()`);
+            const result = { ...before, notes: cachedState.localTasks.find((item) => item.id === target.id).notes,
+              conflicts: getRecordSyncStore().listConflicts().length,
+              pending: getRecordSyncStore().pendingOperations().filter((item) => item.entityId === target.id).length };
+            // Leave a readable unresolved example for screenshot review, after testing real resolution IPC.
+            const latest = structuredClone(cachedState);
+            peer.applyRemoteOperations(getRecordSyncStore().pendingOperations());
+            latest.localTasks.find((item) => item.id === target.id).notes = "另一电脑：明天下午两点会面，携带项目资料。";
+            peer.commitState(latest);
+            cachedState.localTasks.find((item) => item.id === target.id).notes = "本机：改为明天上午十点，先确认客户时间。";
+            await persistState();
+            await applyIncrementalSyncResult(getRecordSyncStore().applyRemoteOperations(peer.pendingOperations()));
+            await mainWindow.webContents.executeJavaScript("resolveGoogleConflict('details')");
+            await new Promise((resolve) => setTimeout(resolve, 250));
+            console.log(JSON.stringify({ syncConflictProbe: result }));
+          } finally { peer.close(); }
         } else if (CAPTURE_ROUTE === "state-probe") {
           const result = await mainWindow.webContents.executeJavaScript(`(async () => {
             const state = await window.siteNest.getState();
@@ -9518,6 +11853,41 @@ GM_addStyle('article { line-height: 1.7; }');`;
           console.log(JSON.stringify({ legacyAutomationRoute: result }));
           await new Promise((resolve) => setTimeout(resolve, 500));
         } else if (CAPTURE_ROUTE === "automation-run") {
+          if (TEST_USER_DATA && EXTENSION_PROBE_PATH) {
+            const targetSession = await waitForPersistentSiteSession();
+            await getBrowserExtensionManager().importDirectory(DEFAULT_BROWSER_PROFILE_ID, EXTENSION_PROBE_PATH);
+            console.log(JSON.stringify({ naixiProbe: "extension-loaded" }));
+            if (process.env.QIYE_NAIXI_FIXTURE === "true") {
+              console.log(JSON.stringify({ naixiProbe: "fixture-enabled" }));
+              // Prove the adapter does not return to the failing main-process path.
+              targetSession.fetch = () => { throw new Error("Main session.fetch must not submit Naixi check-in"); };
+              let signed = false;
+              targetSession.protocol.handle("https", (request) => {
+                const url = new URL(request.url);
+                if (url.hostname !== "forum.naixi.net") return new Response("", { status: 404 });
+                console.log(JSON.stringify({ naixiProbe: url.pathname === "/plugin.php" ? "fixture-submit" : "fixture-page" }));
+                if (url.pathname === "/plugin.php") {
+                  // Cookie transport is tested against an actual loopback HTTP server;
+                  // this custom-protocol fixture verifies the runner's state flow.
+                  if (request.method !== "GET" || url.searchParams.get("id") !== "k_misign:sign" || url.searchParams.get("operation") !== "qiandao" || url.searchParams.get("formhash") !== "fixture1" || request.headers.get("x-requested-with") !== "XMLHttpRequest") {
+                    return new Response("Fixture request identity mismatch", { status: 403 });
+                  }
+                  signed = true;
+                  return new Response("签到成功");
+                }
+                const body = signed ? '<div class="btnvisted">您今天已经签到</div>'
+                  : '<p>您今天还没有签到</p><a id="JD_sign" href="/plugin.php?id=k_misign:sign&operation=qiandao&formhash=fixture1">签到</a>';
+                return new Response(`<!doctype html><meta charset="utf-8">${body}<script>window.fetch = () => { throw new Error('Page fetch was replaced'); };</script>`, { headers: { "content-type": "text/html; charset=utf-8" } });
+              });
+            }
+            app.on("browser-window-created", (_event, win) => {
+              console.log(JSON.stringify({ naixiProbe: "window-created", sameSession: win.webContents.session === targetSession }));
+              win.webContents.on("did-finish-load", () => console.log(JSON.stringify({ naixiProbe: "page-loaded" })));
+              win.webContents.on("destroyed", () => console.log(JSON.stringify({ naixiProbe: "contents-destroyed" })));
+              win.on("closed", () => console.log(JSON.stringify({ naixiProbe: "window-closed" })));
+            });
+            if (!targetSession) throw new Error("Missing isolated session");
+          }
           await mainWindow.webContents.executeJavaScript(
             "navigateTo('automations')",
           );
@@ -9577,11 +11947,28 @@ if (!hasSingleInstanceLock) {
   });
 
   app.whenReady().then(() => {
+    traceCheckin("process-start");
     app.setAppUserModelId(APP_ID);
+    if (process.platform === "win32") {
+      app.on("browser-window-created", (_event, window) => {
+        window.setIcon(APP_ICON);
+        window.setAppDetails({
+          appId: APP_ID,
+          appIconPath: APP_ICON,
+          appIconIndex: 0,
+          relaunchCommand: app.isPackaged ? `"${process.execPath}"` : `"${process.execPath}" "${PROJECT_ROOT}"`,
+          relaunchDisplayName: "栖页",
+        });
+      });
+    }
     ElectronChromeExtensions.handleCRXProtocol(session.defaultSession);
+    protocol.handle("qiye-media", request => localMediaResponse(request, id => getMediaLibraryStore().getItem(id)));
     registerIpc();
     createMainWindow();
+    quickTools.start();
+    void bookmarkSyncController.start().catch(() => {});
     void getState().then((state) => {
+      getMailCodeService().start();
       startIncrementalGoogleSyncSchedule();
       const lifecycle = getWebViewLifecycleManager();
       return lifecycle.updateSettings(state.uiSettings?.browserMemory);
@@ -9609,6 +11996,7 @@ if (!hasSingleInstanceLock) {
 function detachedStateForTab(tab) {
   return {
     ...tab.browserState,
+    customerReturn: customerReturnService.snapshot(tab),
     tabId: tab.tabId,
     workspaceId: tab.workspaceId,
     detached: Boolean(tab.detached),
@@ -9654,6 +12042,17 @@ function persistWorkspaceBrowserWorkspace(workspace) {
   });
 }
 
+app.on("web-contents-created", (_event, contents) => {
+  contents.on("render-process-gone", (_gone, details) => {
+    const source = contents === mainWindow?.webContents ? "shell"
+      : contents === automationWindow?.webContents || contents === nodeSeekCheckinWindow?.webContents ? "automation" : "browser";
+    void getRuntimeDiagnostics().record({ type: "renderer-gone", source, processType: "Renderer", reason: details.reason, exitCode: details.exitCode });
+  });
+});
+app.on("child-process-gone", (_event, details) => {
+  void getRuntimeDiagnostics().record({ type: "child-process-gone", processType: details.type, reason: details.reason, exitCode: details.exitCode });
+});
+
 app.on("activate", () => {
   if (!mainWindow) createMainWindow();
   else {
@@ -9667,15 +12066,46 @@ app.on("window-all-closed", () => {
   if (process.platform !== "darwin") app.quit();
 });
 
+app.on("will-quit", () => { quickTools?.dispose(); mailCodeService?.dispose(); customerSecretClipboard.clear(); userScriptDraftStore?.close(); void bookmarkSyncController?.close(); traceCheckin("will-quit"); });
+
 app.on("before-quit", (event) => {
-  const pendingUploadCount = recordSyncStore?.runtimeSummary().pendingUploadCount || 0;
-  if (!quitSyncAttempted && pendingUploadCount > 0 && net.isOnline()) {
+  traceCheckin("before-quit");
+  if (!quitDraftsApproved) {
     event.preventDefault();
-    quitSyncAttempted = true;
-    Promise.race([
-      runAutomaticIncrementalSync(),
-      new Promise((resolve) => setTimeout(resolve, 1_500)),
-    ]).finally(() => app.quit());
+    if (quitPreparation) return;
+    quitPreparation = Promise.resolve().then(async () => {
+      const pendingUploadCount = recordSyncStore?.runtimeSummary().pendingUploadCount || 0;
+      if (!quitSyncAttempted && pendingUploadCount > 0 && net.isOnline()) {
+        quitSyncAttempted = true;
+        try {
+          await Promise.race([
+            runAutomaticIncrementalSync(),
+            new Promise((resolve) => setTimeout(resolve, 1_500)),
+          ]);
+        } catch { /* Final cloud sync is best effort; local drafts still gate exit. */ }
+      }
+      if (englishWindowController && !await englishWindowController.flushAll()) {
+        isQuitting = false;
+        quitSyncAttempted = false;
+        return;
+      }
+      if (!await mediaDraftShutdownGuard.flush(mainWindow)) {
+        isQuitting = false;
+        quitSyncAttempted = false;
+        return;
+      }
+      quitDraftsApproved = true;
+      // Closing approved practice windows avoids a second asynchronous close guard
+      // cancelling Electron's final quit pass.
+      if (englishWindowController && !await englishWindowController.closeAll()) {
+        quitDraftsApproved = false; isQuitting = false; quitSyncAttempted = false;
+        return;
+      }
+      app.quit();
+    }).catch(() => {
+      isQuitting = false;
+      quitSyncAttempted = false;
+    }).finally(() => { quitPreparation = undefined; });
     return;
   }
   isQuitting = true;
@@ -9698,12 +12128,18 @@ app.on("before-quit", (event) => {
   desktopNotificationService?.closeAll();
   companionRuntimeService?.stop();
   weatherService?.stop();
+  conversationService?.cancelAll();
+  englishReviewService?.cancelAll();
   companionAIService?.cancelAll();
+  mediaLibraryService?.stop();
+  downloadManager?.dispose();
   if (companionWidgetAlertTimer) clearTimeout(companionWidgetAlertTimer);
   companionWidgetAlertTimer = undefined;
   companionWidgetAlertMessage = "";
   trayService?.destroy();
   webViewLifecycleManager?.stop();
+  if (lifecycleEnforcementTimer) clearTimeout(lifecycleEnforcementTimer);
+  lifecycleEnforcementTimer = undefined;
   pageResourceService?.stopNetworkDetection("app-quit");
   checkinScheduler?.stop();
   if (nodeSeekCheckinWindow && !nodeSeekCheckinWindow.isDestroyed()) nodeSeekCheckinWindow.destroy();

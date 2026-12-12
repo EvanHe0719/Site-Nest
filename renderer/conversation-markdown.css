@@ -1,0 +1,48 @@
+.qiye-markdown { min-width:0; max-width:100%; color:inherit; line-height:1.85; white-space:normal; overflow-wrap:anywhere; }
+.qiye-markdown.qiye-markdown--plain { white-space:pre-wrap; }
+.qiye-markdown > :first-child { margin-top:0; }
+.qiye-markdown > :last-child { margin-bottom:0; }
+.qiye-markdown p { margin:.7em 0; }
+.qiye-markdown h3,.qiye-markdown h4,.qiye-markdown h5,.qiye-markdown h6 { margin:1.2em 0 .5em; color:#244638; line-height:1.5; font-weight:650; }
+.qiye-markdown h3 { font-size:1.3em; }
+.qiye-markdown h4 { font-size:1.16em; }
+.qiye-markdown h5,.qiye-markdown h6 { font-size:1.05em; }
+.qiye-markdown strong { font-weight:650; }
+.qiye-markdown a { color:#18705a; text-decoration:underline; text-underline-offset:3px; overflow-wrap:anywhere; }
+.qiye-markdown a:hover { color:#0b4f3d; }
+.qiye-markdown a:focus-visible,.qiye-markdown button:focus-visible,.qiye-markdown pre:focus-visible,.qiye-markdown-table-scroll:focus-visible { outline:2px solid #78ad9c; outline-offset:3px; }
+.qiye-markdown .qiye-markdown-image-link { font-size:.95em; }
+.qiye-markdown ul,.qiye-markdown ol { margin:.6em 0; padding-left:1.9em; }
+.qiye-markdown li { padding-left:.2em; margin:.25em 0; }
+.qiye-markdown li > p { margin:.4em 0; }
+.qiye-markdown li > ul,.qiye-markdown li > ol { margin:.3em 0; }
+.qiye-markdown .qiye-markdown-task { list-style:none; }
+.qiye-markdown .qiye-markdown-checkbox { width:14px; height:14px; margin:0 .55em 0 -1.6em; vertical-align:-2px; accent-color:#287e68; opacity:1; }
+.qiye-markdown blockquote { margin:.9em 0; padding:.2em 1em; border-left:3px solid #99bdad; color:#52695e; background:rgba(225,236,229,.5); border-radius:0 7px 7px 0; }
+.qiye-markdown blockquote > :first-child { margin-top:.2em; }
+.qiye-markdown blockquote > :last-child { margin-bottom:.2em; }
+.qiye-markdown hr { border:0; border-top:1px solid #d8e2db; margin:1.15em 0; }
+.qiye-markdown code { font-family:Consolas,"Cascadia Code","Courier New",monospace; font-size:.95em; }
+.qiye-markdown .qiye-markdown-inline-code { padding:.13em .38em; border:1px solid #dce5de; border-radius:5px; background:#e7eee9; color:#315242; white-space:break-spaces; overflow-wrap:anywhere; }
+.qiye-markdown .qiye-markdown-code { min-width:0; max-width:100%; margin:1em 0; border:1px solid #d3dfd7; border-radius:9px; overflow:hidden; background:#fbfdfb; }
+.qiye-markdown .qiye-markdown-code-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; min-width:0; padding:7px 12px; border-bottom:1px solid #dce6df; background:#e9f0eb; font-size:11px; line-height:1.6; }
+.qiye-markdown .qiye-markdown-code-language { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:#536e60; font-family:Consolas,"Cascadia Code",monospace; }
+.qiye-markdown .qiye-markdown-copy { flex:none; padding:3px 8px; border:1px solid #bbd1c3; border-radius:5px; background:#f9fcf9; color:#356650; font:inherit; cursor:pointer; }
+.qiye-markdown .qiye-markdown-copy:hover { border-color:#91b3a0; background:#fff; }
+.qiye-markdown .qiye-markdown-copy:disabled { cursor:default; opacity:.65; }
+.qiye-markdown pre { display:block; min-width:0; max-width:100%; overflow:auto; margin:0; padding:13px 15px; color:#203d30; font-size:12px; line-height:1.75; tab-size:4; white-space:pre; overflow-wrap:normal; word-break:normal; }
+.qiye-markdown pre code { display:block; width:max-content; min-width:100%; padding:0; border:0; border-radius:0; background:transparent; color:inherit; font-size:inherit; line-height:inherit; white-space:inherit; overflow-wrap:normal; word-break:normal; }
+.qiye-markdown .qiye-markdown-table-scroll { min-width:0; max-width:100%; margin:1em 0; overflow:auto; border:1px solid #d5e1d9; border-radius:8px; background:#fbfdfb; }
+.qiye-markdown table { width:max-content; min-width:100%; margin:0; border-collapse:collapse; font-size:.95em; line-height:1.7; }
+.qiye-markdown th,.qiye-markdown td { min-width:6em; max-width:28em; padding:9px 12px; border-right:1px solid #e1e9e3; border-bottom:1px solid #e1e9e3; text-align:left; vertical-align:top; overflow-wrap:anywhere; }
+.qiye-markdown th { background:#eaf1ec; color:#345444; font-weight:650; }
+.qiye-markdown tbody tr:nth-child(even) { background:#f3f7f3; }
+.qiye-markdown tr > :last-child { border-right:0; }
+.qiye-markdown tbody tr:last-child > td { border-bottom:0; }
+.qiye-markdown .qiye-markdown-align-left { text-align:left; }
+.qiye-markdown .qiye-markdown-align-center { text-align:center; }
+.qiye-markdown .qiye-markdown-align-right { text-align:right; }
+@media(max-width:800px) {
+  .qiye-markdown pre { padding:11px; }
+  .qiye-markdown th,.qiye-markdown td { padding:7px 9px; }
+}

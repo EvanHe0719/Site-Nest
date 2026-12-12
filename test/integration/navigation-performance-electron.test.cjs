@@ -7,7 +7,7 @@ const path = require("node:path");
 const test = require("node:test");
 
 const projectRoot = path.resolve(__dirname, "..", "..");
-const electronPath = require("electron");
+const electronPath = process.env.QIYE_TEST_PACKAGED_EXE || require("electron");
 
 async function startServer(delayMs = 650) {
   const server = http.createServer((request, response) => {
@@ -30,13 +30,14 @@ async function startServer(delayMs = 650) {
 function runElectron(userData, baseUrl) {
   const capturePath = path.join(userData, "navigation-performance.png");
   return new Promise((resolve, reject) => {
-    const child = spawn(electronPath, [projectRoot], {
+    const child = spawn(electronPath, process.env.QIYE_TEST_PACKAGED_EXE ? [] : [projectRoot], {
       cwd: projectRoot,
       windowsHide: true,
       env: {
         ...process.env,
         ELECTRON_DISABLE_SECURITY_WARNINGS: "true",
         QIYE_TEST_USER_DATA: userData,
+        QIYE_ALLOW_TEST_CONCURRENT_INSTANCE: "true",
         QIYE_CAPTURE_PATH: capturePath,
         QIYE_CAPTURE_ROUTE: "navigation-performance-probe",
         QIYE_CAPTURE_WIDTH: "1180",
@@ -83,12 +84,21 @@ test("WebContentsView navigation exposes measurable first-paint timing without w
   });
   const result = await runElectron(userData, fixture.baseUrl);
   const payload = performancePayload(result.stdout);
+  console.log(`navigation-performance ${JSON.stringify(payload)}`);
+  if (process.env.QIYE_TEST_ARTIFACT_DIR) {
+    await fsp.mkdir(process.env.QIYE_TEST_ARTIFACT_DIR, { recursive: true });
+    await fsp.writeFile(path.join(process.env.QIYE_TEST_ARTIFACT_DIR, "navigation-performance.json"), JSON.stringify(payload, null, 2));
+    await fsp.copyFile(result.capturePath, path.join(process.env.QIYE_TEST_ARTIFACT_DIR, "navigation-performance.png"));
+  }
+  assert.equal(payload.sessionPrewarmed, true, "Default browser identity is prepared before the first click");
   assert.equal(payload.samples.length, 5);
   assert.ok(payload.samples.every((sample) => sample.trace?.webContentsId));
   assert.ok(payload.samples.every((sample) => sample.trace.partition === "persist:qiye-sites"));
   assert.ok(payload.samples.every((sample) => sample.trace.viewAttachedAt <= sample.trace.loadUrlCalledAt));
   assert.ok(payload.samples.every((sample) => sample.trace.overlayHiddenAt <= sample.trace.domReadyAt));
+  assert.ok(payload.samples.every((sample) => sample.trace.sessionReadyAt <= sample.trace.loadUrlCalledAt));
+  assert.ok(payload.samples.every((sample) => sample.frameCount === 1), "Browsing alone must not start AI composer frames");
+  assert.ok(payload.samples.every((sample) => sample.pageTiming.firstContentfulPaintMs > 0));
   assert.ok(median(payload.samples.map((sample) => sample.selectReturnMs)) < 100);
   assert.equal(payload.summary.overlayDelayMs, 0);
-  console.log(`navigation-performance ${JSON.stringify(payload)}`);
 });

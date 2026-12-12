@@ -244,6 +244,7 @@ class TranslationService {
     const result = await provider.completeCompanion(task, payload, {
       ...(await this.providerOptions(options.signal)),
       signal: options.signal,
+      onDelta: options.onDelta,
     });
     return { answer: String(result?.answer || "").trim(), providerName: status.providerName };
   }

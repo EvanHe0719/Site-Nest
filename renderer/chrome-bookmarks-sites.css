@@ -1,0 +1,28 @@
+#chromeBookmarkSitesActions:empty { display: none; }
+.chrome-sites-nav-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 22px; padding: 12px 8px 8px; border-top: 1px solid var(--line); font-size: 11px; color: var(--muted); }
+.chrome-sites-nav-heading button { font-size: 11px; }
+.chrome-sites-profile { margin-top: 5px; }
+.chrome-sites-folder-row { display: flex; align-items: center; min-width: 0; padding-left: calc(min(var(--folder-depth), 10) * 12px); }
+.chrome-sites-folder-row > .site-library-group-filter { min-width: 0; padding-left: 5px; }
+.chrome-sites-folder-toggle { flex: 0 0 18px; width: 18px; border: 0; background: transparent; padding: 3px 0; color: var(--muted); cursor: pointer; }
+.chrome-sites-folder-toggle[hidden] { display: block !important; visibility: hidden; }
+.chrome-sites-folder-toggle svg { width: 12px; height: 12px; }
+.chrome-sites-folder-header { padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); min-width: 0; }
+.chrome-sites-folder-header > strong { overflow-wrap: anywhere; font-size: 13px; }
+.chrome-sites-folder-header > p, .chrome-sites-empty { color: var(--muted); font-size: 12px; line-height: 1.7; }
+.chrome-sites-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.chrome-sites-actions:empty { display: none; }
+.chrome-sites-subfolders { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin-top: 12px; }
+.chrome-sites-subfolder { display: flex; gap: 8px; align-items: center; min-width: 0; padding: 12px; background: var(--surface, #f3f7f5); border: 1px solid var(--line); border-radius: 8px; color: inherit; cursor: pointer; text-align: left; }
+.chrome-sites-subfolder svg { width: 16px; height: 16px; flex: none; }
+.chrome-sites-subfolder span { flex: 1; overflow-wrap: anywhere; }
+.chrome-sites-subfolder small { color: var(--muted); flex: none; }
+.chrome-sites-card { --site-color: #23806d; }
+#siteLibraryGrid .chrome-sites-card-footer { display: flex; justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
+.chrome-sites-card-footer button { padding: 4px 8px; min-height: 26px; font-size: 11px; }
+.chrome-sites-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.chrome-sites-section-heading > .site-library-group-heading { flex: 1; min-width: 0; text-align: left; overflow-wrap: anywhere; }
+.chrome-sites-section-heading > .site-library-group-heading svg { flex: none; }
+.chrome-sites-section-heading > .text-button { flex: none; font-size: 11px; }
+.chrome-sites-section-label { flex: 1; min-width: 0; padding: 8px 0 10px; color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
+.chrome-sites-empty { padding: 12px 4px; }

@@ -32,6 +32,26 @@ test("weather cache marks stale and alert engine uses deterministic facts with d
   assert.equal(dedupe.accept(events[0], 999), false);
 });
 
+test("missing forecast values remain unknown instead of becoming zero degrees", () => {
+  const payload = forecastPayload();
+  payload.daily.temperature_2m_max[1] = null;
+  assert.equal(normalizeForecast(payload, { name: "上海" }).tomorrowHigh, null);
+});
+
+test("fresh same-day weather is cached, but an old calendar day's forecast is refreshed", async () => {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  let calls = 0;
+  const service = new WeatherService({ settings: { enabled: true, city: "上海" }, provider: {
+    resolveCity: async () => ({ name: "上海" }),
+    getForecast: async () => { calls += 1; return { city: "上海", todayDate: today, timezone: "Asia/Shanghai" }; },
+  } });
+  service.cache.set({ city: "上海", todayDate: "2000-01-01", timezone: "Asia/Shanghai" });
+  await service.refresh();
+  assert.equal(calls, 1);
+  assert.equal((await service.refresh()).cached, true);
+  assert.equal(calls, 1);
+});
+
 test("weather cache can be persisted and hydrated across an app restart", () => {
   const first = new WeatherCache(30 * 60_000);
   first.set({ city: "上海", temperature: 24, fetchedAt: "2026-09-04T01:00:00.000Z" }, Date.parse("2026-09-04T01:00:00.000Z"));

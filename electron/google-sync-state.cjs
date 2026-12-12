@@ -122,6 +122,12 @@ function applyRemoteEnvelopeToState(localState, remoteValue, options = {}) {
   const scripts = syncUserScriptMetadata
     ? mergeUserScriptMetadata(localState.userScripts, snapshot.userScriptMetadata)
     : { scripts: cloneValue(localState.userScripts || []), conflicts: [] };
+  const remoteConversations = (snapshot.companionConversations || []).map(thread => {
+    const incoming = cloneValue(thread);
+    const local = (localState.companionConversations || []).find(item => item.id === thread.id);
+    for (const field of ["pinned", "deletedAt"]) if (!Object.hasOwn(incoming, field) && local && Object.hasOwn(local, field)) incoming[field] = local[field];
+    return incoming;
+  });
   const candidate = {
     ...cloneValue(localState),
     version: CURRENT_SCHEMA_VERSION,
@@ -154,6 +160,9 @@ function applyRemoteEnvelopeToState(localState, remoteValue, options = {}) {
     browsingHistory: syncBrowsingHistory
       ? (merge ? mergeRecordsById(localState.browsingHistory, snapshot.browsingHistory, tombstones, "browsingHistory") : cloneValue(snapshot.browsingHistory))
       : cloneValue(localState.browsingHistory),
+    companionConversations: syncCompanionMemory
+      ? (merge ? mergeRecordsById(localState.companionConversations, remoteConversations, tombstones, "companionConversations") : cloneValue(remoteConversations))
+      : cloneValue(localState.companionConversations),
     companionConversationEntries: syncCompanionMemory
       ? (merge ? mergeRecordsById(localState.companionConversationEntries, snapshot.companionConversationEntries, tombstones, "companionConversationEntries") : cloneValue(snapshot.companionConversationEntries))
       : cloneValue(localState.companionConversationEntries),

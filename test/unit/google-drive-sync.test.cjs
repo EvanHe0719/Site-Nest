@@ -240,9 +240,14 @@ test("OAuth loopback uses PKCE S256 and rejects a mismatched state before token 
   assert.deepEqual(new Set(scopes), new Set([DRIVE_SCOPE, EMAIL_SCOPE, PROFILE_SCOPE, OPENID_SCOPE]));
 });
 
-test("successful sign-in proves PKCE, obtains email, and persists only safeStorage ciphertext", async (t) => {
+for (const bundled of [false, true]) test(`successful ${bundled ? "bundled fresh-machine" : "custom"} sign-in proves PKCE and stores only encrypted user tokens`, async (t) => {
   const directory = await temporaryDirectory(t);
-  const configPath = await writeConfig(directory);
+  const tokenUri = bundled ? "https://oauth2.googleapis.com/token" : TOKEN_URI;
+  const storedConfigPath = await writeConfig(directory, bundled ? desktopClient({
+    auth_uri:"https://accounts.google.com/o/oauth2/v2/auth",token_uri:tokenUri,
+  }) : desktopClient());
+  const originalConfig = await fsp.readFile(storedConfigPath, "utf8");
+  const configPath = bundled ? path.join(directory, "new-machine", "missing-client.json") : storedConfigPath;
   const tokenPath = path.join(directory, "google-token.enc.json");
   const configSecretPath = path.join(directory, "google-client.secure.json");
   const safeStorage = safeStorageFixture();
@@ -250,6 +255,7 @@ test("successful sign-in proves PKCE, obtains email, and persists only safeStora
   let authorizationUrl;
   const service = new GoogleDriveSyncService({
     configPath,
+    bundledConfigPath: bundled ? storedConfigPath : "",
     tokenPath,
     configSecretPath,
     redactConfigAfterImport: true,
@@ -266,7 +272,7 @@ test("successful sign-in proves PKCE, obtains email, and persists only safeStora
     fetchFn: async (rawUrl, options = {}) => {
       const url = String(rawUrl);
       requests.push({ url, options });
-      if (url === TOKEN_URI) {
+      if (url === tokenUri) {
         const body = new URLSearchParams(options.body);
         assert.equal(body.get("grant_type"), "authorization_code");
         assert.equal(body.get("code"), "one-time-code");
@@ -298,6 +304,7 @@ test("successful sign-in proves PKCE, obtains email, and persists only safeStora
   assert.equal(status.signedIn, true);
   assert.equal(status.email, "reader@example.test");
   assert.equal(requests.length, 2);
+  assert.ok(authorizationUrl.searchParams.get("scope").split(" ").includes(DRIVE_SCOPE));
 
   const disk = await fsp.readFile(tokenPath, "utf8");
   assert.doesNotMatch(disk, /access-token-private/);
@@ -308,12 +315,24 @@ test("successful sign-in proves PKCE, obtains email, and persists only safeStora
   assert.equal(wrapper.format, "electron-safe-storage");
   assert.ok(wrapper.ciphertext.length > 40);
   assert.match(safeStorage.encryptedPlaintexts.at(-1), /access-token-private/);
-  const redactedConfig = await fsp.readFile(configPath, "utf8");
-  assert.doesNotMatch(redactedConfig, /desktop-client-secret/);
-  assert.match(redactedConfig, /client_secret_reference/);
-  const encryptedClient = await fsp.readFile(configSecretPath, "utf8");
-  assert.doesNotMatch(encryptedClient, /desktop-client-secret/);
-  assert.match(encryptedClient, /electron-safe-storage/);
+  if (bundled) {
+    assert.equal(await fsp.readFile(storedConfigPath, "utf8"), originalConfig);
+    await assert.rejects(fsp.access(configPath), {code:"ENOENT"});
+    await assert.rejects(fsp.access(configSecretPath), {code:"ENOENT"});
+    // Existing cloud data can be read after fresh-machine authorization, without
+    // a file dialog or changing to a different OAuth application.
+    service.fetchFn = async rawUrl => String(rawUrl).includes("alt=media")
+      ? jsonResponse({sites:[{id:"cloud-site",name:"Synthetic existing cloud record"}]})
+      : jsonResponse({files:[{id:"cloud-file",name:DRIVE_FILE_NAME}]});
+    assert.equal((await service.readRemote()).data.sites[0].id, "cloud-site");
+  } else {
+    const redactedConfig = await fsp.readFile(configPath, "utf8");
+    assert.doesNotMatch(redactedConfig, /desktop-client-secret/);
+    assert.match(redactedConfig, /client_secret_reference/);
+    const encryptedClient = await fsp.readFile(configSecretPath, "utf8");
+    assert.doesNotMatch(encryptedClient, /desktop-client-secret/);
+    assert.match(encryptedClient, /electron-safe-storage/);
+  }
 
   const signedOut = await service.signOut();
   assert.equal(signedOut.configured, true);

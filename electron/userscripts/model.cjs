@@ -1,6 +1,7 @@
 const { randomUUID } = require("node:crypto");
 const { BUILTIN_USER_SCRIPTS } = require("./builtins.cjs");
 const { parseUserScript, sourceHash } = require("./metadata-parser.cjs");
+const { normalizeExactUserScriptHost } = require("./matcher.cjs");
 
 const SOURCE_TYPES = new Set(["builtIn", "localFile", "pasted", "remoteUrl", "createdInApp"]);
 const EXECUTION_STATES = new Set(["running", "success", "failure", "denied", "timeout", "disabled"]);
@@ -104,9 +105,11 @@ function normalizePermissions(value, scriptIds = []) {
   return (Array.isArray(value) ? value : []).map((item) => {
     const scriptId = String(item?.scriptId || "").slice(0, 120);
     const permission = String(item?.permission || "").slice(0, 80);
-    const permissionValue = String(item?.value || "").slice(0, 300);
+    const permissionValue = permission === "site-block"
+      ? normalizeExactUserScriptHost(item?.value)
+      : String(item?.value || "").slice(0, 300);
     const key = `${scriptId}:${permission}:${permissionValue}`;
-    if (!allowed.has(scriptId) || !permission || seen.has(key)) return null;
+    if (!allowed.has(scriptId) || !permission || (permission === "site-block" && !permissionValue) || seen.has(key)) return null;
     seen.add(key);
     return { scriptId, permission, value: permissionValue, approvedAt: isoOrNull(item.approvedAt) || new Date().toISOString() };
   }).filter(Boolean).slice(0, 10_000);
@@ -213,7 +216,10 @@ function upsertUserScript(state, script, options = {}) {
   next.userScriptVersions = appendVersionHistory(next.userScriptVersions, normalized, now);
   next.userScripts = [...next.userScripts.filter((item) => item.id !== normalized.id), normalized];
   next.userScriptPermissions = [
-    ...next.userScriptPermissions.filter((item) => item.scriptId !== normalized.id),
+    // Domain exclusions only restrict execution and belong to the user's local
+    // settings. Source updates/rollbacks must not silently discard them; prior
+    // advanced grants still follow the existing re-approval behavior.
+    ...next.userScriptPermissions.filter((item) => item.scriptId !== normalized.id || item.permission === "site-block"),
     ...permissionsForScript(normalized, now),
   ];
   next.updatedAt = now;

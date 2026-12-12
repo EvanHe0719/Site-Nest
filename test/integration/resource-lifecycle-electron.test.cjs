@@ -53,10 +53,10 @@ async function startServer() {
   };
 }
 
-function runElectron(userData, baseUrl) {
+function runElectron(userData, baseUrl, route = "resource-lifecycle-probe") {
   const capturePath = path.join(userData, "resource-lifecycle.png");
   return new Promise((resolve, reject) => {
-    const child = spawn(electronPath, [projectRoot], {
+    const child = spawn(electronPath, [projectRoot, "--disable-features=CalculateNativeWinOcclusion"], {
       cwd: projectRoot,
       windowsHide: true,
       env: {
@@ -64,7 +64,7 @@ function runElectron(userData, baseUrl) {
         ELECTRON_DISABLE_SECURITY_WARNINGS: "true",
         QIYE_TEST_USER_DATA: userData,
         QIYE_CAPTURE_PATH: capturePath,
-        QIYE_CAPTURE_ROUTE: "resource-lifecycle-probe",
+        QIYE_CAPTURE_ROUTE: route,
         QIYE_CAPTURE_WIDTH: "1180",
         QIYE_CAPTURE_HEIGHT: "760",
         QIYE_TAB_PROBE_BASE_URL: baseUrl,
@@ -119,5 +119,22 @@ test("real Electron scans only direct resources and suspends overflow views with
   assert.ok(probe.finalResourceCount >= 5);
   assert.ok(Number.isFinite(probe.memoryBefore));
   assert.ok(Number.isFinite(probe.memoryAfter));
+  t.diagnostic(JSON.stringify({ memorySample: "isolated-local-fixture-private-KiB", before: probe.memoryBefore, after: probe.memoryAfter, liveBefore: probe.liveBefore, liveAfter: probe.liveAfter }));
   assert.ok((await fsp.stat(result.capturePath)).size > 1000);
+});
+
+test("daily essentials persist a single completion, protect real input and render an on-demand resource panel", { timeout: 120000 }, async t => {
+  const fixture = await startServer();
+  const userData = await fsp.mkdtemp(path.join(os.tmpdir(), "qiye-daily-essentials-"));
+  t.after(async () => { await fixture.close(); await fsp.rm(userData, { recursive: true, force: true }); });
+  const result = await runElectron(userData, fixture.baseUrl, "daily-essentials-probe");
+  const line = result.stdout.split(/\r?\n/).find(value => value.includes('"dailyEssentialsProbe"'));
+  assert.ok(line, result.stdout);
+  const probe = JSON.parse(line).dailyEssentialsProbe;
+  assert.equal(probe.occurrence, true);
+  assert.equal(probe.laterReminder, true);
+  assert.equal(probe.dirtyProtected, true);
+  assert.equal(probe.resetOnNavigation, true);
+  assert.equal(probe.pollingStops, true);
+  assert.ok(probe.resourceRows >= 2);
 });

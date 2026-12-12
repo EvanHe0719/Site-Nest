@@ -1,5 +1,7 @@
 const { app, BrowserWindow, WebContentsView, session } = require("electron");
 const http = require("node:http");
+if (!process.env.QIYE_TEST_USER_DATA) throw new Error("Isolated QIYE_TEST_USER_DATA is required");
+app.setPath("userData", process.env.QIYE_TEST_USER_DATA);
 const {
   BrowserMediaCapabilityService,
   isSafeEmbeddedMediaPermission,
@@ -105,7 +107,12 @@ app.whenReady().then(async () => {
   });
 
   await view.webContents.loadURL(`http://127.0.0.1:${address.port}/video`);
-  await wait(300);
+  win.focus();
+  view.webContents.focus();
+  for (let attempt = 0; attempt < 100; attempt++) {
+    if (await view.webContents.executeJavaScript("document.querySelector('video').readyState >= 2")) break;
+    await wait(50);
+  }
   const media = new BrowserMediaCapabilityService();
   const capability = await view.webContents.executeJavaScript(`({
     pictureInPictureEnabled: document.pictureInPictureEnabled,

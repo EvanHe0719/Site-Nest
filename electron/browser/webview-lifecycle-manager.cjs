@@ -57,7 +57,7 @@ class WebViewPool {
     const suspend = [];
     for (const tab of inactive) {
       const lastActive = Date.parse(tab.lastActiveAt || 0);
-      const stale = inactiveMs === 0 || !Number.isFinite(lastActive) || now - lastActive >= inactiveMs;
+      const stale = inactiveMs > 0 && (!Number.isFinite(lastActive) || now - lastActive >= inactiveMs);
       if (!stale && warm.length < config.maxWarm) warm.push(tab);
       else suspend.push(tab);
     }
@@ -67,9 +67,9 @@ class WebViewPool {
 
 class WebViewLifecycleManager {
   /**
-   * @param {{getTabs?: Function, getActiveTabIds?: Function, isProtected?: Function, suspend?: Function, onState?: Function, settings?: any, now?: () => number, intervalMs?: number}} [options]
+   * @param {{getTabs?: Function, getActiveTabIds?: Function, isProtected?: Function, suspend?: Function, onState?: Function, settings?: any, now?: () => number, intervalMs?: number, protectionTimeoutMs?: number}} [options]
    */
-  constructor({ getTabs, getActiveTabIds, isProtected, suspend, onState = (_value) => undefined, settings, now = () => Date.now(), intervalMs = 60_000 } = {}) {
+  constructor({ getTabs, getActiveTabIds, isProtected, suspend, onState = (_value) => undefined, settings, now = () => Date.now(), intervalMs = 60_000, protectionTimeoutMs = 1500 } = {}) {
     this.getTabs = getTabs;
     this.getActiveTabIds = getActiveTabIds;
     this.isProtected = isProtected;
@@ -80,6 +80,8 @@ class WebViewLifecycleManager {
     this.intervalMs = Math.max(1_000, Number(intervalMs) || 60_000);
     this.timer = null;
     this.enforcing = null;
+    this.protectionTimeoutMs = Math.max(1, Number(protectionTimeoutMs) || 1500);
+    this.pendingProtection = new WeakMap();
   }
 
   start() {
@@ -104,6 +106,29 @@ class WebViewLifecycleManager {
     return this.enforcing;
   }
 
+  async checkProtection(tab, view) {
+    // A timed-out page script cannot be cancelled. Do not queue more scripts or
+    // promise listeners on that same view until the original check settles.
+    if (this.pendingProtection.has(view)) return { protected: true, reason: "休眠安全检查仍在进行" };
+    const check = Promise.resolve().then(() => this.isProtected?.(tab))
+      .catch(() => ({ protected: true, reason: "无法可靠确认页面可休眠" }));
+    this.pendingProtection.set(view, check);
+    void check.then(() => {
+      if (this.pendingProtection.get(view) === check) this.pendingProtection.delete(view);
+    });
+    let timer;
+    try {
+      return await Promise.race([
+        check,
+        new Promise((resolve) => {
+          timer = setTimeout(() => resolve({ protected: true, reason: "休眠安全检查超时，暂时保留页面" }), this.protectionTimeoutMs);
+        }),
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   async _enforce(reason) {
     const tabs = this.getTabs?.() || [];
     const activeIds = new Set(this.getActiveTabIds?.() || []);
@@ -120,17 +145,31 @@ class WebViewLifecycleManager {
     const suspended = [];
     const protectedTabs = [];
     for (const tab of plan.suspend) {
-      const protection = await this.isProtected?.(tab);
+      const view = tab.view;
+      if (!view || !(this.getTabs?.() || []).includes(tab)) continue;
+      const protection = await this.checkProtection(tab, view);
+      // Selection, detachment, closing and restoring can all happen while the
+      // renderer answers. Never dispose a newly active or replacement view.
+      if (!(this.getTabs?.() || []).includes(tab) || tab.view !== view) continue;
+      const currentActiveIds = new Set(this.getActiveTabIds?.() || []);
+      if (currentActiveIds.has(tab.tabId) || tab.detached) {
+        tab.runtimeState.transition("active", tab.detached ? "detached-window" : "selected");
+        continue;
+      }
+      if (tab.keepRunning || !this.pool.plan(this.getTabs?.() || [], currentActiveIds, this.now()).suspend.includes(tab)) {
+        tab.runtimeState.transition("warm", tab.keepRunning ? "keep-running" : "recent-background");
+        continue;
+      }
       if (protection?.protected) {
         tab.runtimeState.transition("warm", protection.reason || "protected");
         protectedTabs.push({ tabId: tab.tabId, reason: protection.reason || "protected" });
         continue;
       }
-      await this.suspend?.(tab, reason);
+      if (await this.suspend?.(tab, reason) === false) continue;
       tab.runtimeState.transition("suspended", reason);
       suspended.push(tab.tabId);
     }
-    const snapshot = this.snapshot(tabs, protectedTabs);
+    const snapshot = this.snapshot(this.getTabs?.() || [], protectedTabs);
     this.onState(snapshot);
     return { ...snapshot, suspended };
   }

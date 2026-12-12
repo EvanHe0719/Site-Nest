@@ -118,8 +118,10 @@ test("in-page widget is isolated, interactive, reduced-motion aware and excludes
   assert.doesNotMatch(html, /id="companionWeatherPill"/);
   assert.doesNotMatch(styles, /is-companion-enabled|companion-edge-rail|\.companion-dock/);
   assert.doesNotMatch(renderer, /dom\.companionDock\.focus/);
-  assert.match(renderer, /liveToastsByKey/);
-  assert.match(renderer, /options\.key \|\| `\$\{type\}:\$\{title\}`/);
+  const toastSource = fs.readFileSync(path.join(ROOT, "renderer", "toast-feedback.js"), "utf8");
+  assert.match(renderer, /QiyeToastFeedback\.create/);
+  assert.match(toastSource, /const live = new Map\(\)/);
+  assert.match(toastSource, /options\.key \|\| `\$\{type\}:\$\{title\}`/);
   assert.match(widget, /attachShadow\(\{ mode: 'closed' \}\)/);
   assert.match(widget, /data-visual-state="nap"/);
   assert.match(widget, /data-visual-state="happy"/);
@@ -136,7 +138,8 @@ test("in-page widget is isolated, interactive, reduced-motion aware and excludes
   assert.equal((widget.match(/class="face-eye"/g) || []).length, 4);
   assert.match(widget, /appendMessage\('user', question\)/);
   assert.match(widget, /const syncMemory = \(memory = \{\}\)/);
-  assert.match(widget, /response\.value\?\.memory\?\.enabled/);
+  assert.match(widget, /response\?\.value\?\.memory/);
+  assert.match(widget, /memory\.enabled === true/);
   assert.match(widget, /showTemporaryExpression\('happy'\)/);
   assert.match(widget, /conversationOverflowY/);
   assert.match(widget, /nestedMessageScrollerCount/);
@@ -161,8 +164,8 @@ test("in-page widget is isolated, interactive, reduced-motion aware and excludes
   assert.doesNotMatch(widget, /must-not-leak|runtime-secret|weather-secret/);
   assert.doesNotMatch(JSON.stringify(normalized), /must-not-leak|runtime-secret|weather-secret/);
   assert.deepEqual(normalized.memory.messages, [
-    { id: "first", role: "user", content: "记住简短回答" },
-    { id: "last", role: "assistant", content: "好的" },
+    { id: "first", role: "user", content: "记住简短回答", status: "complete" },
+    { id: "last", role: "assistant", content: "好的", status: "complete" },
   ]);
   assert.equal(recentlyFocused.visualState, "idle");
   assert.equal(recentlyFocused.muted, false);
@@ -176,13 +179,23 @@ test("in-page widget is isolated, interactive, reduced-motion aware and excludes
   assert.match(main, /const memory = await appendCompanionConversation\(question, value\.answer\);[\s\S]*broadcastCompanionPageWidget\(companionRuntimeService\?\.snapshot\(\), \{ memory \}\);/);
 });
 
-test("production lifecycle stops companion, weather and AI in the 0.5.17 release", () => {
+test("fullscreen and privacy quiet modes hide the widget while ordinary focus still permits interaction", () => {
+  for (const quietReason of ["fullscreen", "screen-sharing", "system-away"]) {
+    const value = normalizeCompanionWidgetSnapshot({ settings: { enabled: true }, runtime: { quietReason }, alertMessage: "提醒" });
+    assert.equal(value.visible, false, quietReason);
+  }
+  assert.equal(normalizeCompanionWidgetSnapshot({ runtime: { temporarilyHidden: true } }).visible, false);
+  assert.equal(normalizeCompanionWidgetSnapshot({ runtime: { longFocus: true } }).visible, true);
+  assert.equal(normalizeCompanionWidgetSnapshot({ runtime: { state: "idle" } }).visible, true);
+});
+
+test("production lifecycle stops companion, weather and AI in the 0.5.69 release", () => {
   const main = fs.readFileSync(path.join(ROOT, "electron", "main.cjs"), "utf8");
   const packageJson = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
   assert.match(main, /companionRuntimeService\?\.stop\(\)/);
   assert.match(main, /weatherService\?\.stop\(\)/);
   assert.match(main, /companionAIService\?\.cancelAll\(\)/);
-  assert.equal(packageJson.version, "0.5.17");
+  assert.equal(packageJson.version, "0.5.69");
   assert.equal(packageJson.build.appId, "local.qiye.sitehub");
   assert.doesNotMatch(main, /new BrowserWindow\([^)]*companion/is);
 });

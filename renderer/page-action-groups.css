@@ -1,0 +1,47 @@
+.page-action-group {
+  border: 1px solid #dfe6e2;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, .72);
+  overflow: clip;
+}
+.page-action-panel .page-action-group { margin-top: 10px; }
+.page-action-group > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 41px;
+  padding: 10px 12px;
+  color: #354e45;
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+  list-style: none;
+}
+.page-action-group > summary::-webkit-details-marker { display: none; }
+.page-action-group > summary > :first-child { margin-right: auto; }
+.page-action-group > summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
+  margin-left: 3px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+}
+.page-action-group[open] > summary::after { transform: rotate(45deg); }
+.page-action-group > summary:hover { background: var(--accent-soft); }
+.page-action-group > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; border-radius: 10px; }
+.page-action-group-body { padding: 0 10px 10px; }
+.page-action-group-body > .page-action-item { width: 100%; margin-top: 6px; }
+.page-action-group-body.page-action-list > .page-action-item { margin-top: 0; }
+.page-action-group--actions > .page-action-group-body { gap: 4px; }
+.page-action-group--actions .page-action-item { border-color: #edf0ed; min-height: 46px; }
+.page-action-group--actions .page-action-item strong { font-size: 10px; }
+.page-action-group--actions .page-action-item small { white-space: normal; line-height: 1.45; }
+#pageActionList { gap: 8px; }
+#pageActionList > .page-action-group { margin-top: 0; }
+.page-action-group-body > .context-connector-card:first-child { margin-top: 0; }
+.page-action-group-status { color: #9b6530; font-size: 10px; margin: 6px 0; }
+#pageCustomerContext { padding: 12px; border: 1px solid #c7ded4; border-radius: 11px; background: #f3faf6; }
+#pageCustomerContext .page-action-section-heading { color: #256d59; font-size: 11px; }

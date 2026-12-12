@@ -150,6 +150,7 @@
       end,
       startKey: localDateKey(start),
       endKey: localDateKey(end),
+      completed: task.status === "done" || Boolean(task.completedOccurrences?.[start.toISOString()]),
       occurrenceKey: `${task.id || "schedule"}:${localDateKey(start)}:${index}`,
     };
   }

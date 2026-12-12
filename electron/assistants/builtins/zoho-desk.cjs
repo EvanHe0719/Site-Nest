@@ -93,12 +93,6 @@ const ZOHO_DESK_ASSISTANT = Object.freeze({
       description: "保存当前页面并固定到工作空间。",
     },
     {
-      id: "open-customer-profile",
-      type: "connector.open-customer-ops",
-      name: "打开 Customer Ops 客户档案",
-      description: "需要后续配置 Customer Ops 连接器。",
-    },
-    {
       id: "draft-customer-reply",
       type: "connector.draft-customer-reply",
       name: "生成客户回复草稿",

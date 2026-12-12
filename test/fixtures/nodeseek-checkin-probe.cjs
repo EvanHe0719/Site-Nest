@@ -10,6 +10,30 @@ app.whenReady().then(async () => {
   assert.equal((await inspect()).hasButton, true);
   await inspect(true);
   assert.equal((await inspect()).status, "success");
+  // Screenshot-style board: fixed reward wins, even when random is first.
+  for (const reward of ["鸡腿 x 5", "鸡腿 × 5", "<span>鸡腿</span> X <b>5</b>"]) {
+    await page(`<div>今日还未签到，<button onclick="window.randomClicked=true">试试手气</button> / <button onclick="document.body.innerHTML='今日签到获得鸡腿5个，当前排名第820'">${reward}</button></div>`);
+    assert.equal((await inspect()).hasButton, true);
+    assert.equal((await inspect(true)).clicked, true);
+    assert.equal((await inspect()).status, "success");
+    assert.equal(await win.webContents.executeJavaScript("Boolean(window.randomClicked)"), false);
+  }
+  for (const html of [
+    '<div>今日还未签到，<button>试试手气</button></div>',
+    '<div>今日签到鸡腿排行榜<button>鸡腿 x 5</button></div>',
+    '<div>今日还未签到，<button disabled>鸡腿 x 5</button></div>',
+    '<div>今日还未签到，<button aria-disabled="true">鸡腿 x 5</button></div>',
+    '<div>今日还未签到，<button style="display:none">鸡腿 x 5</button></div>',
+    '<div>今日还未签到，<a href="https://untrusted.example/">鸡腿 x 5</a></div>',
+  ]) {
+    await page(html);
+    assert.equal((await inspect(true)).hasButton, false);
+  }
+  await page('<div>今日还未签到，<button>鸡腿 x 5</button></div>');
+  assert.equal((await inspect(true)).clicked, true);
+  assert.notEqual((await inspect()).status, "success", "a click alone is not confirmed success");
+  await page('<p>验证码</p><div>今日还未签到，<button>鸡腿 x 5</button></div>');
+  assert.equal((await inspect(true)).blocked, true);
   // Real bare 403 and security challenges must never click or count as success.
   await page('403');
   assert.equal((await inspect(true)).blocked, true);

@@ -1,0 +1,27 @@
+.site-session-status { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 57px; padding: 5px 12px 10px; }
+.site-session-copy { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.site-session-copy strong { color: #397064; font-size: 11px; font-weight: 600; }
+.site-session-copy small { color: #798b85; font-size: 10px; }
+.site-session-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+.site-session-actions button { min-height: 34px; padding: 6px 9px; border: 1px solid #dce8e1; border-radius: 8px; background: transparent; color: #61776d; font: inherit; font-size: 11px; cursor: pointer; }
+.site-session-actions .site-session-return { background: #e4f2ec; border-color: #d3e9de; color: #176c57; font-weight: 650; }
+.site-session-actions button:hover { background: #d9eee3; }
+.site-session-actions button:focus-visible, .site-session-option:focus-visible { outline: 2px solid #247e68; outline-offset: 2px; }
+.site-session-actions button:disabled, .site-session-option:disabled { opacity: .6; cursor: wait; }
+.site-session-actions button[hidden] { display: none; }
+#siteLibraryGrid.is-list .site-card-open { grid-row: 1; }
+#siteLibraryGrid.is-list .site-session-status { grid-column: 1; grid-row: 2; padding-left: 61px; min-height: 44px; }
+#siteLibraryGrid.is-list .site-card-footer { grid-column: 2; grid-row: 1 / span 2; }
+.site-session-picker-card { width: min(560px, calc(100vw - 32px)); max-height: min(680px, calc(100vh - 48px)); display: flex; flex-direction: column; gap: 12px; }
+.site-session-picker-card .modal-header { margin-bottom: 0; }
+.site-session-picker-card h2 { overflow-wrap: anywhere; }
+.site-session-picker-intro { margin: 0; color: #6b7f75; font-size: 12px; line-height: 1.7; }
+.site-session-picker-list { overflow: auto; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 3px; }
+.site-session-option { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; width: 100%; flex-shrink: 0; padding: 12px; border: 1px solid #dbe6df; border-radius: 10px; background: #f8fbf9; color: #2c4c40; cursor: pointer; text-align: left; }
+.site-session-option:hover { background: #eaf4ee; border-color: #a7cdb9; }
+.site-session-option strong { font-size: 13px; overflow-wrap: anywhere; }
+.site-session-option small { font-size: 11px; color: #778c82; overflow-wrap: anywhere; }
+.site-session-option-state { font-size: 11px; color: #23765b; }
+.site-session-picker-message { margin: 0; color: #85663f; font-size: 12px; line-height: 1.6; }
+.site-session-picker-message:empty { display: none; }
+@media (max-width: 1150px) { #siteLibraryGrid.is-list .site-session-status { padding-left: 12px; } }

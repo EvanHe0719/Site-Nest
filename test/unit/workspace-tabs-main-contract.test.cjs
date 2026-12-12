@@ -472,10 +472,13 @@ test("Google Drive renderer bridge exposes stateful operations but never tokens 
   assert.match(mainSource, /grantedScopes:\s*publicGrantedScopes/);
 });
 
-test("an unconfigured portable build offers OAuth import instead of a disabled sign-in button", () => {
-  assert.match(rendererSource, /!configured\s*\?\s*["']选择 OAuth 配置并登录["']/);
+test("portable sign-in uses bundled configuration and custom import is an explicit advanced action", () => {
+  assert.match(rendererSource, /登录 Google 并同步/);
   assert.match(rendererSource, /googleImportOAuthClient/);
-  assert.doesNotMatch(rendererSource, /googleSignInButton\.disabled\s*=\s*busy\s*\|\|\s*!configured/);
+  assert.match(rendererSource, /googleSignInButton\.disabled\s*=\s*busy\s*\|\|\s*!configured/);
+  assert.match(mainSource, /bundledConfigPath:[\s\S]*?process\.resourcesPath/);
+  const handler = rendererSource.match(/dom\.googleSignInButton\.addEventListener\("click",[\s\S]*?\n  \}\);/)[0];
+  assert.doesNotMatch(handler, /importGoogleOAuth/);
   assert.match(mainSource, /showOpenDialog\(mainWindow,[\s\S]*?Google Desktop OAuth 客户端 JSON/);
   assert.match(mainSource, /stats\.size\s*>\s*1024\s*\*\s*1024/);
 });

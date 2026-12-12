@@ -6,6 +6,10 @@ function text(value, limit = 240) {
   return String(value || "").replace(/\s+/g, " ").trim().slice(0, limit);
 }
 
+function roundedWeatherValue(value) {
+  return value !== null && value !== undefined && value !== "" && Number.isFinite(Number(value)) ? Math.round(Number(value)) : null;
+}
+
 function visualState(runtime = {}) {
   if (runtime.alertMessage) return "happy";
   if (runtime.reminder && runtime.state === "bubbleTip") return "happy";
@@ -20,7 +24,7 @@ function normalizeCompanionWidgetSnapshot(input = {}) {
   const weather = input.weather && typeof input.weather === "object" ? input.weather : {};
   const forecast = weather.snapshot && typeof weather.snapshot === "object" ? weather.snapshot : null;
   const reminder = runtime.reminder && typeof runtime.reminder === "object" ? runtime.reminder : null;
-  const hardHidden = runtime.temporarilyHidden === true || ["screen-sharing", "system-away"].includes(runtime.quietReason);
+  const hardHidden = runtime.temporarilyHidden === true || ["fullscreen", "screen-sharing", "system-away"].includes(runtime.quietReason);
   const activeSince = Date.parse(runtime.activeSince || "");
   const now = Number.isFinite(Number(input.now)) ? Number(input.now) : Date.now();
   const longFocus = runtime.longFocus === true
@@ -32,10 +36,11 @@ function normalizeCompanionWidgetSnapshot(input = {}) {
   const memoryMessages = memoryEnabled && Array.isArray(memoryInput.messages)
     ? memoryInput.messages.flatMap((candidate) => {
         const role = candidate?.role === "assistant" ? "assistant" : candidate?.role === "user" ? "user" : "";
-        const content = text(candidate?.content, 3_000);
-        if (!role || !content) return [];
-        return [{ id: text(candidate?.id, 120), role, content }];
-      }).slice(-200)
+        const content = String(candidate?.content || "").slice(0, 64_000);
+        const status = text(candidate?.status || "complete", 24);
+        if (!role || (!content && status === "complete")) return [];
+        return [{ id: text(candidate?.id, 120), role, content, status }];
+      }).slice(-400)
     : [];
   return {
     visible: !hardHidden,
@@ -53,12 +58,12 @@ function normalizeCompanionWidgetSnapshot(input = {}) {
       status: text(weather.status || "not-configured", 40),
       city: text(forecast?.city, 80),
       condition: text(forecast?.condition, 80),
-      temperature: Number.isFinite(Number(forecast?.temperature)) ? Math.round(Number(forecast.temperature)) : null,
-      apparentTemperature: Number.isFinite(Number(forecast?.apparentTemperature)) ? Math.round(Number(forecast.apparentTemperature)) : null,
+      temperature: roundedWeatherValue(forecast?.temperature),
+      apparentTemperature: roundedWeatherValue(forecast?.apparentTemperature),
       stale: forecast?.stale === true,
       tomorrowDate: text(forecast?.tomorrowDate, 20),
-      tomorrowHigh: Number.isFinite(Number(forecast?.tomorrowHigh)) ? Math.round(Number(forecast.tomorrowHigh)) : null,
-      tomorrowLow: Number.isFinite(Number(forecast?.tomorrowLow)) ? Math.round(Number(forecast.tomorrowLow)) : null,
+      tomorrowHigh: roundedWeatherValue(forecast?.tomorrowHigh),
+      tomorrowLow: roundedWeatherValue(forecast?.tomorrowLow),
       tomorrowCondition: text(forecast?.tomorrowCondition, 80),
     },
     wellness: {
@@ -67,16 +72,18 @@ function normalizeCompanionWidgetSnapshot(input = {}) {
       water: settings.wellness?.kinds?.water !== false,
       movement: settings.wellness?.kinds?.movement !== false,
     },
-    ai: {
+    ai: input.ai ? {
       configured: input.ai?.configured === true,
       providerName: text(input.ai?.providerName, 80),
-    },
-    memory: {
+    } : undefined,
+    memory: input.memory ? {
       enabled: memoryEnabled,
+      conversation: memoryInput.conversation ? { id: text(memoryInput.conversation.id, 120), title: text(memoryInput.conversation.title, 80), archived: memoryInput.conversation.archived === true } : null,
+      workspaceId: text(memoryInput.workspaceId || "personal", 30),
       count: Math.max(memoryMessages.length, Number(memoryInput.count) || 0),
       revision: memoryEnabled ? text(memoryInput.revision || `${memoryMessages.length}:memory`, 160) : "disabled",
       messages: memoryMessages,
-    },
+    } : undefined,
   };
 }
 
@@ -93,7 +100,7 @@ function companionWidgetInstallScript(initialSnapshot = {}) {
     host.id = ${JSON.stringify(COMPANION_WIDGET_HOST_ID)};
     host.dataset.qiyeCompanionHost = 'true';
     Object.assign(host.style, {
-      display: 'block', position: 'fixed', right: '18px', bottom: '18px', width: '52px', height: '52px',
+      display: 'none', position: 'fixed', right: '18px', bottom: '18px', width: '52px', height: '52px',
       zIndex: '2147483647', overflow: 'visible', pointerEvents: 'auto', contain: 'layout style',
       colorScheme: 'light', fontFamily: 'Inter, "Microsoft YaHei UI", "Microsoft YaHei", sans-serif'
     });
@@ -146,12 +153,21 @@ function companionWidgetInstallScript(initialSnapshot = {}) {
       .weather-pill.is-empty { color:#78857f; }
       .close { width:28px; height:28px; flex:0 0 28px; border:0; border-radius:50%; background:rgba(255,255,255,.62); color:#60716b; cursor:pointer; font-size:17px; }
       .body { display:flex; min-height:0; flex:1; flex-direction:column; gap:9px; overflow:hidden; padding:11px 13px 9px; }
+      .summary-action { align-self:flex-start; padding:6px 10px; border:1px solid rgba(91,127,114,.2); border-radius:10px; background:rgba(255,255,255,.72); color:#216450; cursor:pointer; font-size:12px; }
+      .summary-action:disabled { opacity:.5; cursor:wait; }
+      .thread-toolbar { display:flex; align-items:center; gap:5px; min-width:0; }
+      .thread-name { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11px; color:#5d7c6d; }
+      .thread-action { padding:4px 7px; border:1px solid #d3e0d8; border-radius:7px; background:#fff; color:#2a6850; font-family:inherit; font-size:11px; cursor:pointer; }
+      .request-controls { display:flex; align-items:center; gap:8px; min-height:0; font-size:11px; color:#7c6953; }
+      .request-controls [hidden] { display:none; }
+      .summary-save-actions { display:flex; flex-wrap:wrap; gap:6px; }
+      .summary-save-actions[hidden] { display:none; }
       .conversation { display:flex; min-height:0; max-height:clamp(112px,calc(100vh - 238px),620px); flex:0 1 auto; flex-direction:column; gap:9px; overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; padding:1px 3px 4px 1px; scrollbar-color:rgba(79,118,104,.38) transparent; scrollbar-width:thin; }
       .conversation::-webkit-scrollbar { width:5px; }
       .conversation::-webkit-scrollbar-thumb { border-radius:999px; background:rgba(79,118,104,.34); }
       .conversation::-webkit-scrollbar-track { background:transparent; }
       .message { width:fit-content; min-width:0; max-width:92%; flex:none; align-self:flex-start; padding:10px 12px; border:1px solid rgba(95,120,111,.14); border-radius:14px 14px 14px 5px; background:rgba(255,255,255,.68); box-shadow:0 5px 14px rgba(54,76,69,.08); color:#344740; font-size:12px; line-height:1.58; white-space:pre-wrap; overflow-wrap:anywhere; }
-      .message.user { max-width:84%; align-self:flex-end; border-color:rgba(41,141,111,.18); border-radius:14px 14px 5px 14px; background:rgba(218,244,234,.82); color:#174d3d; }
+      .message.user { max-width:84%; align-self:flex-end; border-color:rgba(72,118,178,.18); border-radius:14px 14px 5px 14px; background:#d2e3ff; color:#17365d; }
       .message.notice { border-color:rgba(38,125,103,.18); background:rgba(235,250,244,.76); color:#31594d; }
       .message[hidden] { display:none; }
       .composer-frame { display:block; width:100%; height:42px; border:0; border-radius:15px; background:transparent; }
@@ -176,11 +192,15 @@ function companionWidgetInstallScript(initialSnapshot = {}) {
       <section class="panel" aria-label="小序悬浮助手" hidden>
         <div class="head"><div class="identity"><span class="mini" data-visual-state="idle" aria-hidden="true"><i class="face-eye"></i><i class="face-eye"></i><span class="mini-zzz">zZ</span></span><span><strong>小序</strong><small class="state">陪伴中</small></span></div><button class="weather-pill is-empty" type="button" aria-label="刷新天气">☁ 天气未配置</button><button class="close" type="button" aria-label="关闭">×</button></div>
         <div class="body">
+          <div class="thread-toolbar"><span class="thread-name">个人 · 新对话</span><button class="thread-action new-thread" type="button">新建</button><button class="thread-action manage-threads" type="button">管理对话</button></div>
           <div class="conversation" role="log" aria-label="小序对话" aria-live="polite">
             <div class="message assistant welcome-message"><span class="welcome">我在这里，可以直接问我问题。</span></div>
             <div class="message assistant notice" hidden></div>
           </div>
-          <iframe class="composer-frame" title="小序输入框" aria-label="小序输入框"></iframe>
+          <button class="summary-action" type="button" title="将当前网页可见正文发送给已配置的 AI；不读取输入框内容">总结当前网页</button>
+          <div class="request-controls"><span class="request-status" role="status"></span><button class="thread-action stop-request" type="button" hidden>停止生成</button><button class="thread-action retry-request" type="button" hidden>重试</button></div>
+          <div class="summary-save-actions" hidden><button class="summary-action save-summary" type="button" title="打开个人时间轴记录草稿，确认后保存">保存为个人记录</button><button class="summary-action schedule-summary" type="button" title="打开日程草稿，确认日期与时间后保存">生成日程草稿</button></div>
+          <template class="composer-template"><iframe class="composer-frame" title="小序输入框" aria-label="小序输入框"></iframe></template>
         </div>
       </section>
       <button class="orb" type="button" aria-label="打开小序" aria-expanded="false"><span class="halo h1"></span><span class="halo h2"></span><span class="halo h3"></span><span class="halo h4"></span><span class="core"><i class="face-eye"></i><i class="face-eye"></i><span class="zzz">zZ</span></span></button>
@@ -193,11 +213,27 @@ function companionWidgetInstallScript(initialSnapshot = {}) {
     const conversation = shadow.querySelector('.conversation');
     const stateText = shadow.querySelector('.state');
     const weatherPill = shadow.querySelector('.weather-pill');
+    const summaryButton = shadow.querySelector('.summary-action');
+    const threadName = shadow.querySelector('.thread-name');
+    const newThreadButton = shadow.querySelector('.new-thread');
+    const manageThreadsButton = shadow.querySelector('.manage-threads');
+    const stopButton = shadow.querySelector('.stop-request');
+    const retryButton = shadow.querySelector('.retry-request');
+    const requestStatus = shadow.querySelector('.request-status');
+    let activeRequest = null;
+    let retryRequest = null;
+    let requestReply = null;
+    const summarySaveActions = shadow.querySelector('.summary-save-actions');
+    const saveSummaryButton = shadow.querySelector('.save-summary');
+    const scheduleSummaryButton = shadow.querySelector('.schedule-summary');
+    let latestSummaryId = null;
     const welcome = shadow.querySelector('.welcome');
-    const composerFrame = shadow.querySelector('.composer-frame');
+    const composerTemplate = shadow.querySelector('.composer-template');
+    let composerFrame = null;
     let composerDoc = null;
     let askInput = null;
     let askSend = null;
+    let requestBusy = false;
     const composerCss = \`
       :root { color-scheme:light; font-family:Inter,"Microsoft YaHei UI","Microsoft YaHei",sans-serif; }
       * { box-sizing:border-box; }
@@ -212,6 +248,7 @@ function companionWidgetInstallScript(initialSnapshot = {}) {
     let memoryRevision = '';
     let rippleTimer = null;
     let expressionTimer = null;
+    const isSuppressed = () => snapshot.visible === false || Boolean(document.fullscreenElement);
     const greeting = () => {
       const hour = new Date().getHours();
       if (hour < 6) return '夜深了';
@@ -228,9 +265,26 @@ function companionWidgetInstallScript(initialSnapshot = {}) {
       host.style.setProperty('height', panelOpen ? \`\${panelHeight + 60}px\` : '52px', 'important');
     };
     const setPanelOpen = (open) => {
+      if (open && isSuppressed()) return;
       panel.hidden = !open;
       orb.setAttribute('aria-expanded', String(open));
+      if (open) {
+        initializeComposer();
+        syncMemory(snapshot.memory || {});
+        void refreshStatus().catch(() => undefined);
+      }
       syncHostBox();
+    };
+    const syncVisibility = () => {
+      const hidden = isSuppressed();
+      // The host has important inline styles to resist page CSS. The hidden
+      // attribute alone cannot override them or remove an invisible hit target.
+      host.hidden = hidden;
+      host.inert = hidden;
+      host.style.setProperty('display', hidden ? 'none' : 'block', 'important');
+      host.style.setProperty('pointer-events', hidden ? 'none' : 'auto', 'important');
+      if (hidden) { host.setAttribute('aria-hidden', 'true'); setPanelOpen(false); }
+      else host.removeAttribute('aria-hidden');
     };
     const triggerRipple = () => {
       if (rippleTimer) clearTimeout(rippleTimer);
@@ -263,31 +317,42 @@ function companionWidgetInstallScript(initialSnapshot = {}) {
       bubble.textContent = String(content || '');
       if (options.memoryId) bubble.dataset.memoryId = String(options.memoryId);
       conversation.append(bubble);
-      const history = [...conversation.querySelectorAll('.message:not(.welcome-message):not(.notice)')];
-      while (history.length > 24) history.shift()?.remove();
+      if (options.trim !== false) {
+        const history = [...conversation.querySelectorAll('.message:not(.welcome-message):not(.notice)')];
+        while (history.length > 400) history.shift()?.remove();
+      }
       if (options.scroll !== false) scrollConversationToEnd();
       return bubble;
     };
     const syncMemory = (memory = {}) => {
+      if (panel.hidden || requestBusy) return;
       const revision = String(memory.revision || (memory.enabled ? 'enabled' : 'disabled'));
       if (revision === memoryRevision) return;
       memoryRevision = revision;
       for (const bubble of conversation.querySelectorAll('.message:not(.welcome-message):not(.notice)')) bubble.remove();
       if (memory.enabled === true) {
-        for (const entry of memory.messages || []) appendMessage(entry.role, entry.content, { memoryId:entry.id, scroll:false });
+        for (const entry of (memory.messages || []).slice(-400)) appendMessage(entry.role, entry.content || (entry.status === 'cancelled' ? '已停止生成' : '回答未完成'), { memoryId:entry.id, scroll:false, trim:false });
       }
       scrollConversationToEnd();
     };
     const mount = () => {
-      const fullscreen = document.fullscreenElement;
-      const target = fullscreen && !/^(?:VIDEO|IFRAME)$/.test(fullscreen.tagName) ? fullscreen : document.documentElement;
-      if (host.parentElement !== target) target.append(host);
+      // Keep the assistant outside the fullscreen player, including iframe and
+      // video fullscreen. DOM state also protects against late status replies.
+      if (host.parentElement !== document.documentElement) document.documentElement.append(host);
+      syncVisibility();
     };
     const render = (next) => {
       const wasMuted = snapshot?.muted === true;
-      snapshot = next || snapshot;
-      host.hidden = snapshot.visible === false;
-      if (snapshot.visible === false || (snapshot.muted === true && !wasMuted)) setPanelOpen(false);
+      // Keep this window's active turn attached to its original topic while another
+      // window selects a different topic in the same workspace.
+      if (requestBusy && next?.memory) next = { ...next, memory:snapshot.memory };
+      snapshot = { ...snapshot, ...next, ai:next?.ai || snapshot.ai, memory:next?.memory || snapshot.memory };
+      const scopeName = { personal:'个人', work:'工作', research:'研究' }[snapshot.memory?.workspaceId] || '个人';
+      threadName.textContent = scopeName + ' · ' + (snapshot.memory?.conversation?.title || '新对话');
+      newThreadButton.disabled = requestBusy;
+      if (askSend) askSend.disabled = requestBusy || snapshot.memory?.conversation?.archived === true;
+      syncVisibility();
+      if (snapshot.muted === true && !wasMuted) setPanelOpen(false);
       if (expressionTimer) { clearTimeout(expressionTimer); expressionTimer = null; }
       applyVisualState(snapshot.visualState || 'idle');
       orb.classList.toggle('is-disabled', snapshot.enabled !== true);
@@ -300,7 +365,7 @@ function companionWidgetInstallScript(initialSnapshot = {}) {
         ? '☁ 天气未配置'
         : weather.temperature !== null
           ? \`☁ \${weather.temperature}℃ \${weather.condition || weather.city || '天气'}\`
-          : weather.status === 'error' ? '☁ 天气暂不可用' : '☁ 正在获取天气…';
+          : weather.status === 'error' ? '☁ 天气暂不可用' : weather.status === 'refreshing' ? '☁ 正在获取天气…' : '☁ 天气待更新';
       const wellness = snapshot.wellness || {};
       const enabledKinds = [wellness.eyeRest && '护眼', wellness.water && '喝水', wellness.movement && '活动'].filter(Boolean);
       const weatherSentence = weather.configured && weather.temperature !== null
@@ -318,26 +383,106 @@ function companionWidgetInstallScript(initialSnapshot = {}) {
     async function submitQuestion(event) {
       event.preventDefault(); if (!event.isTrusted || !askInput || !askSend) return;
       const question = String(askInput.value || '').trim(); if (!question) return;
+      await submitRequest('ask', question);
+    }
+    async function submitRequest(action, question, retryMessageId = null) {
+      if (requestBusy || snapshot.memory?.conversation?.archived) return;
+      requestBusy = true;
+      const requestId = 'chat-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+      activeRequest = { requestId, action, question, retryMessageId };
+      retryButton.hidden = true;
+      stopButton.hidden = false; stopButton.disabled = false;
+      requestStatus.textContent = '';
+      newThreadButton.disabled = true;
+      latestSummaryId = null;
+      summarySaveActions.hidden = true;
       triggerRipple();
-      appendMessage('user', question);
-      const reply = appendMessage('assistant', '小序正在思考…');
-      askInput.value = '';
-      askSend.disabled = true;
+      if (!retryMessageId) appendMessage('user', question);
+      if (retryMessageId) conversation.querySelectorAll('.message').forEach(bubble => { if (bubble.dataset.memoryId === retryMessageId) bubble.remove(); });
+      const reply = appendMessage('assistant', action === 'summarize' ? '正在读取当前网页并总结…' : '小序正在思考…');
+      requestReply = reply;
+      if (action === 'ask' && askInput) askInput.value = '';
+      if (askSend) askSend.disabled = true;
+      summaryButton.disabled = true;
       applyVisualState('breathing');
       let response;
       try {
-        response = await globalThis.qiyeCompanionHost?.invoke('ask', { question });
+        response = await globalThis.qiyeCompanionHost?.invoke(action, { question, requestId, conversationId:snapshot.memory?.conversation?.id, retryMessageId:snapshot.memory?.enabled === false ? null : retryMessageId });
       } catch {
         response = { ok:false, error:{ message:'请求未完成' } };
       }
-      askSend.disabled = false;
-      reply.textContent = response?.ok ? (response.value?.answer || '已完成') : (response?.error?.message || '请求未完成');
-      if (response?.ok && response.value?.memory?.enabled) syncMemory(response.value.memory);
+      requestBusy = false;
+      const partialAnswer = activeRequest?.text || '';
+      activeRequest = null; requestReply = null;
+      stopButton.hidden = true; newThreadButton.disabled = false;
+      if (askSend) askSend.disabled = false;
+      summaryButton.disabled = false;
+      reply.textContent = response?.value?.answer || partialAnswer || (response?.ok ? '已完成' : response?.error?.message || '请求未完成');
+      if (response?.value?.assistantId) reply.dataset.memoryId = response.value.assistantId;
+      requestStatus.textContent = response?.ok ? '' : response?.error?.message || '请求未完成';
+      retryRequest = response?.ok ? null : { action, question, retryMessageId:response?.value?.assistantId || null };
+      retryButton.hidden = !retryRequest;
+      if (response?.value?.memory) {
+        if (response.value.memory.enabled === false) memoryRevision = response.value.memory.revision;
+        render({ memory:response.value.memory });
+      }
+      if (response?.ok && response.value?.summaryId) {
+        latestSummaryId = response.value.summaryId;
+        summarySaveActions.hidden = false;
+      }
       if (response?.ok) showTemporaryExpression('happy'); else applyVisualState(snapshot.visualState || 'idle');
       focusComposer();
       triggerRipple(); scrollConversationToEnd();
     }
+    globalThis.qiyeCompanionHost?.onProgress?.(value => {
+      if (!activeRequest || value.requestId !== activeRequest.requestId || !requestReply) return;
+      activeRequest.text = value.text;
+      if (value.text) requestReply.textContent = value.text;
+      const following = conversation.scrollHeight - conversation.scrollTop - conversation.clientHeight < 90;
+      if (following) scrollConversationToEnd();
+    });
+    stopButton.addEventListener('click', event => {
+      if (!event.isTrusted || !activeRequest) return;
+      stopButton.disabled = true; requestStatus.textContent = '正在停止…';
+      void globalThis.qiyeCompanionHost?.invoke('cancel', { requestId:activeRequest.requestId }).catch(() => { stopButton.disabled = false; });
+    });
+    retryButton.addEventListener('click', event => {
+      if (event.isTrusted && retryRequest) void submitRequest(retryRequest.action, retryRequest.question, retryRequest.retryMessageId);
+    });
+    newThreadButton.addEventListener('click', async event => {
+      if (!event.isTrusted || requestBusy) return;
+      try {
+        const response = await globalThis.qiyeCompanionHost?.invoke('conversation.new', {});
+        if (response?.ok) { retryRequest = null; retryButton.hidden = true; requestStatus.textContent = ''; render(response.value); }
+        else requestStatus.textContent = response?.error?.message || '新建失败，请重试';
+      } catch { requestStatus.textContent = '新建失败，请重试'; }
+    });
+    manageThreadsButton.addEventListener('click', event => {
+      if (event.isTrusted) void globalThis.qiyeCompanionHost?.invoke('conversation.open', {});
+    });
+    summaryButton.addEventListener('click', (event) => {
+      if (event.isTrusted) void submitRequest('summarize', '总结当前网页');
+    });
+    async function openSummaryDraft(kind) {
+      if (!latestSummaryId || requestBusy) return;
+      saveSummaryButton.disabled = true;
+      scheduleSummaryButton.disabled = true;
+      try {
+        const response = await globalThis.qiyeCompanionHost?.invoke('summary.draft', { summaryId:latestSummaryId, kind });
+        if (!response?.ok) throw new Error(response?.error?.message || '无法打开草稿');
+        appendMessage('assistant', kind === 'task' ? '已打开日程草稿，请确认日期、时间和提醒后保存。' : '已打开个人记录草稿，请确认内容后保存。');
+        setPanelOpen(false);
+      } catch (error) { appendMessage('assistant', error?.message || '无法打开草稿'); }
+      finally { saveSummaryButton.disabled = false; scheduleSummaryButton.disabled = false; }
+    }
+    saveSummaryButton.addEventListener('click', (event) => { if (event.isTrusted) void openSummaryDraft('timeline'); });
+    scheduleSummaryButton.addEventListener('click', (event) => { if (event.isTrusted) void openSummaryDraft('task'); });
     function initializeComposer() {
+      if (!composerFrame) {
+        composerFrame = composerTemplate.content.firstElementChild.cloneNode(true);
+        composerFrame.addEventListener('load', initializeComposer);
+        composerTemplate.replaceWith(composerFrame);
+      }
       const nextDoc = composerFrame.contentDocument;
       if (!nextDoc?.documentElement || !nextDoc.body) return false;
       composerDoc = nextDoc;
@@ -364,6 +509,7 @@ function companionWidgetInstallScript(initialSnapshot = {}) {
       return Boolean(askInput && askSend);
     }
     function focusComposer() {
+      if (panel.hidden || isSuppressed()) return false;
       if (!askInput && !initializeComposer()) return false;
       composerFrame.contentWindow?.focus();
       askInput.focus({ preventScroll:true });
@@ -373,17 +519,18 @@ function companionWidgetInstallScript(initialSnapshot = {}) {
       if (!event.isTrusted) return;
       triggerRipple();
       setPanelOpen(panel.hidden);
-      if (!panel.hidden) void refreshStatus();
     });
     shadow.querySelector('.close').addEventListener('click', (event) => { if (event.isTrusted) setPanelOpen(false); });
     weatherPill.addEventListener('click', async (event) => {
       if (!event.isTrusted) return;
       triggerRipple();
       event.currentTarget.disabled = true; weatherPill.textContent = '☁ 正在更新…';
-      const response = await globalThis.qiyeCompanionHost?.invoke('weather.refresh', {});
-      event.currentTarget.disabled = false;
-      if (response?.ok && response.value) render(response.value);
-      else appendMessage('assistant', response?.error?.message || '天气刷新失败');
+      try {
+        const response = await globalThis.qiyeCompanionHost?.invoke('weather.refresh', {});
+        if (response?.ok && response.value) render(response.value);
+        else { weatherPill.textContent = '☁ 天气暂不可用'; appendMessage('assistant', response?.error?.message || '天气刷新失败'); }
+      } catch { weatherPill.textContent = '☁ 天气暂不可用'; appendMessage('assistant', '天气请求未完成，请重试'); }
+      finally { weatherPill.disabled = false; }
     });
     for (const type of ['pointerdown','pointerup','mousedown','mouseup','click','dblclick','contextmenu','keydown','keypress','keyup','beforeinput','input','change','submit','wheel','focusin','focusout']) {
       shadow.addEventListener(type, (event) => event.stopPropagation());
@@ -391,14 +538,12 @@ function companionWidgetInstallScript(initialSnapshot = {}) {
     const resizeObserver = new ResizeObserver(syncHostBox);
     resizeObserver.observe(panel);
     document.addEventListener('fullscreenchange', mount, true);
-    composerFrame.addEventListener('load', initializeComposer);
-    composerFrame.src = 'about:blank';
-    setTimeout(initializeComposer, 0);
-    setPanelOpen(false); mount(); render(initial); setTimeout(() => void refreshStatus(), 0);
+    setPanelOpen(false); mount(); render(initial);
     globalThis.__qiyeXiaoxuWidget = {
       update: render,
+      togglePanel: () => { setPanelOpen(panel.hidden); return !panel.hidden; },
       probe: (action, payload = {}) => {
-        if (action === 'open') { triggerRipple(); setPanelOpen(true); return true; }
+        if (action === 'open') { triggerRipple(); setPanelOpen(true); return !panel.hidden; }
         if (action === 'close') { setPanelOpen(false); return true; }
         if (action === 'select-ask' || action === 'focus-ask') return focusComposer();
         if (action === 'preview-reply') {
@@ -424,8 +569,9 @@ function companionWidgetInstallScript(initialSnapshot = {}) {
       inspect: () => {
         const rect = orb.getBoundingClientRect();
         const panelRect = panel.getBoundingClientRect();
-        const composerRect = composerFrame.getBoundingClientRect();
+        const composerRect = composerFrame?.getBoundingClientRect() || { x:0, y:0, width:0, height:0 };
         const inputRect = askInput?.getBoundingClientRect?.() || { x:0, y:0, width:0, height:0 };
+        const controlRect = element => { const box = element.getBoundingClientRect(); return { x:box.x, y:box.y, width:box.width, height:box.height }; };
         const hostStyle = getComputedStyle(host);
         const panelStyle = getComputedStyle(panel);
         const conversationStyle = getComputedStyle(conversation);
@@ -437,6 +583,10 @@ function companionWidgetInstallScript(initialSnapshot = {}) {
           hostConnected: host.isConnected,
           hostParentTag: host.parentElement?.tagName || '',
           hostPosition: hostStyle.position,
+          hostDisplay: hostStyle.display,
+          hostPointerEvents: hostStyle.pointerEvents,
+          hostHidden: host.hidden,
+          hostInert: host.inert,
           hostRight: hostStyle.right,
           hostBottom: hostStyle.bottom,
           inputBoundary: 'iframe',
@@ -444,9 +594,21 @@ function companionWidgetInstallScript(initialSnapshot = {}) {
           messageAvatarCount: shadow.querySelectorAll('.message-avatar').length,
           featureLineCount: shadow.querySelectorAll('.feature-line').length,
           footerCount: shadow.querySelectorAll('.foot').length,
+          summaryButtonText: summaryButton.textContent,
+          summaryButtonDisabled: summaryButton.disabled,
+          requestBusy,
+          stopVisible: !stopButton.hidden,
+          retryVisible: !retryButton.hidden,
+          stopRect: controlRect(stopButton),
+          retryRect: controlRect(retryButton),
+          threadTitle: threadName.textContent,
+          summarySaveActionsVisible: !summarySaveActions.hidden,
+          summarySaveButtonText: saveSummaryButton.textContent,
+          summaryScheduleButtonText: scheduleSummaryButton.textContent,
           conversationMessageCount: conversation.querySelectorAll('.message').length,
           welcomeInConversation: conversation.contains(welcome),
           welcomeText: welcome.textContent || '',
+          weatherText: weatherPill.textContent || '',
           panelOverflowY: panelStyle.overflowY,
           conversationOverflowY: conversationStyle.overflowY,
           conversationClientHeight: conversation.clientHeight,

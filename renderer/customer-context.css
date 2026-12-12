@@ -1,0 +1,28 @@
+.customer-context-result { display: grid; gap: 9px; margin: 12px 0; }
+.customer-context-result > strong { color: var(--text-primary, #1e3934); overflow-wrap: anywhere; font-size: 12px; line-height: 1.6; }
+.customer-context-result p { margin: 0; }
+.customer-context-matches { display: grid; gap: 6px; max-height: 270px; overflow-y: auto; }
+.customer-context-match { width: 100%; display: grid; gap: 4px; text-align: left; border: 1px solid #d8e6e1; background: #f1f8f5; border-radius: 9px; padding: 10px; cursor: pointer; }
+.customer-context-match strong { font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.customer-context-match small { color: #63877d; font-size: 10px; }
+.customer-context-match:hover:not(:disabled) { border-color: #24816d; background: #e4f3ed; }
+.customer-context-match:focus-visible { outline: 2px solid #24816d; outline-offset: 2px; }
+.customer-context-match:disabled { opacity: .65; cursor: wait; }
+#customerCredentialPanel { border-top:1px solid #d8e6e1; padding-top:12px; min-width:0; }
+.customer-credential-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px; }
+.customer-credential-heading > strong { font-size:12px; }
+#customerCredentialList { display:grid; gap:14px; margin-top:10px; }
+.customer-credential-group { display:grid; gap:8px; min-width:0; }
+.customer-credential-group-title { font-size:11px; color:#52736a; margin:0; padding:0 2px; overflow-wrap:anywhere; }
+.customer-credential-row { display:grid; gap:8px; min-width:0; padding:12px; background:#fff; border:1px solid #d8e6e1; border-radius:10px; }
+.customer-credential-name { font-size:12px; line-height:1.5; overflow-wrap:anywhere; }
+.customer-credential-meta { font-size:10px; color:#6a8179; overflow-wrap:anywhere; }
+.customer-credential-field { display:flex; flex-wrap:wrap; align-items:center; gap:7px; font-size:11px; min-width:0; }
+.customer-credential-label { color:#6a8179; flex:none; }
+.customer-credential-login,.customer-credential-secret,.customer-credential-address { flex:1 1 100px; min-width:0; overflow-wrap:anywhere; white-space:pre-wrap; user-select:text; font:inherit; }
+.customer-credential-secret { font-family:Consolas,monospace; }
+.customer-credential-actions { display:flex; gap:5px; }
+#customerCredentialPanel button { min-height:28px; font-size:10px; padding:5px 8px; border:1px solid #d5e1dc; border-radius:7px; color:#286e5d; background:#fff; cursor:pointer; }
+#customerCredentialPanel button:hover:not(:disabled) { background:#edf6f1; border-color:#3c8b75; }
+#customerCredentialPanel button:focus-visible { outline:2px solid #24816d; outline-offset:2px; }
+#customerCredentialPanel button:disabled { opacity:.55; cursor:default; }

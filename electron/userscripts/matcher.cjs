@@ -1,3 +1,27 @@
+const { isIP } = require("node:net");
+
+// A user exclusion is one canonical hostname, not a URL or a match pattern.
+// It applies to that hostname on every port, never implicitly to subdomains.
+function normalizeExactUserScriptHost(value) {
+  if (typeof value !== "string") return "";
+  let input = value.trim().toLowerCase();
+  if (!input || input.length > 300 || /[\s/@?#\\*%]/.test(input)) return "";
+  if (input.endsWith(".")) input = input.slice(0, -1);
+  const address = input.replace(/^\[|\]$/g, "");
+  if (input.includes(":")) {
+    if (isIP(address) !== 6) return "";
+    input = `[${address}]`;
+  }
+  try {
+    const parsed = new URL(`http://${input}`);
+    if (parsed.port || parsed.username || parsed.password || parsed.pathname !== "/") return "";
+    const host = parsed.hostname.toLowerCase();
+    if (host.startsWith("[")) return isIP(host.slice(1, -1)) === 6 ? host : "";
+    if (host.length > 253 || !host.split(".").every(label => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label))) return "";
+    return host;
+  } catch { return ""; }
+}
+
 function escapeRegex(value) {
   return String(value).replace(/[|\\{}()[\]^$+?.]/g, "\\$&");
 }
@@ -59,6 +83,8 @@ function userScriptMatches(script, rawUrl, context = {}) {
   const sensitive = isSensitiveUserScriptUrl(rawUrl);
   const loginApproved = sensitive.sensitiveType === "login" && context.sensitiveSiteApproved === true;
   if (sensitive.blocked && !loginApproved) return { matched: false, reason: sensitive.reason, sensitive: true, sensitiveType: sensitive.sensitiveType };
+  const exactHost = normalizeExactUserScriptHost(url.hostname);
+  if (exactHost && (context.blockedHosts || []).some(host => normalizeExactUserScriptHost(host) === exactHost)) return { matched: false, reason: "已在此域名排除该脚本" };
   if (script.workspaceIds?.length && !script.workspaceIds.includes(context.workspaceId)) return { matched: false, reason: "工作空间不匹配" };
   if (script.browserProfileIds?.length && !script.browserProfileIds.includes(context.browserProfileId)) return { matched: false, reason: "浏览身份不匹配" };
   const excluded = (script.excludes || []).some((pattern) =>
@@ -84,6 +110,7 @@ module.exports = {
   includePattern,
   isSensitiveUserScriptUrl,
   matchPattern,
+  normalizeExactUserScriptHost,
   userScriptMatches,
   wildcardRegex,
 };

@@ -2,6 +2,18 @@ const { createHash } = require("node:crypto");
 const { CURRENT_SCHEMA_VERSION } = require("./state-model.cjs");
 const { normalizeCompanionSettings, syncableCompanionSettings } = require("./companion/settings.cjs");
 const { normalizeConversationMemory, normalizeMemoryFacts } = require("./companion/memory-model.cjs");
+const { normalizeConversations } = require("./companion/conversation-model.cjs");
+
+function normalizeSyncConversations(value, entries) {
+  const originals = new Map((Array.isArray(value) ? value : []).map(item => [item?.id, item]));
+  return normalizeConversations(value, entries).map(thread => {
+    const original = originals.get(thread.id);
+    // Keep absent fields absent in old cloud envelopes so their existing
+    // manifest checksum remains valid and the merge can detect an old client.
+    for (const field of ["pinned", "deletedAt"]) if (!original || !Object.hasOwn(original, field)) delete thread[field];
+    return thread;
+  });
+}
 
 const SYNC_ENVELOPE_KIND = "site-nest-google-drive-sync";
 const SYNC_ENVELOPE_VERSION = 1;
@@ -578,6 +590,7 @@ function normalizeSnapshot(value) {
     searchHistory: normalizeHistory(input.searchHistory, "searchHistory"),
     browsingHistory: normalizeHistory(input.browsingHistory, "browsingHistory"),
     userScriptMetadata: normalizeUserScriptMetadata(input.userScriptMetadata),
+    companionConversations: syncOptions.companionMemory ? normalizeSyncConversations(input.companionConversations, normalizeConversationMemory(input.companionConversationEntries)) : [],
     companionConversationEntries: syncOptions.companionMemory
       ? normalizeConversationMemory(input.companionConversationEntries, { maxTurns: companionSettings.memory.maxTurns })
       : [],
@@ -718,7 +731,7 @@ function createSafeSnapshot(state, options = {}) {
     if (item?.module === "plans") return syncOptions.plans;
     if (item?.module === "searchHistory") return syncOptions.searchHistory;
     if (item?.module === "browsingHistory") return syncOptions.browsingHistory;
-    if (["companionConversationEntries", "companionMemoryFacts"].includes(item?.module)) return syncOptions.companionMemory;
+    if (["companionConversations", "companionConversationEntries", "companionMemoryFacts"].includes(item?.module)) return syncOptions.companionMemory;
     return true;
   });
   const syncSettings = syncOptions.settings ? structuredClone(input.uiSettings || {}) : {};
@@ -737,6 +750,7 @@ function createSafeSnapshot(state, options = {}) {
     searchHistory: syncOptions.searchHistory ? input.searchHistory : [],
     browsingHistory: syncOptions.browsingHistory ? input.browsingHistory : [],
     userScriptMetadata,
+    companionConversations: syncOptions.companionMemory ? input.companionConversations : [],
     companionConversationEntries: syncOptions.companionMemory ? input.companionConversationEntries : [],
     companionMemoryFacts: syncOptions.companionMemory ? input.companionMemoryFacts : [],
     tombstones,

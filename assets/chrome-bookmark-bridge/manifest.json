@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "栖页书签同步",
+  "version": "1.0.0",
+  "description": "在本机 Chrome 与栖页之间同步书签；先在栖页生成配对码。",
+  "minimum_chrome_version": "120",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAs9kYEUAxTu5F1xdng1QJMnOnrrdldc+DqJUpxp6psmDVkKIDGCQ8O9rsP/I0wAlBMjAxGoHYAffXS2AekgECrViVuHmlt/JbVbvP79yWAwpikwLskhKpJ4UUbkQ4sezzPjNib+wfiarEfi66UYaIMsaVRmkrUr5puZg1RWBlfg8uGH3IKu2coaJpRkJ2agh5tdD8qfI1LaNVE4xURtKDdok1bVK93gX8k5V8UcocdgJX77qR8C4Sgd8KLMwu+OPufFPjZAP2EShd20OGkQUg4iuhWOwxZRgHNiHTSN1VP9g/vHccW3cgttcYY7Mg+r+8ydRtjQxrK0DiXSTF7Bm+yQIDAQAB",
+  "permissions": ["bookmarks", "storage", "alarms"],
+  "host_permissions": ["http://127.0.0.1:43127/*"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "栖页书签同步", "default_popup": "popup.html" },
+  "content_security_policy": { "extension_pages": "script-src 'self'; object-src 'none'; connect-src http://127.0.0.1:43127" }
+}

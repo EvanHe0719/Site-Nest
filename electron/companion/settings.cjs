@@ -120,6 +120,8 @@ function normalizeCompanionRuntimeState(value = {}) {
     acknowledgedAt: timestamps(input.acknowledgedAt),
     aiAllowedHosts: Array.from(new Set((Array.isArray(input.aiAllowedHosts) ? input.aiAllowedHosts : []).map((item) => String(item || "").trim().toLowerCase()).filter(Boolean))).slice(0, 200),
     weatherCache: normalizeWeatherCache(input.weatherCache),
+    activeConversations: Object.fromEntries(["personal", "work", "research"].flatMap(scope =>
+      /^[a-zA-Z0-9_-]{1,120}$/.test(String(input.activeConversations?.[scope] || "")) ? [[scope, input.activeConversations[scope]]] : [])),
   };
 }
 

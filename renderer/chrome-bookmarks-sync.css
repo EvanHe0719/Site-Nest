@@ -1,0 +1,45 @@
+#chromeBookmarkSyncRoot { margin: 18px 0 24px; padding: 18px; border: 1px solid var(--border, #dce5e1); border-radius: 14px; background: rgba(242, 248, 245, .7); color: var(--text, #233c35); min-width: 0; }
+#chromeBookmarkSyncRoot [hidden], #chromeBookmarkSitesActions [hidden], #chromeBookmarkSharedActions[hidden] { display: none !important; }
+.chrome-bookmark-shared-actions { min-width: 0; margin: 8px 0 16px; color: var(--text, #233c35); }
+.chrome-bookmark-shared-actions > .chrome-sync-message:empty { display: none; }
+.chrome-bookmark-shared-actions > .chrome-sync-editor { scroll-margin-top: 18px; }
+.chrome-sync-scope-title { margin: 0 0 8px; color: var(--text-muted, #687e77); font-size: 12px; font-weight: 600; line-height: 1.6; overflow-wrap: anywhere; }
+.chrome-sync-site-status { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 9px 12px; border: 1px solid var(--border, #dce5e1); border-radius: 10px; background: rgba(242, 248, 245, .7); }
+.chrome-sync-site-queue { flex: 1 1 180px; color: var(--text-muted, #687e77); font-size: 12px; line-height: 1.6; }
+.chrome-sync-site-status > button { margin-left: auto; }
+#chromeSyncSiteLastSeen { margin: 7px 0; font-size: 11px; }
+#chromeSyncEditorHeading { line-height: 1.6; overflow-wrap: anywhere; }
+.chrome-sync-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.chrome-sync-heading h4, .chrome-sync-editor h5 { margin: 0; font-size: 16px; }
+.chrome-sync-heading p, .chrome-sync-muted { color: var(--text-muted, #687e77); line-height: 1.6; font-size: 12px; margin: 6px 0; overflow-wrap: anywhere; }
+.chrome-sync-heading .status-pill { flex-shrink: 0; }
+.chrome-sync-setup, .chrome-sync-pending, .chrome-sync-trash { margin-top: 14px; border-top: 1px solid var(--border, #dce5e1); padding-top: 12px; }
+#chromeBookmarkSyncRoot summary, #chromeBookmarkSharedActions summary { cursor: pointer; font-weight: 600; line-height: 1.7; font-size: 13px; }
+.chrome-sync-setup ol { margin: 10px 0; padding-left: 22px; line-height: 1.75; font-size: 12px; color: var(--text-muted, #687e77); }
+.chrome-sync-setup li + li { margin-top: 7px; }
+.chrome-sync-actions, .chrome-sync-pair { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.chrome-sync-pair { margin: 12px 0; padding: 12px; border: 1px dashed var(--border, #bacfc5); background: white; border-radius: 10px; font-size: 12px; }
+.chrome-sync-pair code { font: 700 22px ui-monospace, monospace; letter-spacing: 3px; user-select: all; color: #1e7b65; }
+.chrome-sync-toolbar { display: flex; align-items: end; gap: 8px; flex-wrap: wrap; margin: 14px 0 8px; }
+.chrome-sync-toolbar > .chrome-sync-field { flex: 1 1 220px; }
+.chrome-sync-toolbar > input { flex: 1 1 220px; }
+.chrome-sync-field { display: flex; flex-direction: column; gap: 6px; font-size: 12px; min-width: 0; }
+:is(#chromeBookmarkSyncRoot, #chromeBookmarkSharedActions) :is(input, select) { min-width: 0; width: 100%; box-sizing: border-box; border: 1px solid var(--border, #d6dfda); border-radius: 8px; background: var(--surface, #fff); color: inherit; font: inherit; font-size: 12px; padding: 9px 10px; min-height: 36px; }
+:is(#chromeBookmarkSyncRoot, #chromeBookmarkSharedActions) :is(input, select, button, summary):focus-visible { outline: 2px solid #27846b; outline-offset: 2px; }
+:is(#chromeBookmarkSyncRoot, #chromeBookmarkSharedActions) button { white-space: normal; }
+:is(#chromeBookmarkSyncRoot, #chromeBookmarkSharedActions) button:disabled { opacity: .5; cursor: not-allowed; }
+.chrome-sync-message { font-size: 12px; line-height: 1.7; margin: 8px 0; min-height: 20px; overflow-wrap: anywhere; color: #20705e; }
+.chrome-sync-message.is-error { color: #a53b35; }
+.chrome-sync-editor { background: white; padding: 16px; border: 1px solid #86b7a8; border-radius: 12px; margin: 14px 0; }
+.chrome-sync-editor-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0; }
+.chrome-sync-editor-fields .chrome-sync-field:has(#chromeSyncUrl) { grid-column: 1 / -1; }
+.chrome-sync-empty { padding: 14px; margin: 0; color: var(--text-muted, #687e77); font-size: 12px; line-height: 1.7; }
+.chrome-sync-operation { padding: 12px; margin-top: 10px; border: 1px solid var(--border, #dce5e1); border-radius: 9px; background: white; font-size: 12px; overflow-wrap: anywhere; }
+.chrome-sync-operation .chrome-sync-actions { margin-top: 8px; }
+.chrome-bookmark-import-title { margin: 20px 0 0; font-size: 14px; }
+@media (max-width: 900px) {
+  #chromeBookmarkSyncRoot { padding: 12px; }
+  .chrome-sync-heading { flex-wrap: wrap; }
+  .chrome-sync-editor-fields { grid-template-columns: 1fr; }
+  .chrome-sync-toolbar > .chrome-sync-field { flex-basis: 100%; }
+}

@@ -31,14 +31,15 @@ function nextDoNotDisturbEnd(settings, now = new Date()) {
 }
 
 class AppBackgroundService {
-  constructor({ app }) {
+  constructor({ app, isolated = Boolean(process.env.QIYE_TEST_USER_DATA || process.env.QIYE_CAPTURE_PATH) }) {
     this.app = app;
+    this.isolated = isolated;
   }
 
   applyLoginSettings(settings) {
     // Development and screenshot/test runs must not rewrite the user's real
     // Windows login registration. Packaged builds own this setting.
-    if (!this.app.isPackaged || process.platform !== "win32" || typeof this.app.setLoginItemSettings !== "function") return;
+    if (this.isolated || !this.app.isPackaged || process.platform !== "win32" || typeof this.app.setLoginItemSettings !== "function") return;
     this.app.setLoginItemSettings({
       openAtLogin: settings.autoLaunch === true,
       args: settings.startMinimized === true ? ["--hidden"] : [],

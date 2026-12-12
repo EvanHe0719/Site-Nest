@@ -1,0 +1,49 @@
+/* Form content scrolls independently; actions never cover the last field. */
+.modal-card--site,
+.modal-card.customer-shortcuts-modal {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.modal-card--site > .modal-header,
+.modal-card--site > .form-draft-notice,
+.customer-shortcuts-modal > .modal-header,
+.customer-shortcuts-modal > .form-draft-notice { flex: none; }
+#addSiteForm {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+#addSiteForm > .modal-form-scroll,
+.customer-shortcut-scroll {
+  min-height: 0;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  padding: 3px 7px 4px 3px;
+}
+#addSiteForm > .modal-actions,
+.customer-shortcut-form-actions {
+  position: static;
+  flex: none;
+  margin-top: 10px;
+  background: transparent;
+}
+#addSiteForm > .form-inline-error { flex: none; margin: 6px 0 0; max-height: 72px; overflow: auto; }
+#addSiteForm > .form-inline-error:empty { display: none; }
+.customer-shortcut-form-actions[hidden] { display: none; }
+.customer-shortcuts-modal > #customerShortcutStatus { flex: none; margin-bottom: 0; max-height: 72px; overflow: auto; }
+.customer-shortcuts-modal > #customerShortcutStatus:empty { display: none; }
+.customer-aliases-actions.form-action-bar { background: #fbfbf9; }
+.modal-card--site .form-save-status,
+.customer-shortcut-form-actions .form-save-status,
+.customer-aliases-actions .form-save-status { flex-basis: 100%; }
+.modal-card--site > .modal-close-guard,
+.customer-shortcuts-modal > .modal-close-guard { flex: none; max-height: 160px; overflow: auto; }
+@media (max-height: 640px) {
+  .modal-card--site, .modal-card.customer-shortcuts-modal { padding: 16px; }
+  .modal-card--site > .modal-header, .customer-shortcuts-modal > .modal-header { margin-bottom: 10px; }
+  .modal-card--site .form-draft-notice, .customer-shortcuts-modal .form-draft-notice { margin-block: 5px; }
+  #addSiteForm > .modal-actions, .customer-shortcut-form-actions { gap: 7px; padding-block: 8px; }
+}

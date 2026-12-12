@@ -12,10 +12,12 @@
     />
     <title>栖页 · 独立页面</title>
     <link rel="stylesheet" href="detached.css" />
+    <link rel="stylesheet" href="customer-return.css" />
   </head>
   <body>
     <header class="detached-toolbar" aria-label="独立页面工具栏">
       <div class="history-actions" role="group" aria-label="浏览操作">
+        <button id="detachedCustomerReturnButton" class="customer-return-button" type="button" data-action-id="customer-shortcuts.return-detached" hidden>返回原工单</button>
         <button id="backButton" class="icon-button" type="button" aria-label="后退" title="后退" data-action-id="browser.back">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
         </button>
@@ -59,5 +61,6 @@
     </main>
 
     <script src="detached.js"></script>
+    <script src="customer-return.js"></script>
   </body>
 </html>

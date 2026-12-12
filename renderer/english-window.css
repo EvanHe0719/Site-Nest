@@ -1,0 +1,27 @@
+body.english-standalone { display:flex; flex-direction:column; min-width:0; }
+.english-standalone .main-stage { position:relative; flex:1; width:100%; min-width:0; min-height:0; height:100%; margin:0; padding:0; overflow:hidden; }
+.english-standalone .local-page.english-page.is-visible { inset:0; height:100%; padding:22px clamp(18px,4vw,40px) 28px; background:#fafbf9; }
+.english-standalone .english-layout { display:block; max-width:860px; margin:0 auto; }
+.english-standalone .english-practice-card { background:transparent; border:0; border-radius:0; padding:0; min-height:0; }
+.english-standalone .english-word-body { padding-top:0; }
+.english-standalone .english-word-meaning { margin:14px 0 24px; font-size:clamp(26px,5vw,38px); line-height:1.55; }
+.english-standalone .english-spelling-form { margin:0 0 12px; gap:10px; }
+.english-standalone .english-answer-input { padding:14px 15px; font-size:21px; }
+.english-standalone .english-spelling-form button { min-width:94px; font-size:13px; }
+.english-standalone .english-spelling-result { margin-top:20px; padding:15px 17px; }
+.english-standalone .english-empty { padding:50px 8px; }
+.english-standalone .english-writing-title { font-size:19px; margin:0 0 13px; }
+.english-standalone .english-prompt { font-size:15px; line-height:1.8; }
+.english-standalone .english-focus-help { display:block; padding:0; margin:0 0 17px; font-size:12px; }
+.english-standalone .english-writing-input { min-height:170px; font-size:17px; }
+.english-standalone .english-scaffold { margin-top:0; }
+.english-standalone .english-reference { margin-top:17px; }
+.english-standalone .english-ai-notice { margin-top:16px; }
+.english-window-status { flex:none; padding:11px 18px; color:#874d28; background:#fff4dc; border-bottom:1px solid #e8d7b7; font-size:12px; line-height:1.7; }
+.english-window-status[data-state="info"] { color:#376550; background:#eaf4ee; border-bottom-color:#d2e5d9; }
+@media (max-width:600px) {
+  .english-standalone .english-spelling-form { flex-wrap:nowrap; }
+  .english-standalone .english-answer-input { flex-basis:auto; }
+  .english-standalone .english-spelling-form button { width:auto; min-width:88px; padding:10px 12px; }
+  .english-standalone .english-scaffold { padding:13px; }
+}

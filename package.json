@@ -1,7 +1,7 @@
 {
   "name": "site-nest-desktop",
   "productName": "栖页",
-  "version": "0.5.17",
+  "version": "0.5.69",
   "description": "多空间、本地优先的网页工作台",
   "private": true,
   "main": "electron/main.cjs",
@@ -21,7 +21,9 @@
     "build": "npm run build:code",
     "package:portable": "electron-builder --win portable --x64",
     "package:win": "electron-builder --win nsis --x64",
-    "release": "npm run check && npm run package:portable"
+    "package:desktop": "electron-builder --win nsis portable --x64 --publish never",
+    "package:dir": "node scripts/package-directory.cjs",
+    "release": "npm run check && npm run package:dir"
   },
   "devDependencies": {
     "electron": "44.0.0",
@@ -32,6 +34,21 @@
     "appId": "local.qiye.sitehub",
     "productName": "栖页",
     "asar": true,
+    "beforePack": "scripts/prepare-google-oauth.cjs",
+    "extraResources": [
+      {
+        "from": "assets/chrome-bookmark-bridge",
+        "to": "chrome-bookmark-bridge"
+      },
+      {
+        "from": ".release-resources/google-oauth-client.json",
+        "to": "google-oauth-client.json"
+      },
+      {
+        "from": "assets/app-icon.ico",
+        "to": "app-icon.ico"
+      }
+    ],
     "directories": {
       "output": "release"
     },
@@ -43,7 +60,7 @@
       "!release/**/*"
     ],
     "win": {
-      "icon": "assets/app-icon.png",
+      "icon": "assets/app-icon.ico",
       "target": [
         {
           "target": "portable",
@@ -52,11 +69,25 @@
           ]
         }
       ],
+      "artifactName": "栖页-${version}-${arch}.${ext}"
+    },
+    "portable": {
       "artifactName": "栖页-${version}-便携版.${ext}"
+    },
+    "nsis": {
+      "artifactName": "栖页-${version}-安装版.${ext}",
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "runAfterFinish": false,
+      "deleteAppDataOnUninstall": false
     }
   },
   "dependencies": {
     "electron-chrome-extensions": "4.9.0",
+    "imapflow": "2.9.1",
+    "mailparser": "3.12.4",
+    "marked": "18.0.14",
     "pinyin-pro": "3.29.3"
   }
 }

@@ -95,6 +95,79 @@ test("past schedule reminders expire after a short grace window instead of firin
   assert.equal(normalized[0].state, "dismissed");
 });
 
+test("daily reminders roll forward across sleep/restart with occurrence-specific identities", () => {
+  const task = { id: "daily", status: "todo", startAt: "2026-09-02T07:30:00Z", dueAt: "2026-09-02T08:30:00Z", reminderOffsets: [15], recurrence: { frequency: "daily" } };
+  const first = buildTaskReminders(task, [], { now: "2026-09-08T06:00:00Z" });
+  const today = first.find((item) => item.occurrenceAt === "2026-09-08T07:30:00.000Z");
+  assert.ok(today);
+  assert.equal(today.remindAt, "2026-09-08T07:15:00.000Z");
+  today.state = "fired";
+  const restarted = buildTaskReminders(task, first, { now: "2026-09-08T07:20:00Z" });
+  assert.equal(restarted.find((item) => item.id === today.id).state, "fired");
+  const next = buildTaskReminders(task, restarted, { now: "2026-09-09T06:00:00Z" });
+  assert.ok(next.some((item) => item.occurrenceAt === "2026-09-09T07:30:00.000Z" && item.state === "pending"));
+  assert.equal(next.some((item) => item.state === "pending" && item.occurrenceAt < "2026-09-09"), false);
+});
+
+test("weekly/monthly recurrence and until date reuse calendar rules for reminders", () => {
+  const task = { id: "weekly", status: "todo", startAt: "2026-09-02T07:30:00Z", reminderOffsets: [0], recurrence: { frequency: "weekly", weekdays: [3], until: "2026-09-10T00:00:00Z" } };
+  const reminders = buildTaskReminders(task, [], { now: "2026-09-08T06:00:00Z" });
+  assert.deepEqual(reminders.map((item) => item.occurrenceAt), ["2026-09-09T07:30:00.000Z"]);
+  assert.deepEqual(buildTaskReminders(task, [], { now: "2026-09-11T06:00:00Z" }), []);
+});
+
+test("editing recurring reminders removes snoozes for disabled offsets, moved dates and removed recurrence days", () => {
+  const now = "2026-09-08T01:05:00.000Z";
+  const added = addTaskToState(initialState(), {
+    id: "snoozed-recurrence", title: "重复日程", startAt: "2026-09-08T01:00:00.000Z", dueAt: "2026-09-08T02:00:00.000Z",
+    recurrence: { frequency: "daily" }, reminderOffsets: [0],
+  }, { now });
+  const occurrence = added.state.taskReminders.find((item) => item.occurrenceAt === added.task.startAt);
+  const snoozed = updateReminderInState(added.state, occurrence.id, { state: "snoozed", snoozedUntil: "2026-09-08T03:00:00.000Z" }, { now }).state;
+  assert.deepEqual(updateTaskInState(snoozed, { id: added.task.id, reminderOffsets: [] }, { now }).state.taskReminders, []);
+  for (const patch of [
+    { reminderOffsets: [15] },
+    { startAt: "2026-09-08T01:30:00.000Z", dueAt: "2026-09-08T02:30:00.000Z" },
+    { startAt: "2026-09-09T01:00:00.000Z", dueAt: "2026-09-09T02:00:00.000Z" },
+    { recurrence: { frequency: "weekly", weekdays: [3] } },
+    { recurrence: { frequency: "daily", until: "2026-09-07T15:00:00.000Z" } },
+  ]) {
+    const updated = updateTaskInState(snoozed, { id: added.task.id, ...patch }, { now });
+    assert.equal(updated.state.taskReminders.some((item) => item.id === occurrence.id), false, JSON.stringify(patch));
+  }
+});
+
+test("valid recurring snooze survives crossing midnight but not a later schedule edit", () => {
+  const task = { id: "cross-day", status: "todo", startAt: "2026-09-08T01:00:00.000Z", dueAt: "2026-09-08T02:00:00.000Z", reminderOffsets: [0], recurrence: { frequency: "daily" } };
+  const original = buildTaskReminders(task, [], { now: "2026-09-08T01:05:00.000Z" }).find((item) => item.occurrenceAt === task.startAt);
+  const snoozed = { ...original, state: "snoozed", snoozedUntil: "2026-09-09T03:00:00.000Z" };
+  const now = "2026-09-09T01:05:00.000Z";
+  const rebuilt = buildTaskReminders(task, [snoozed], { now });
+  assert.equal(rebuilt.filter((item) => item.id === snoozed.id).length, 1);
+  assert.equal(rebuilt.find((item) => item.id === snoozed.id).state, "snoozed");
+  assert.equal(buildTaskReminders({ ...task, recurrence: { frequency: "weekly", weekdays: [3] } }, [snoozed], { now }).some((item) => item.id === snoozed.id), false);
+  assert.equal(buildTaskReminders({ ...task, startAt: "2026-09-08T01:30:00.000Z" }, [snoozed], { now }).some((item) => item.id === snoozed.id), false);
+});
+
+test("legacy recurring reminders migrate their original fired or snoozed state without duplicate notifications", () => {
+  const task = { id: "legacy-daily", status: "todo", startAt: "2026-09-08T01:00:00.000Z", dueAt: "2026-09-08T02:00:00.000Z", reminderOffsets: [0], recurrence: { frequency: "daily" } };
+  const legacy = buildTaskReminders({ ...task, recurrence: { frequency: "none" } })[0];
+  const fired = buildTaskReminders(task, [{ ...legacy, state: "fired", firedAt: task.startAt }], { now: "2026-09-08T01:05:00.000Z" });
+  const original = fired.filter((item) => item.occurrenceAt === task.startAt);
+  assert.equal(original.length, 1);
+  assert.equal(original[0].state, "fired");
+  assert.equal(original[0].id, `${legacy.id}:${task.startAt}`);
+  const snoozed = { ...legacy, state: "snoozed", snoozedUntil: "2026-09-09T03:00:00.000Z" };
+  const duringDay = buildTaskReminders(task, [snoozed], { now: "2026-09-08T01:05:00.000Z" });
+  assert.equal(duringDay.filter((item) => item.occurrenceAt === task.startAt).length, 1);
+  assert.equal(duringDay.find((item) => item.occurrenceAt === task.startAt).state, "snoozed");
+  const nextDay = buildTaskReminders(task, [snoozed], { now: "2026-09-09T01:05:00.000Z" });
+  assert.equal(nextDay.filter((item) => item.occurrenceAt === task.startAt).length, 1);
+  assert.equal(nextDay.find((item) => item.occurrenceAt === task.startAt).state, "snoozed");
+  const changed = buildTaskReminders({ ...task, startAt: "2026-09-08T01:30:00.000Z" }, [snoozed], { now: "2026-09-09T01:05:00.000Z" });
+  assert.equal(changed.some((item) => item.state === "snoozed"), false);
+});
+
 test("an explicit snooze remains valid until its own grace window expires", () => {
   const task = {
     id: "snoozed-schedule",
@@ -159,6 +232,24 @@ test("changing due time resets reminder while completing a task removes pending 
   }, { now: "2026-08-30T01:20:00.000Z" });
   assert.equal(completed.task.completedAt, "2026-08-30T01:20:00.000Z");
   assert.equal(completed.state.taskReminders.length, 0);
+});
+
+test("isolated packaged probes never change Windows login registration", () => {
+  const calls = [];
+  const app = { isPackaged: true, setLoginItemSettings: (value) => calls.push(value) };
+  new AppBackgroundService({ app, isolated: true }).applyLoginSettings({ autoLaunch: false });
+  new AppBackgroundService({ app, isolated: true }).applyLoginSettings({ autoLaunch: true });
+  assert.equal(calls.length, 0);
+  const previous = process.env.QIYE_TEST_USER_DATA;
+  process.env.QIYE_TEST_USER_DATA = "isolated-test-fixture";
+  try { new AppBackgroundService({ app }).applyLoginSettings({ autoLaunch: false }); }
+  finally {
+    if (previous === undefined) delete process.env.QIYE_TEST_USER_DATA;
+    else process.env.QIYE_TEST_USER_DATA = previous;
+  }
+  assert.equal(calls.length, 0, "default construction must honor the isolation environment");
+  new AppBackgroundService({ app, isolated: false }).applyLoginSettings({ autoLaunch: true });
+  assert.equal(calls.length, process.platform === "win32" ? 1 : 0);
 });
 
 test("task settings keep behavioral changes opt-in", () => {
@@ -238,6 +329,27 @@ test("overdue reminders are scheduled immediately after startup or resume", asyn
   });
   await scheduler.start();
   assert.equal(delay, 0);
+  scheduler.stop();
+});
+
+test("obsolete queued timers never fire and failed notifications back off instead of spinning", async () => {
+  const timers = [];
+  let fireCount = 0;
+  const scheduler = new TaskReminderScheduler({
+    listPending: async () => [{ id: "a", remindAt: NOW }],
+    fireReminder: async () => { fireCount += 1; throw new Error("notification unavailable"); },
+    now: () => Date.parse(NOW),
+    setTimer: (callback, delay) => { const timer = { callback, delay, unref() {} }; timers.push(timer); return timer; },
+    clearTimer: () => {},
+  });
+  await scheduler.start();
+  const obsolete = timers[0];
+  await scheduler.reschedule();
+  obsolete.callback();
+  assert.equal(fireCount, 0);
+  await scheduler.trigger("a");
+  assert.equal(fireCount, 1);
+  assert.equal(timers.at(-1).delay, 60_000);
   scheduler.stop();
 });
 

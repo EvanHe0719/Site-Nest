@@ -1,17 +1,19 @@
 const assert = require("node:assert/strict");
 const { spawn } = require("node:child_process");
+const fsp = require("node:fs/promises");
+const os = require("node:os");
 const path = require("node:path");
 const test = require("node:test");
 
 const projectRoot = path.resolve(__dirname, "..", "..");
 const electronPath = require("electron");
 
-function runProbe() {
+function runProbe(userData) {
   return new Promise((resolve, reject) => {
     const child = spawn(electronPath, [path.join(projectRoot, "test", "fixtures", "translation-electron-probe.cjs")], {
       cwd: projectRoot,
       windowsHide: true,
-      env: { ...process.env, ELECTRON_DISABLE_SECURITY_WARNINGS: "true" },
+      env: { ...process.env, QIYE_TEST_USER_DATA: userData, ELECTRON_DISABLE_SECURITY_WARNINGS: "true" },
       stdio: ["ignore", "pipe", "pipe"],
     });
     let stdout = "";
@@ -28,8 +30,10 @@ function runProbe() {
   });
 }
 
-test("real Electron extracts visible text, renders both modes, detects dynamic text and restores DOM", { timeout: 40_000 }, async () => {
-  const stdout = await runProbe();
+test("real Electron extracts visible text, renders both modes, detects dynamic text and restores DOM", { timeout: 40_000 }, async (t) => {
+  const userData = await fsp.mkdtemp(path.join(os.tmpdir(), "qiye-translation-"));
+  t.after(() => fsp.rm(userData, { recursive: true, force: true }));
+  const stdout = await runProbe(userData);
   const line = stdout.split(/\r?\n/).find((value) => value.trim().startsWith('{') && value.includes('translationElectronProbe'));
   assert.ok(line, stdout);
   const probe = JSON.parse(line).translationElectronProbe;

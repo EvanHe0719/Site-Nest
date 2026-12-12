@@ -13,24 +13,38 @@ function nodeSeekPageAction(click = false) {
   if (/请先登录|登录后.*签到/.test(text) || controls.some((element) => visible(element) && /^(登录|登入|Sign in|Log in)$/i.test((element.textContent || element.value || "").trim()))) {
     return { status: "needs-login", message: "请先在 NodeSeek 专用会话中登录" };
   }
-  const button = controls.find((element) => {
+  const eligible = controls.filter((element) => {
     if (!visible(element) || element.disabled || element.getAttribute("aria-disabled") === "true") return false;
-    const label = (element.textContent || element.value || element.getAttribute("title") || element.getAttribute("aria-label") || "").trim();
-    if (!/^(签到|立即签到|每日签到|点击签到|签到领取鸡腿)$/.test(label)) return false;
     if (element.href) {
       const url = new URL(element.href, location.href);
       if (url.origin !== location.origin || !/^https?:$/.test(url.protocol)) return false;
     }
     return true;
   });
+  const label = (element) => (element.textContent || element.value || element.getAttribute("title") || element.getAttribute("aria-label") || "").replace(/\s+/g, "");
+  // The official board offers a fixed reward and a random reward. Only choose
+  // the fixed five beside the personal unsigned banner, never leaderboard text.
+  const fixedReward = eligible.find((element) => {
+    if (!/^鸡腿[x×✕*]5$/i.test(label(element))) return false;
+    let parent = element.parentElement;
+    for (let depth = 0; parent && parent !== document.body && depth < 3; depth += 1, parent = parent.parentElement) {
+      const context = parent.innerText || "";
+      if (context.length <= 500 && /今日\s*(?:还未|尚未|未)\s*签到/.test(context)) return true;
+    }
+    return false;
+  });
+  const button = fixedReward || eligible.find((element) => /^(签到|立即签到|每日签到|点击签到|签到领取鸡腿)$/.test(label(element)));
   if (button && click) button.click();
   return { status: "needs-action", clicked: Boolean(button && click), hasButton: Boolean(button), message: button ? "已发现页面签到按钮，等待站点确认" : "未找到可确认的页面签到按钮，请打开页面检查" };
 }
 
-async function runNodeSeekCheckin({ BrowserWindow, siteSession, onWindow = () => {} }) {
+async function runNodeSeekCheckin({ BrowserWindow, siteSession, onWindow = () => {}, signal }) {
+  signal?.throwIfAborted();
   const win = new BrowserWindow({ width: 1100, height: 760, show: false, skipTaskbar: true, webPreferences: { session: siteSession, nodeIntegration: false, contextIsolation: true, sandbox: true } });
   onWindow(win);
   const contents = win.webContents;
+  const abort = () => { if (!win.isDestroyed()) win.destroy(); };
+  signal?.addEventListener("abort", abort, { once: true });
   let timer;
   const allowed = (value) => {
     try { return new URL(value).origin === "https://www.nodeseek.com"; } catch { return false; }
@@ -38,6 +52,7 @@ async function runNodeSeekCheckin({ BrowserWindow, siteSession, onWindow = () =>
   contents.setWindowOpenHandler(() => ({ action: "deny" }));
   for (const eventName of ["will-navigate", "will-redirect"]) contents.on(eventName, (event, url) => { if (!allowed(url)) event.preventDefault(); });
   const inspect = (click = false) => {
+    signal?.throwIfAborted();
     if (!allowed(contents.getURL())) throw new Error("NodeSeek 页面离开预期站点，已停止签到");
     return contents.executeJavaScript(`(${nodeSeekPageAction.toString()})(${click})`);
   };
@@ -59,9 +74,10 @@ async function runNodeSeekCheckin({ BrowserWindow, siteSession, onWindow = () =>
       new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("NodeSeek 签到检查超时")), 30_000); }),
     ]);
   } finally {
+    signal?.removeEventListener("abort", abort);
     clearTimeout(timer);
     if (!win.isDestroyed()) win.destroy();
-    onWindow(null);
+    onWindow(null, win);
   }
 }
 
